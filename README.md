@@ -1,424 +1,224 @@
-<div align="center">
+<div align="center">CredLayer
+Trust and risk intelligence for Solana applications
 
-# CredLayer
+Understand wallet behavior. Surface risk signals. Make better-informed decisions.
 
-**Trust, risk, and reputation infrastructure for Web3**
 
-*Trust the behavior. Verify the reputation. Secure the interaction.*
 
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Chain](https://img.shields.io/badge/chain-Solana-9945FF)
-![Status](https://img.shields.io/badge/status-in%20development-orange)
-
-</div>
-
-<p align="center">
+</div><p align="center">
   <img src="credlayer-terminal-demo.svg" alt="CredLayer terminal demo" width="100%" />
-</p>
+</p><p align="center">
+  <a href="https://www.youtube.com/watch?v=fuk9uYkh3V8">Watch the project demo</a>
+</p>What is CredLayer?
+CredLayer is a trust and risk intelligence layer for applications built on Solana. It evaluates publicly observable wallet activity and turns relevant behavioral signals into reputation and risk assessments that applications can use in their own decision-making.
 
----
-https://www.youtube.com/watch?v=fuk9uYkh3V8
+A wallet address identifies an account. It does not explain how that account behaves.
 
-## Overview
+CredLayer is being built to help applications answer a more useful question:
+What do we know about this wallet's on-chain behavior, and what evidence supports that assessment?
 
-CredLayer is a B2B infrastructure platform that analyzes on-chain activity, wallet behavior, and transaction patterns to produce explainable reputation and risk assessments.
+CredLayer is designed for DeFi protocols, wallets, marketplaces, DAOs, fintech products, and other applications that need wallet-level trust signals.
+The problem
+On-chain transparency does not automatically create usable trust. Applications can inspect transaction histories, but independently collecting, interpreting, and maintaining that data is expensive and inconsistent.
 
-Instead of asking *"Who is this wallet?"*, CredLayer helps applications ask:
+A wallet's address alone does not tell an application:
+- How consistently the wallet has behaved over time.
+- Which programs or contracts it has interacted with.
+- Whether its activity contains unusual or potentially risky patterns.
+- What evidence supports a particular risk assessment.
+CredLayer aims to make these signals easier to evaluate and consume without requiring every application to build its own analysis infrastructure.
+How it works
+At a high level, CredLayer separates off-chain analysis from on-chain recordkeeping:
+1. Wallet input — an application or user submits a public Solana wallet address.
+2. Data collection — the backend retrieves relevant public on-chain activity through blockchain data integrations.
+3. Behavioral analysis — the analysis layer evaluates available activity and derives risk and reputation signals.
+4. Assessment — CredLayer produces a structured result with a score or classification and supporting evidence.
+5. On-chain attestation — where enabled, an authorized CredLayer reporter submits an assessment to the Solana program. The program checks reporter permissions and records the submitted information.
+The Solana program does not independently inspect transaction history or detect suspicious behavior. Detection and assessment happen off-chain; the program provides permissioned, verifiable recordkeeping.
+High-level architecture
+The architecture separates the user-facing application, analysis services, blockchain data access, persistence, and on-chain attestations.
+```mermaid
+flowchart TB
+    subgraph Consumers["Consumers"]
+        USER["User / Wallet"]
+        APP["Integrating application"]
+    end
 
-> **"Can I trust this wallet, and what evidence supports that decision?"**
+    subgraph CredLayer["CredLayer services"]
+        UI["Web application"]
+        API["Backend API"]
+        ANALYSIS["Wallet analysis and risk signals"]
+        STORE[("Application database")]
+    end
 
-**Built for:** DeFi protocols · lending platforms · DAOs · exchanges · fintech apps · AI-agent platforms · developers building trust-aware applications.
+    subgraph External["External data and blockchain"]
+        PROVIDER["Solana data provider"]
+        SOLANA["Solana network"]
+        PROGRAM["CredLayer Solana program"]
+    end
 
----
+    USER --> UI
+    APP --> API
+    UI --> API
+    API --> ANALYSIS
+    ANALYSIS --> PROVIDER
+    PROVIDER --> SOLANA
+    ANALYSIS --> STORE
+    API --> STORE
+    ANALYSIS -->|"Assessment for authorized submission"| REPORTER["Authorized reporter"]
+    REPORTER --> PROGRAM
+    PROGRAM --> SOLANA
+    API -->|"Read assessment / status"| SOLANA
+    API --> UI
+```
+Architecture responsibilities
+Component	Responsibility
+Web application	Wallet connection, wallet lookup, and presentation of assessments.
+Backend API	Handles application requests, coordinates analysis, and manages application data.
+Solana data integration	Retrieves public blockchain activity required for wallet analysis.
+Analysis layer	Evaluates behavioral signals and produces reputation or risk assessments off-chain.
+Database	Stores application records and supporting data required by the service.
+Authorized reporter	Submits approved assessments to the Solana program when on-chain recording is enabled.
+Solana program	Enforces reporter permissions and records submitted attestations on-chain.
 
-## Table of contents
 
-- [The problem](#the-problem)
-- [How it works](#how-it-works)
-- [Core features](#core-features)
-- [Architecture](#architecture)
-- [Developer platform](#developer-platform)
-- [AI agent trust](#ai-agent-trust)
-- [Tech stack](#tech-stack)
-- [Security model](#security-model)
-- [Project structure](#project-structure)
-- [Getting started](#getting-started)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## The problem
-
-Web3 is permissionless, which creates a trust gap. A wallet address alone doesn't tell an application:
-
-- Whether the wallet behaves responsibly
-- Whether it has interacted with risky contracts
-- Whether its transaction patterns are suspicious
-- Whether its on-chain history is consistent
-- Whether an AI agent should trust it
-- Whether a protocol should extend credit to it
-
-Most apps rely on a thin pipeline of transaction history and basic rules. CredLayer adds an intelligence layer on top.
-
----
-
-## How it works
-
+On-chain and off-chain responsibilities
 ```mermaid
 flowchart LR
-    A[On-chain activity] --> B[Behavioral analysis]
-    B --> C[Risk detection]
-    C --> D[AI engine]
-    D --> E[Reputation score]
-    E --> F[Verifiable trust signal]
-    F --> G[Application decision]
+    subgraph OffChain["Off-chain"]
+        DATA["Wallet activity"]
+        ENGINE["Analysis and risk evaluation"]
+        RESULT["Assessment + evidence"]
+        DATA --> ENGINE --> RESULT
+    end
+
+    subgraph OnChain["Solana"]
+        AUTH["Reporter authorization"]
+        RECORD["Assessment record"]
+        AUTH --> RECORD
+    end
+
+    RESULT -->|"Authorized submission"| AUTH
 ```
+This separation is intentional: the analysis service interprets activity, while the smart contract enforces who may publish an assessment and preserves the submitted record. An on-chain record should not be interpreted as proof that the underlying assessment is infallible.
+Core capabilities
+Wallet reputation signals
+CredLayer is designed to evaluate wallet behavior using relevant public activity, including:
+- Wallet history and activity patterns.
+- Transaction frequency and behavioral consistency.
+- Program and contract interactions.
+- Asset and transaction activity.
+- Risk indicators associated with observed behavior.
+The signals available for a given wallet depend on the data that can be reliably retrieved and evaluated.
+Explainable risk assessments
+A useful trust signal should be more than a number. CredLayer aims to return an assessment with supporting signals so that an integrating application can understand why a wallet received a particular result.
 
----
+Scores and classifications are decision-support signals. They are not guarantees that a wallet is safe, honest, or creditworthy.
+Solana-based attestations
+CredLayer's Solana program provides an on-chain recordkeeping layer for assessments submitted by authorized reporters. The program is responsible for permission checks and recording; it is not the wallet-analysis engine.
+Integration-oriented design
+CredLayer is being developed as reusable infrastructure. The longer-term direction is to let applications consume wallet assessments through documented interfaces rather than recreate the analysis pipeline themselves.
+Reputation assessment model
+The assessment process is organized around observable signal groups:
+Signal group	Example inputs
+Wallet history	Wallet age, activity history, consistency over time
+Transaction behavior	Frequency, transaction patterns, counterparties
+Program interactions	Interactions with known programs and contracts
+Risk indicators	Unusual activity and other configured risk signals
 
-## Core features
 
-### Wallet reputation
-Reputation intelligence derived from wallet behavior: transaction history, wallet age, activity frequency, contract interactions, asset activity, and behavioral consistency.
+The assessment should preserve the distinction between observed facts, derived signals, and the resulting score or classification. Missing data should not silently be treated as evidence of either trustworthiness or risk.
 
-### AI-powered risk analysis
-Pattern recognition that goes beyond rule-based systems to surface suspicious behavior, unusual transaction activity, risky interactions, anomalies, and potential fraud indicators.
+MVP scope: the initial product should prioritize a reliable, explainable analysis pipeline and verifiable Solana integration. A separate machine-learning model is not a dependency for the current MVP; model-based analysis can be evaluated as a later enhancement once the data and baseline assessment process are validated.
+Intended use cases
+Segment	Example use
+DeFi protocols	Add wallet risk context to protocol-specific decisions.
+Wallets and marketplaces	Display reputation signals before interactions.
+DAOs and communities	Review wallet activity when applying participation rules.
+Fintech and credit products	Use on-chain behavioral signals as one input among other checks.
+Agent-based applications	Give autonomous systems structured trust signals before an interaction.
 
-### Explainable reputation scoring
-Complex behavior is distilled into a simple score, backed by the signals that produced it.
 
-```text
-CredLayer Reputation
-Score: 842 / 1000
+CredLayer does not make lending, access, or eligibility decisions on behalf of integrating applications. Those applications remain responsible for their own policies and decisions.
+Technology
+The original project specification identifies the following technologies. Confirm each item against the current implementation before treating it as a deployed dependency.
+Layer	Technologies identified
+Frontend	Next.js, React, TypeScript, Tailwind CSS
+Backend	Python, FastAPI, PostgreSQL / Supabase
+Blockchain	Solana, Rust
+Blockchain data	Helius
+Infrastructure	Vercel, Railway, Docker, GitHub Actions
 
-Trust level           ██████████████████░░  84%
-Risk level            ████░░░░░░░░░░░░░░░░  18%
-Behavior consistency  ████████████████░░░░  82%
-```
 
-The scoring system is designed to become portable across applications and ecosystems.
-
----
-
-## Architecture
-
-CredLayer is infrastructure, not another analytics dashboard. Applications integrate it directly through APIs and SDKs.
-
-```mermaid
-flowchart TD
-    FE["Frontend<br/>Next.js · React · Tailwind"]
-    API["API layer<br/>FastAPI · REST · Auth"]
-    BC["Blockchain data layer<br/>Solana · Helius · Adapters"]
-    AI["AI engine<br/>Behavior and risk models"]
-    REP["Reputation engine<br/>Score · Risk · Evidence"]
-    DB[("Database and cache<br/>PostgreSQL · Redis")]
-
-    FE --> API
-    API --> BC
-    API --> AI
-    BC --> REP
-    AI --> REP
-    REP --> DB
-```
-
-**Where it plugs in**
-
-```mermaid
-flowchart LR
-    CL{{CredLayer}} --> D[DeFi apps]
-    CL --> A[AI agents]
-    CL --> F[Fintech]
-    CL --> O[DAOs and exchanges]
-    D & A & F & O --> T[Trust intelligence]
-```
-
-**Multi-chain direction.** CredLayer launches on Solana, with an adapter-based design for unified cross-chain reputation later.
-
-```mermaid
-flowchart LR
-    S[Solana] --> U[Unified reputation]
-    B[Chain B] -.-> U
-    C[Chain C] -.-> U
-```
-
----
-
-## Developer platform
-
-CredLayer is designed with developers as first-class users: integrate reputation intelligence without building your own blockchain analytics stack.
-
-**Planned capabilities:** Reputation API · Wallet analysis API · Risk analysis API · Developer dashboard · API keys · Usage monitoring · SDKs · Webhooks · Docs · Multi-chain adapters
-
-### Example response
-
-```http
-GET /api/v1/reputation/{wallet}
-```
-
-```json
-{
-  "wallet": "7xK...9LmP",
-  "reputationScore": 842,
-  "riskLevel": "low",
-  "confidence": 0.91,
-  "network": "solana"
-}
-```
-
-### SDK usage (planned)
-
-**JavaScript / TypeScript**
-
-```ts
-const reputation = await credlayer.wallet.analyze({
-  address: walletAddress,
-  chain: "solana",
-});
-
-console.log(reputation.score);
-```
-
-**Python**
-
-```python
-result = credlayer.wallet.analyze(
-    address=wallet_address,
-    chain="solana",
-)
-
-print(result["score"])
-```
-
-**REST**
-
-```bash
-curl https://api.credlayer.xyz/v1/reputation/WALLET_ADDRESS
-```
-
-> The SDK and public API are on the roadmap and not yet released.
-
----
-
-## AI agent trust
-
-As autonomous agents start transacting with wallets, protocols, marketplaces, and each other, they need reliable trust signals. CredLayer gives agents a way to decide whether to interact:
-
-```mermaid
-flowchart LR
-    Q1[Who am I<br/>interacting with?] --> Q2[What is their<br/>history?]
-    Q2 --> Q3[What is their<br/>reputation and risk?]
-    Q3 --> Q4{Interact?}
-```
-
----
-
-## Reputation model
-
-The engine combines multiple behavioral signal groups, then applies AI analysis to produce the final score. Scores stay explainable: every result comes with its supporting signals.
-
-| Signal group | Examples |
-|---|---|
-| Transaction behavior | Frequency, volume patterns, counterparties |
-| Wallet history | Age, consistency, asset activity |
-| Risk signals | Risky contracts, anomalies, fraud indicators |
-
----
-
-## Target customers
-
-| Segment | Examples |
-|---|---|
-| DeFi | Lending, borrowing, DEXs, credit protocols |
-| Web3 | Wallets, DAOs, marketplaces, infrastructure providers |
-| AI | Autonomous agents, agent marketplaces, AI-to-AI transactions |
-| Fintech | Digital financial platforms, blockchain-enabled fintech, credit infrastructure |
-
----
-
-## Tech stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | Next.js, React, TypeScript, Tailwind CSS, Framer Motion |
-| Backend | Python, FastAPI, PostgreSQL (Supabase), Alembic, Redis |
-| AI | Python, ML models, behavioral analysis, risk classification |
-| Blockchain | Solana, Rust, Solana programs, Helius |
-| Infrastructure | Docker, GitHub Actions, Vercel, Railway, Cloudflare |
-
----
-
-## Security model
-
-CredLayer is a **non-custodial** infrastructure layer. It never requires:
-
-- ❌ Private keys
-- ❌ Seed phrases
-- ❌ Wallet custody
-- ❌ Unauthorized transactions
-
-It works from public wallet addresses and blockchain data only. Wallet signatures are requested solely when a feature genuinely needs proof of wallet ownership.
-
-### Development principles
-
-| Principle | Meaning |
-|---|---|
-| Security first | Assets and private keys are never exposed to CredLayer |
-| Explainable intelligence | Scores are backed by understandable signals |
-| Privacy | Only necessary information is processed |
-| Verifiability | Important reputation claims can be independently verified |
-| Developer first | Integration is simple, with no infrastructure rebuild |
-| Modular architecture | Blockchain, AI, reputation, and API layers extend independently |
-
----
-
-## Project structure
-
-```text
+Machine-learning models and a dedicated AI inference service are not required for the current MVP scope.
+Security and trust boundaries
+CredLayer is designed as a non-custodial system.
+- CredLayer should never request or store a user's seed phrase or private key.
+- Public wallet analysis should use public addresses and publicly available blockchain data.
+- Wallet signatures should only be requested when a feature needs to verify wallet ownership.
+- Only authorized reporters should be able to submit assessments to the Solana program.
+- Integrating applications should treat assessments as decision-support data, not absolute guarantees.
+Important: an on-chain attestation proves that an authorized reporter submitted a record under the program's rules. It does not, by itself, prove that the off-chain analysis was correct.
+Repository structure
+The repository has been described using the following logical areas. Directory names and contents may differ in the current branch; use the actual repository tree as the source of truth.
 credlayer/
-├── Frontend/          # Next.js app and developer dashboard
-├── Backend/           # FastAPI service, models, migrations
-├── ai/                # Models, pipelines, analysis, scoring
-├── blockchain/        # Solana programs, clients, SDK, integrations
-├── sdk/               # JavaScript and Python client SDKs
-└── docs/
-```
-
----
-
-## Getting started
-
-### Prerequisites
-
-- **Node.js** 18+
-- **Python** 3.12+ with [uv](https://docs.astral.sh/uv/)
-- **Supabase** account (PostgreSQL)
-
-### 1. Clone
-
-```bash
+├── Frontend/       # Web application and wallet-facing experience
+├── Backend/        # API, application services, and persistence
+├── blockchain/     # Solana program and blockchain integrations
+├── docs/           # Technical and integration documentation
+└── README.md
+Getting started
+The exact setup commands depend on the current repository layout and environment configuration. The steps below reflect the setup documented in the supplied project README; verify paths and scripts against the branch you are using.
+Prerequisites
+- Node.js 18 or later
+- Python 3.12 and uv (if using the documented Python backend)
+- A Supabase project / PostgreSQL database
+- Solana CLI and the relevant Rust toolchain (for program development)
+1. Clone the repository
 git clone <repository-url>
 cd credlayer
-```
-
-### 2. Backend
-
-Create a [Supabase](https://supabase.com) project, then follow [`Backend/SUPABASE_SETUP.md`](./Backend/SUPABASE_SETUP.md) for the full guide. In short:
-
-```bash
+2. Configure and run the backend
+Create the required environment file and configure the database connection and blockchain data-provider credentials. The previous setup guide references Backend/SUPABASE_SETUP.md; follow it if that file exists in your branch.
 cd Backend
-# Add your PostgreSQL connection string to .env
+uv sync
 uv run alembic upgrade head
 uv run uvicorn credlayer.main:app --port 8000 --reload
-```
-
-### 3. Frontend
-
-```bash
+3. Configure and run the frontend
+In a separate terminal:
 cd Frontend
 npm install
-# Configure .env.local
 npm run dev
-```
+Configure the frontend environment variables using the example environment file supplied by the repository. Do not commit secrets or production credentials.
+4. Blockchain development
+The Solana program has its own build and deployment requirements. Follow the instructions and program configuration in the blockchain/ directory. Verify the configured program ID and target cluster before submitting transactions.
+Project status
+CredLayer is being developed as a Solana-focused trust and risk infrastructure MVP. The priority is to make the core path dependable: wallet data retrieval, explainable off-chain assessment, backend/frontend integration, and permissioned on-chain attestations.
+Area	Direction
+Wallet analysis	Core MVP capability
+Explainable risk signals	Core MVP capability
+Solana program and authorized reporting	Core blockchain capability
+Public developer API and SDKs	Publish only when implementation and documentation are ready
+Machine-learning model	Deferred; not required for the current MVP
+Multi-chain support	Future direction
 
-### 4. Blockchain SDK (optional)
 
-```bash
-cd blockchain/sdk
-npm install
-npm run build
-```
+Do not interpret this table as a claim that every capability is already deployed. Refer to the code and release notes for the current implementation status.
+Roadmap
+- [ ] Stabilize wallet data ingestion and analysis.
+- [ ] Make assessment outputs explainable and consistent.
+- [ ] Complete and verify frontend-to-backend integration.
+- [ ] Verify authorized reporter permissions and on-chain record flows.
+- [ ] Add integration documentation and tested API examples.
+- [ ] Evaluate model-based analysis after the MVP baseline is validated.
+- [ ] Explore additional chain adapters and portable reputation.
+Contributing
+Contributions are welcome from developers and researchers interested in wallet intelligence, risk analysis, Solana development, and developer infrastructure.
 
-### Verify your setup
-
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| Backend health | http://localhost:8000/health |
-| API docs | http://localhost:8000/docs |
-
----
-
-## Roadmap
-
-| Phase | Focus | Status |
-|---|---|---|
-| 1. Foundation | Architecture, backend, database, frontend, auth, wallet integration | ✅ Complete  |
-| 2. Reputation engine | Data ingestion, behavioral analysis, AI engine, scoring, risk classification, explainable signals | ✅ Complete |
-| 3. Solana integration | Data integration, Solana programs, on-chain verification, verifiable reputation records | ✅ Completed |
-| 4. Developer platform | Public API, dashboard, API keys, SDKs, webhooks, usage analytics, docs | ✅ Complete |
-| 5. Multi-chain | Additional adapters, cross-chain and portable reputation, unified trust layer | ⚪ Planned |
-
-<details>
-<summary>Detailed checklist</summary>
-
-**Phase 1: Foundation**
-- [x] Core product architecture
-- [ ] Backend infrastructure
-- [ ] Database architecture
-- [ ] Frontend implementation
-- [ ] Authentication
-- [ ] Wallet integration
-
-**Phase 2: Reputation engine**
-- [ ] Wallet data ingestion
-- [ ] Behavioral analysis
-- [ ] AI analysis engine
-- [ ] Reputation scoring
-- [ ] Risk classification
-- [ ] Explainable reputation signals
-
-**Phase 3: Solana integration**
-- [ ] Solana data integration
-- [ ] Solana programs
-- [ ] On-chain verification
-- [ ] Wallet analysis
-- [ ] Verifiable reputation records
-
-**Phase 4: Developer platform**
-- [ ] Public API
-- [ ] Developer dashboard
-- [ ] API keys
-- [ ] SDK
-- [ ] Webhooks
-- [ ] API usage analytics
-- [ ] Developer documentation
-
-**Phase 5: Multi-chain**
-- [ ] Additional blockchain adapters
-- [ ] Cross-chain reputation
-- [ ] Portable reputation
-- [ ] Unified trust layer
-
-</details>
-
----
-
-## Vision
-
-Identity tells you *who* someone is. CredLayer helps you understand *how they behave*.
-
-As decentralized applications become more autonomous, every wallet, application, and AI agent should be able to understand reputation before interacting. CredLayer is building that trust infrastructure.
-
----
-
-## Contributing
-
-We welcome developers, researchers, designers, and Web3 builders interested in trust infrastructure. Please check the project issues and documentation before starting major changes.
-
-**Areas we need help with:** frontend and dashboard · backend and APIs · AI and risk models · Solana programs · design and developer experience · community and growth.
-
----
-
-## License
-
-Released under the [MIT License](./LICENSE).
-
----
-
-<div align="center">
-
-**CredLayer**: built for a more trustworthy Web3.
-
-</div>
+Before starting a substantial change:
+1. Review the existing implementation and open issues.
+2. Describe the problem the change solves.
+3. Keep analysis, API, and on-chain responsibilities clearly separated.
+4. Include tests or reproducible verification steps where possible.
+5. Avoid committing secrets, private keys, seed phrases, or production credentials.
+License
+CredLayer is released under the MIT License.
