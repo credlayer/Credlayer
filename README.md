@@ -28,16 +28,42 @@ A wallet address is an identifier. CredLayer helps answer the next question: **w
 - **Developer APIs** for server-side score and credential integrations
 - **Web and API interfaces** for browsing wallet behavior
 
-## Architecture
+## High-level architecture
+
+The architecture separates the user-facing application, analysis services, blockchain data access, persistence, and on-chain attestations.
 
 ```mermaid
-flowchart LR
-    UI[Next.js frontend] --> API[FastAPI backend]
-    APP[Integrating application] --> API
-    API --> DB[(PostgreSQL)]
-    API --> ML[Configured ML service]
-    API --> RELAYER[SAS relayer]
-    RELAYER --> SOLANA[Solana]
+flowchart TB
+    subgraph Consumers["Consumers"]
+        USER["User / Wallet"]
+        APP["Integrating application"]
+    end
+
+    subgraph CredLayer["CredLayer services"]
+        UI["Web application"]
+        API["Backend API"]
+        ANALYSIS["Wallet analysis and risk signals"]
+        STORE[("Application database")]
+    end
+
+    subgraph External["External data and blockchain"]
+        PROVIDER["Solana data provider"]
+        SOLANA["Solana network"]
+        RELAYER["SAS attestation relayer"]
+    end
+
+    USER --> UI
+    APP --> API
+    UI --> API
+    API --> ANALYSIS
+    ANALYSIS --> PROVIDER
+    PROVIDER --> SOLANA
+    ANALYSIS --> STORE
+    API --> STORE
+    ANALYSIS -->|"Assessment for authorized submission"| RELAYER
+    RELAYER --> SOLANA
+    API -->|"Read assessment / status"| SOLANA
+    API --> UI
 ```
 
 | Component | Responsibility |
@@ -49,6 +75,24 @@ flowchart LR
 | [Documentation](docs/) | API and subsystem specifications |
 
 ### Off-chain vs. on-chain
+
+```mermaid
+flowchart LR
+    subgraph OffChain["Off-chain"]
+        DATA["Wallet activity"]
+        ENGINE["Analysis and risk evaluation"]
+        RESULT["Assessment + evidence"]
+        DATA --> ENGINE --> RESULT
+    end
+
+    subgraph OnChain["Solana"]
+        AUTH["Authorized issuer"]
+        RECORD["Assessment attestation"]
+        AUTH --> RECORD
+    end
+
+    RESULT -->|"Authorized submission"| AUTH
+```
 
 - **Off-chain:** activity collection and score or risk evaluation
 - **On-chain:** permissioned issuance and storage of submitted assessment attestations
