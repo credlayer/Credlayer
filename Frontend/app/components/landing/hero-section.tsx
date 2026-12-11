@@ -4,7 +4,7 @@ import { ArrowRight, Activity, Network, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { ScrollReveal } from "../ui/scroll-reveal";
-import heroBackground from "../../assets/background-img.png";
+import heroBackground from "../../assets/background.jpeg";
 
 export function HeroSection() {
   return (
