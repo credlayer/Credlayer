@@ -24,7 +24,7 @@ export function HeroSection() {
       <div className="relative z-10 mx-auto w-full max-w-7xl">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
           <div className="relative z-10 min-w-0 max-w-147.5 text-left">
-            <ScrollReveal direction="up">
+            <ScrollReveal direction="up" animateOnLoad>
               <div className="mb-6 inline-flex">
                 <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/[0.07] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                   <span className="relative flex size-2">
@@ -36,7 +36,7 @@ export function HeroSection() {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal direction="up" delay={0.06}>
+            <ScrollReveal direction="up" delay={0.06} animateOnLoad>
               <h1 className="text-[clamp(2.5rem,4.7vw,5.5rem)] font-semibold leading-[0.96] tracking-[-0.065em]">
                 <span className="block text-foreground">See wallet risk</span>
                 <span className="mt-1 block bg-linear-to-r from-primary to-primary/80 bg-clip-text text-transparent">
@@ -45,13 +45,13 @@ export function HeroSection() {
               </h1>
             </ScrollReveal>
 
-            <ScrollReveal direction="up" delay={0.12}>
+            <ScrollReveal direction="up" delay={0.12} animateOnLoad>
               <p className="mt-6 max-w-130 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                 Assess Solana wallets, investigate potentially coordinated relationships, and give campaign teams clear evidence for human review.
               </p>
             </ScrollReveal>
 
-            <ScrollReveal direction="up" delay={0.18}>
+            <ScrollReveal direction="up" delay={0.18} animateOnLoad>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/app"
@@ -69,7 +69,7 @@ export function HeroSection() {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal direction="up" delay={0.24}>
+            <ScrollReveal direction="up" delay={0.24} animateOnLoad>
               <div className="mt-8 grid gap-x-5 gap-y-3 border-t border-border/60 pt-5 text-xs text-muted-foreground sm:grid-cols-2 sm:text-sm">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="size-4 shrink-0 text-primary" />
@@ -87,7 +87,7 @@ export function HeroSection() {
             </ScrollReveal>
           </div>
 
-          <ScrollReveal className="relative z-0 w-full min-w-0" direction="right" delay={0.2}>
+          <ScrollReveal className="relative z-0 w-full min-w-0" direction="right" delay={0.2} animateOnLoad>
             <div className="relative mx-auto flex min-h-107.5 w-full max-w-155 items-center justify-center sm:min-h-120 lg:min-h-140 lg:max-w-175">
               <div className="hero-graphic-stage relative aspect-[1.28/1] w-full max-w-[760px]">
                 <div className="hero-orbit hero-orbit-one" />

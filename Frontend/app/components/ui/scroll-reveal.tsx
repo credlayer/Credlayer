@@ -8,13 +8,15 @@ interface ScrollRevealProps {
   delay?: number;
   direction?: "up" | "down" | "left" | "right" | "none";
   className?: string;
+  animateOnLoad?: boolean;
 }
 
 export function ScrollReveal({ 
   children, 
   delay = 0, 
   direction = "up",
-  className = ""
+  className = "",
+  animateOnLoad = false
 }: ScrollRevealProps) {
   const ref = useRef(null);
   const isInView = useInView(ref, { 
@@ -34,14 +36,14 @@ export function ScrollReveal({
   return (
     <motion.div
       ref={ref}
-      initial={{ 
-        opacity: 0, 
+      initial={animateOnLoad ? false : {
+        opacity: 0,
         ...directions[direction]
       }}
-      animate={isInView ? { 
-        opacity: 1, 
-        y: 0, 
-        x: 0 
+      animate={animateOnLoad || isInView ? {
+        opacity: 1,
+        y: 0,
+        x: 0
       } : {}}
       transition={{ 
         duration: 0.7, 
