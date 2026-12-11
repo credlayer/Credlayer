@@ -9,54 +9,54 @@ import agentImg from "../../assets/agent.jpg";
 
 const USE_CASES = [
   {
-    id: "defi",
-    title: "DeFi Lending",
+    id: "launchpads",
+    title: "Solana Launchpads",
     icon: FaCoins,
     image: activityImg,
     color: "#10b981", // green
     description:
-      "Assess borrower reputation before extending credit. Real-time risk scoring helps lending protocols make informed decisions and reduce default rates.",
+      "Screen participating wallets before token sale or launchpad allocation decisions.",
     features: [
-      "Credit score generation from on-chain history",
-      "Transaction pattern analysis",
-      "Cross-protocol reputation aggregation",
-      "Risk-based interest rate optimization",
+      "Wallet risk screening",
+      "Transaction pattern review",
+      "Explainable risk evidence",
+      "Human allocation review",
     ],
   },
   {
-    id: "protocols",
-    title: "Protocols & DAOs",
+    id: "airdrops",
+    title: "Airdrop Platforms",
     icon: FaUsers,
     image: credentialsImg,
     color: "#3b82f6", // blue
     description:
-      "Screen wallet addresses before governance participation. Identify trustworthy contributors and prevent Sybil attacks with verifiable reputation data.",
+      "Investigate suspicious wallet activity before distribution and route potentially coordinated addresses for review.",
     features: [
-      "Contributor reputation tracking",
-      "Voting power weighted by trust score",
-      "Sybil resistance mechanisms",
-      "Treasury interaction analysis",
+      "Individual wallet risk scores",
+      "Potential relationship signals",
+      "Cluster evidence for human review",
+      "Allocation decision support",
     ],
   },
   {
-    id: "agents",
-    title: "AI Agents",
+    id: "integrators",
+    title: "Platform Integrations",
     icon: FaRobot,
     image: agentImg,
     color: "#8b5cf6", // purple
     description:
-      "Enable autonomous agents to transact safely in Web3. Reputation scores help agents evaluate counterparties and make trust-based decisions without human oversight.",
+      "Add API-based Solana wallet screening to existing launchpad and campaign workflows.",
     features: [
-      "Agent-to-agent trust verification",
-      "Automated risk threshold enforcement",
-      "Transaction confidence scoring",
-      "Historical behavior analysis",
+      "Server-side API integration",
+      "Configurable review thresholds",
+      "Wallet assessment attestations",
+      "Documented prototype SDK status",
     ],
   },
 ];
 
 export function UseCaseTabs() {
-  const [activeTab, setActiveTab] = useState("defi");
+  const [activeTab, setActiveTab] = useState("launchpads");
   const activeCase = USE_CASES.find((c) => c.id === activeTab) || USE_CASES[0];
   const Icon = activeCase.icon;
 
@@ -69,7 +69,7 @@ export function UseCaseTabs() {
             Built for Your Use Case
           </h2>
           <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-            Reputation intelligence designed for the unique needs of Web3 ecosystems
+            Wallet screening designed for Solana launchpads and airdrop platforms
           </p>
         </div>
 

@@ -7,8 +7,8 @@ import { HiMail } from "react-icons/hi";
 
 const footerLinks = {
   product: [
-    { label: "Features", href: "/services" },
-    { label: "Security", href: "/services" },
+    { label: "Capabilities", href: "/services" },
+    { label: "Wallet analysis", href: "/app/analysis" },
     { label: "API", href: "/developers" },
   ],
   company: [
@@ -18,7 +18,7 @@ const footerLinks = {
   ],
   resources: [
     { label: "Documentation", href: "/developers" },
-    { label: "Case Studies", href: "/case-studies" },
+    { label: "Project updates", href: "/case-studies" },
   ],
 };
 
@@ -52,7 +52,7 @@ export function Footer() {
           <div className="lg:col-span-2">
             <Brand />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Building the future of digital trust and verification with advanced blockchain technology.
+              Open-source wallet risk and Sybil detection tools for Solana launchpads and airdrop platforms.
             </p>
             
             {/* Social Links */}

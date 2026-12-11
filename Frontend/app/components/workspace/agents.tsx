@@ -11,11 +11,11 @@ export function AgentsPage() {
   const hasAttestation = exists && data !== null;
 
   return (
-    <Shell title="Agents" eyebrow="App workspace">
+    <Shell title="Cluster Review" eyebrow="App workspace">
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
         <div className="mb-7 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            AI agents acting with your trust credentials.
+            Investigate potentially coordinated wallet relationships.
           </p>
           {walletAddress && (
             <button
@@ -41,47 +41,47 @@ export function AgentsPage() {
           <Empty
             icon={Sparkles}
             title="No wallet connected"
-            description="Connect your Solana wallet to register and manage AI agents."
+            description="Connect a Solana wallet to begin a cluster review. Cluster detection is not available in this MVP."
           />
         ) : !hasAttestation ? (
           <Empty
             icon={Sparkles}
             title="No attestation found"
-            description="Create a CredLayer attestation first. Agents will use your trust credentials to act on your behalf."
+            description="Cluster detection is planned. Requesting an individual wallet risk assessment does not identify a Sybil cluster."
           />
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-3 mb-6">
               <Stat 
-                label="AI Agents" 
+                label="Cluster Detection"
                 value="0"
-                note="No agents registered"
+                note="Cluster detection not available"
               />
               <Stat 
-                label="Wallet Trust" 
+                label="Wallet Risk Score"
                 value={data.score.trustScore.toString()}
-                note="Available for agents"
+                note="Individual assessment"
               />
               <Stat 
                 label="Risk Level" 
                 value={data.score.riskLevel}
-                note="Agent authorization"
+                note="Human review required"
               />
             </div>
 
             <div className="rounded-lg border border-border bg-background/50 p-8 text-center">
               <Sparkles className="size-12 mx-auto mb-4 text-primary" />
-              <h3 className="text-lg font-semibold mb-2">No AI agents associated with this wallet</h3>
+              <h3 className="text-lg font-semibold mb-2">Cluster detection is not available yet</h3>
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
-                AI agents will be able to use your CredLayer attestation to perform trusted actions on your behalf. 
-                Agent registration and management features are coming soon.
+                CredLayer does not currently infer Sybil clusters or coordinated activity from an individual risk score.
+                A future cluster workflow will present evidence for manual review by launchpad teams.
               </p>
               
               <div className="mt-6 pt-6 border-t border-border">
                 <h4 className="text-sm font-semibold mb-3">Your Current Trust Credentials</h4>
                 <div className="grid gap-3 text-sm max-w-md mx-auto">
                   <div className="flex justify-between items-center py-2 border-b border-border">
-                    <span className="text-muted-foreground">Trust Score</span>
+                    <span className="text-muted-foreground">Wallet Risk Score</span>
                     <span className="font-semibold">{data.score.trustScore} / 1000</span>
                   </div>
                   <div className="flex justify-between items-center py-2 border-b border-border">

@@ -8,12 +8,12 @@ export function FinalCTABanner() {
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
         {/* Headline */}
         <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6">
-          Ready to Build Trust at Scale?
+          Ready to Screen Wallet Risk?
         </h2>
 
         {/* Subtext */}
         <p className="text-lg sm:text-xl text-gray-400 mb-10 max-w-2xl mx-auto">
-          Join the early access program and help shape the future of Web3 reputation systems
+          Evaluate suspicious Solana wallet activity and support fairer allocation decisions with evidence for human review.
         </p>
 
         {/* CTA Buttons */}

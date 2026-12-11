@@ -6,7 +6,7 @@ import { TrustScoreLiveDemo } from "./sdk-client";
 
 export function DashboardPage() {
   return (
-    <Shell title="Reputation" eyebrow="CredLayer">
+    <Shell title="Wallet screening" eyebrow="Solana launchpad tools">
       <div className="mx-auto max-w-5xl px-5 py-8 lg:px-10">
         <ErrorBoundary>
           <TrustScoreLiveDemo />

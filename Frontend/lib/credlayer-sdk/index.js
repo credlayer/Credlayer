@@ -98,6 +98,7 @@ var CredLayerClient = class {
   }
 };
 // Annotate the CommonJS export names for ESM import in node:
+// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- Preserves Node's static named-export detection.
 0 && (module.exports = {
   CredLayerClient
 });

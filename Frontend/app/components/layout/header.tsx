@@ -7,7 +7,6 @@ import { Menu, X } from "lucide-react";
 import { FaHome, FaServicestack, FaBriefcase, FaInfoCircle, FaBlog, FaEnvelope } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { Brand } from "./brand";
-import { Button } from "../ui/button";
 import { ThemeToggle } from "../ui/theme-toggle";
 
 interface NavItem {
@@ -20,7 +19,7 @@ interface NavItem {
 const navigationItems: NavItem[] = [
   { href: "/", label: "Home", icon: FaHome, color: "#3b82f6" }, // blue
   { href: "/services", label: "Services", icon: FaServicestack, color: "#10b981" }, // green
-  { href: "/case-studies", label: "Case Studies", icon: FaBriefcase, color: "#8b5cf6" }, // purple
+  { href: "/case-studies", label: "Updates", icon: FaBriefcase, color: "#8b5cf6" }, // purple
   { href: "/about", label: "About", icon: FaInfoCircle, color: "#06b6d4" }, // cyan
   { href: "/blog", label: "Blog", icon: FaBlog, color: "#f59e0b" }, // orange
   { href: "/contact", label: "Contact", icon: FaEnvelope, color: "#ec4899" }, // pink
@@ -72,7 +71,7 @@ export function Header() {
                 href="/app"
                 className="inline-flex items-center justify-center px-5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-full transition-all text-sm shadow-sm"
               >
-                Get Secure
+                Screen Wallets
               </Link>
             </div>
 

@@ -1,204 +1,102 @@
 "use client";
 
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { Activity } from "lucide-react";
 
 export function SecurityVisualization() {
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-
-  // Theme-aware colors
-  const isDark = mounted && (resolvedTheme === "dark" || resolvedTheme === "system");
-  
-  // CredLayer brand colors
-  const primaryColor = "#06b6d4"; // Cyan
-  const accentPurple = "#8b5cf6"; // Purple
-  const accentMagenta = "#ec4899"; // Pink/Magenta
-  const cardBg = isDark ? "#0a0a0a" : "#ffffff";
-  const cardBorder = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)";
-  const textColor = isDark ? "#ffffff" : "#141210";
-  const mutedColor = isDark ? "#9ca3af" : "#6b6b6b";
-
   return (
-    <div className="relative w-full aspect-square max-w-[700px]">
-      <svg
-        viewBox="0 0 700 700"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full"
-      >
-        {/* Background glow effects */}
-        <defs>
-          <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={primaryColor} stopOpacity="0.2" />
-            <stop offset="100%" stopColor={primaryColor} stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={accentPurple} stopOpacity="0.15" />
-            <stop offset="100%" stopColor={accentPurple} stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={primaryColor} />
-            <stop offset="50%" stopColor={accentPurple} />
-            <stop offset="100%" stopColor={accentMagenta} />
-          </linearGradient>
-          <filter id="shadow">
-            <feDropShadow dx="0" dy="4" stdDeviation="8" floodOpacity="0.3"/>
-          </filter>
-        </defs>
+    <div className="hero-console-stage relative mx-auto aspect-[1.28/1] w-full max-w-[760px]" aria-label="Illustrative CredLayer wallet risk review interface">
+      <div className="hero-orbit hero-orbit-one" />
+      <div className="hero-orbit hero-orbit-two" />
 
-        {/* Subtle background grid */}
-        <g opacity="0.05" stroke={textColor} strokeWidth="0.5">
-          <line x1="0" y1="175" x2="700" y2="175" />
-          <line x1="0" y1="350" x2="700" y2="350" />
-          <line x1="0" y1="525" x2="700" y2="525" />
-          <line x1="175" y1="0" x2="175" y2="700" />
-          <line x1="350" y1="0" x2="350" y2="700" />
-          <line x1="525" y1="0" x2="525" y2="700" />
-        </g>
+      <div className="hero-console absolute left-1/2 top-1/2 w-[84%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[22px] border border-border bg-card/80 shadow-[0_35px_100px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+        <div className="flex h-12 items-center justify-between border-b border-border px-4">
+          <div className="flex items-center gap-2">
+            <span className="size-2 rounded-full bg-destructive/80" />
+            <span className="size-2 rounded-full bg-primary/70" />
+            <span className="size-2 rounded-full bg-primary/35" />
+          </div>
+          <div className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]" />
+            Interface preview
+          </div>
+        </div>
 
-        {/* Central Shield (Trust/Security) - Larger and more prominent */}
-        <g transform="translate(270, 220)">
-          {/* Shield glow - subtle */}
-          <ellipse cx="80" cy="100" rx="140" ry="160" fill="url(#glow1)" opacity="0.4" />
-          
-          {/* Shield body - larger */}
-          <path
-            d="M80 20 L150 50 L150 130 Q150 180 80 220 Q10 180 10 130 L10 50 Z"
-            fill="url(#shieldGradient)"
-            opacity="0.95"
-            stroke={primaryColor}
-            strokeWidth="3"
-            filter="url(#shadow)"
-          />
-          
-          {/* Shield border highlight */}
-          <path
-            d="M80 20 L150 50 L150 130 Q150 180 80 220 Q10 180 10 130 L10 50 Z"
-            fill="none"
-            stroke="url(#shieldGradient)"
-            strokeWidth="1"
-            opacity="0.6"
-          />
-          
-          {/* Shield checkmark - larger and bolder */}
-          <path
-            d="M50 100 L70 120 L110 70"
-            stroke={cardBg}
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          
-          {/* AI/Tech pattern inside shield */}
-          <g opacity="0.2">
-            <circle cx="80" cy="100" r="40" stroke={cardBg} strokeWidth="1" strokeDasharray="4,4" />
-            <circle cx="80" cy="100" r="25" stroke={cardBg} strokeWidth="1" strokeDasharray="3,3" />
-          </g>
-        </g>
+        <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_150px] sm:gap-4 sm:p-5">
+          <div className="relative min-h-[280px] overflow-hidden rounded-2xl border border-border bg-background/55 p-4 sm:min-h-[330px]">
+            <div className="hero-scan absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-primary/[0.07] to-transparent" />
 
-        {/* Floating verification cards (representing wallet analysis) - Larger */}
-        {/* Card 1 - Top Right - Trust Score */}
-        <g transform="translate(480, 100)" filter="url(#shadow)">
-          <rect
-            x="0"
-            y="0"
-            width="180"
-            height="110"
-            rx="12"
-            fill={cardBg}
-            stroke={cardBorder}
-            strokeWidth="2"
-            opacity="0.98"
-          />
-          {/* Card header */}
-          <rect x="0" y="0" width="180" height="35" rx="12" fill={primaryColor} opacity="0.15" />
-          <text x="15" y="23" fill={primaryColor} fontSize="12" fontWeight="bold" opacity="0.9">TRUST SCORE</text>
-          
-          {/* Score display */}
-          <text x="15" y="60" fill={textColor} fontSize="36" fontWeight="bold" opacity="0.9">87</text>
-          <text x="65" y="60" fill={mutedColor} fontSize="14" opacity="0.7">/100</text>
-          
-          {/* Status indicator */}
-          <circle cx="155" cy="85" r="6" fill={primaryColor} opacity="0.8" />
-          <text x="95" y="90" fill={mutedColor} fontSize="11" opacity="0.7">Verified</text>
-        </g>
+            <div className="relative z-[1] flex items-center justify-between">
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Potential wallet relationship</p>
+                <p className="mt-1 font-mono text-[10px] text-foreground sm:text-xs">7Zs...2Kp4</p>
+              </div>
+              <span className="rounded-full border border-primary/20 bg-primary/[0.08] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-primary">
+                Review
+              </span>
+            </div>
 
-        {/* Card 2 - Left - Wallet Analysis */}
-        <g transform="translate(30, 300)" filter="url(#shadow)">
-          <rect
-            x="0"
-            y="0"
-            width="180"
-            height="110"
-            rx="12"
-            fill={cardBg}
-            stroke={cardBorder}
-            strokeWidth="2"
-            opacity="0.98"
-          />
-          {/* Card header */}
-          <rect x="0" y="0" width="180" height="35" rx="12" fill={accentPurple} opacity="0.15" />
-          <text x="15" y="23" fill={accentPurple} fontSize="12" fontWeight="bold" opacity="0.9">WALLET ANALYSIS</text>
-          
-          {/* Data bars */}
-          <rect x="15" y="50" width="120" height="8" rx="4" fill={mutedColor} opacity="0.2" />
-          <rect x="15" y="50" width="95" height="8" rx="4" fill={accentPurple} opacity="0.8" />
-          
-          <rect x="15" y="65" width="120" height="8" rx="4" fill={mutedColor} opacity="0.2" />
-          <rect x="15" y="65" width="70" height="8" rx="4" fill={accentPurple} opacity="0.6" />
-          
-          <rect x="15" y="80" width="120" height="8" rx="4" fill={mutedColor} opacity="0.2" />
-          <rect x="15" y="80" width="110" height="8" rx="4" fill={accentPurple} opacity="0.7" />
-          
-          {/* Icon */}
-          <circle cx="155" cy="70" r="15" stroke={accentPurple} strokeWidth="2" fill="none" opacity="0.6" />
-          <path d="M150 70 L155 75 L162 65" stroke={accentPurple} strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.8" />
-        </g>
+            <div className="hero-network relative mx-auto mt-5 h-[220px] max-w-[360px] sm:h-[260px]">
+              <svg className="absolute inset-0 h-full w-full" viewBox="0 0 360 260" fill="none" aria-hidden="true">
+                <g stroke="currentColor" className="text-primary/25" strokeWidth="1">
+                  <path d="M180 130 L82 58" />
+                  <path d="M180 130 L278 58" />
+                  <path d="M180 130 L62 205" />
+                  <path d="M180 130 L298 205" />
+                  <path d="M82 58 L278 58" strokeDasharray="4 6" />
+                  <path d="M62 205 L298 205" strokeDasharray="4 6" />
+                </g>
+                <g fill="var(--background)" stroke="currentColor" className="text-primary/60" strokeWidth="1.5">
+                  <circle cx="180" cy="130" r="29" />
+                  <circle cx="82" cy="58" r="18" />
+                  <circle cx="278" cy="58" r="18" />
+                  <circle cx="62" cy="205" r="18" />
+                  <circle cx="298" cy="205" r="18" />
+                </g>
+                <g fill="var(--primary)">
+                  <circle cx="180" cy="130" r="5" />
+                  <circle cx="82" cy="58" r="4" />
+                  <circle cx="278" cy="58" r="4" />
+                  <circle cx="62" cy="205" r="4" />
+                  <circle cx="298" cy="205" r="4" />
+                </g>
+              </svg>
 
-        {/* Card 3 - Bottom Right - Blockchain Attestation */}
-        <g transform="translate(480, 500)" filter="url(#shadow)">
-          <rect
-            x="0"
-            y="0"
-            width="180"
-            height="110"
-            rx="12"
-            fill={cardBg}
-            stroke={cardBorder}
-            strokeWidth="2"
-            opacity="0.98"
-          />
-          {/* Card header */}
-          <rect x="0" y="0" width="180" height="35" rx="12" fill={accentMagenta} opacity="0.15" />
-          <text x="15" y="23" fill={accentMagenta} fontSize="12" fontWeight="bold" opacity="0.9">ON-CHAIN</text>
-          
-          {/* Blockchain chain icon - larger */}
-          <g transform="translate(15, 50)">
-            <circle cx="15" cy="15" r="12" stroke={accentMagenta} strokeWidth="2.5" fill="none" opacity="0.8" />
-            <circle cx="45" cy="15" r="12" stroke={accentMagenta} strokeWidth="2.5" fill="none" opacity="0.8" />
-            <circle cx="75" cy="15" r="12" stroke={accentMagenta} strokeWidth="2.5" fill="none" opacity="0.8" />
-            <line x1="27" y1="15" x2="33" y2="15" stroke={accentMagenta} strokeWidth="2.5" opacity="0.8" />
-            <line x1="57" y1="15" x2="63" y2="15" stroke={accentMagenta} strokeWidth="2.5" opacity="0.8" />
-          </g>
-          
-          {/* Status */}
-          <text x="15" y="85" fill={mutedColor} fontSize="11" opacity="0.7">Attestation Active</text>
-          <circle cx="155" cy="80" r="6" fill={accentMagenta} opacity="0.8" />
-        </g>
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+                <p className="mt-2 text-[8px] font-semibold uppercase tracking-[0.14em] text-foreground">Risk map</p>
+              </div>
+            </div>
+          </div>
 
-        {/* Corner accent nodes - subtle and professional */}
-        <circle cx="50" cy="50" r="4" fill={primaryColor} opacity="0.4" />
-        <circle cx="650" cy="50" r="4" fill={accentPurple} opacity="0.4" />
-        <circle cx="50" cy="650" r="4" fill={accentMagenta} opacity="0.4" />
-        <circle cx="650" cy="650" r="4" fill={primaryColor} opacity="0.4" />
-      </svg>
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:flex sm:flex-col">
+            <div className="rounded-2xl border border-border bg-background/55 p-3.5">
+              <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Review state</p>
+              <p className="mt-3 text-sm font-semibold tracking-tight text-foreground">Needs review</p>
+              <p className="mt-1 text-[9px] leading-4 text-muted-foreground">A signal is not a verdict</p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-background/55 p-3.5">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Activity className="size-3.5 text-primary" />
+                <p className="text-[8px] font-semibold uppercase tracking-[0.16em]">Review cues</p>
+              </div>
+              <div className="mt-3 space-y-2">
+                {["Funding overlap", "Timing patterns"].map((item) => (
+                  <div key={item} className="flex items-center gap-2 text-[9px]">
+                    <span className="size-1.5 shrink-0 rounded-full bg-primary/70" />
+                    <span className="text-muted-foreground">{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="col-span-2 rounded-2xl border border-primary/20 bg-primary/[0.07] p-3.5 sm:mt-auto">
+              <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-primary">Cluster status</p>
+              <p className="mt-2 text-[10px] leading-4 text-muted-foreground">Evidence requires human review</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
   );
 }

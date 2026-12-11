@@ -38,7 +38,7 @@ export function HeroSectionV2() {
 
             {/* Subtext */}
             <p className="text-base sm:text-lg md:text-xl text-gray-400 mb-10 max-w-2xl lg:max-w-none leading-relaxed">
-              AI-powered reputation and risk intelligence for Web3 wallets, protocols, and autonomous agents
+              Solana wallet risk intelligence for launchpads and airdrop platforms
             </p>
 
             {/* Primary CTA - Wallet Input */}

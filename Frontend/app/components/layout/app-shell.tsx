@@ -27,7 +27,7 @@ export const appNav: { href: string; label: string; icon: IconType; color: strin
   { href: "/app", label: "Dashboard", icon: MdSpaceDashboard, color: "#8b5cf6" }, // Purple
   { href: "/app/profile", label: "Profile", icon: MdPerson, color: "#ec4899" }, // Pink
   { href: "/app/analysis", label: "Analysis", icon: MdAnalytics, color: "#10b981" }, // Green
-  { href: "/app/agents", label: "Agents", icon: MdSmartToy, color: "#f59e0b" }, // Amber
+  { href: "/app/agents", label: "Cluster Review", icon: MdSmartToy, color: "#f59e0b" }, // Amber
   { href: "/app/credentials", label: "Credentials", icon: MdVerifiedUser, color: "#06b6d4" }, // Cyan
   { href: "/app/activity", label: "Activity", icon: MdTimeline, color: "#8b5cf6" }, // Purple
   { href: "/app/settings", label: "Settings", icon: MdSettings, color: "#64748b" } // Slate

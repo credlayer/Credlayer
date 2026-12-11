@@ -28,7 +28,7 @@ A wallet address is an identifier. CredLayer helps answer the next question: **w
 - **Developer APIs** for server-side score and credential integrations
 - **Web and API interfaces** for browsing wallet behavior
 
-## High-level architecture
+## Architecture
 
 The architecture separates the user-facing application, analysis services, blockchain data access, persistence, and on-chain attestations.
 

@@ -21,7 +21,7 @@ export function ReputationSkeleton() {
         ))}
       </div>
 
-      {/* AI Analysis */}
+      {/* Risk Analysis */}
       <div className="rounded-xl border border-border bg-card p-6">
         <div className="h-4 w-32 bg-accent rounded mb-4" />
         <div className="space-y-2">

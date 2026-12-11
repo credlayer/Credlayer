@@ -7,18 +7,18 @@ import { Empty, Stat, StyledCard } from "../shared/common-components";
 
 export function DashboardPreviewPage() {
   return (
-    <Shell title="Reputation dashboard" eyebrow="Preview mode">
+    <Shell title="Wallet risk dashboard" eyebrow="Preview mode">
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">
-              A private view of your verifiable identity.
+              A preview of wallet risk screening and assessment data.
             </p>
           </div>
           <Badge tone="amber">Preview · No live data</Badge>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          <Stat label="Reputation score" value="—" note="Connect wallet to view" />
+          <Stat label="Wallet risk score" value="—" note="Connect wallet to assess" />
           <Stat label="Credentials" value="—" note="No credentials issued" />
           <Stat label="Network activity" value="—" note="Awaiting first transaction" />
         </div>
@@ -38,14 +38,14 @@ export function DashboardPreviewPage() {
               </div>
               <div className="flex items-center justify-between rounded-lg border border-border bg-background/50 p-4">
                 <div>
-                  <p className="text-sm font-medium">Trust connections</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Linked identities</p>
+                  <p className="text-sm font-medium">Potential relationships</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Potential wallet relationships</p>
                 </div>
                 <span className="text-2xl font-bold text-primary">—</span>
               </div>
               <div className="flex items-center justify-between rounded-lg border border-border bg-background/50 p-4">
                 <div>
-                  <p className="text-sm font-medium">Attestations</p>
+                  <p className="text-sm font-medium">Assessment attestations</p>
                   <p className="mt-1 text-xs text-muted-foreground">Third-party verifications</p>
                 </div>
                 <span className="text-2xl font-bold text-primary">—</span>

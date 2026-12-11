@@ -31,7 +31,7 @@ export default function TermsPage() {
                 Agreement to Terms
               </h2>
               <p className="text-gray-300 leading-relaxed">
-                By accessing or using CredLayer's reputation and risk intelligence platform ("Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, do not use the Service.
+                By accessing or using CredLayer&apos;s Solana wallet risk and Sybil investigation platform (&quot;Service&quot;), you agree to these Terms of Service (&quot;Terms&quot;).
               </p>
             </div>
 
@@ -41,13 +41,13 @@ export default function TermsPage() {
                 <h2 className="text-2xl font-bold mb-4">1. Service Description</h2>
                 
                 <p className="text-gray-300 leading-relaxed mb-4">
-                  CredLayer provides AI-powered reputation and risk intelligence services for Web3, including:
+                  CredLayer provides Solana wallet risk and Sybil investigation tooling, including:
                 </p>
                 
                 <ul className="space-y-3 text-gray-300">
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Wallet reputation scoring and risk assessment</span>
+                    <span>Individual wallet risk assessment</span>
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
@@ -55,7 +55,7 @@ export default function TermsPage() {
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Protocol intelligence and transaction monitoring</span>
+                    <span>Potential relationship and coordinated-wallet review</span>
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
@@ -109,7 +109,7 @@ export default function TermsPage() {
                 
                 <div className="space-y-4 text-gray-300">
                   <p className="leading-relaxed">
-                    API access is subject to rate limits based on your subscription tier. Excessive use may result in temporary throttling or suspension of service.
+                    API access and request limits depend on the deployment configuration. Excessive use may result in temporary throttling or suspension where limits are enforced.
                   </p>
                   
                   <p className="leading-relaxed">
@@ -134,7 +134,7 @@ export default function TermsPage() {
                     </li>
                     <li className="flex items-start">
                       <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                      <span>Reputation scores are generated from on-chain behavior</span>
+                      <span>Wallet risk signals are derived from available on-chain behavior</span>
                     </li>
                     <li className="flex items-start">
                       <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
@@ -153,11 +153,11 @@ export default function TermsPage() {
                 
                 <div className="space-y-4 text-gray-300">
                   <p className="leading-relaxed">
-                    <strong className="text-white">AS-IS SERVICE:</strong> The Service is provided "as is" without warranties of any kind, express or implied.
+                    <strong className="text-white">AS-IS SERVICE:</strong> The Service is provided &quot;as is&quot; without warranties of any kind, express or implied.
                   </p>
                   
                   <p className="leading-relaxed">
-                    <strong className="text-white">NO FINANCIAL ADVICE:</strong> Our risk assessments and reputation scores are for informational purposes only and do not constitute financial, legal, or investment advice.
+                    <strong className="text-white">DECISION SUPPORT:</strong> Risk assessments support launchpad review and do not constitute an automated finding of Sybil behavior or other misconduct.
                   </p>
                   
                   <p className="leading-relaxed">

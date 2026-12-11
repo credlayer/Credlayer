@@ -9,7 +9,7 @@ import { StyledCard } from "../shared/common-components";
 const docSections = [
   { id: "getting-started", label: "Getting started" },
   { id: "authentication", label: "Authentication" },
-  { id: "credentials-api", label: "Credentials API" },
+  { id: "credentials-api", label: "Risk Attestations" },
   { id: "webhooks", label: "Webhooks" },
 ];
 
@@ -19,7 +19,7 @@ const docContent: Record<string, { title: string; content: React.ReactNode }> = 
     content: (
       <>
         <p className="text-sm leading-7 text-muted-foreground">
-          Welcome to the CredLayer API documentation. This guide will help you integrate CredLayer&apos;s verification and credential infrastructure into your application.
+          This guide describes the current launchpad and wallet risk API surface. Example credential routes may describe intended integration and should be checked against the running backend.
         </p>
         <h3 className="mt-6 text-lg font-semibold">Quick Start</h3>
         <ol className="mt-4 space-y-3 text-sm text-muted-foreground">
@@ -76,15 +76,16 @@ const docContent: Record<string, { title: string; content: React.ReactNode }> = 
     ),
   },
   "credentials-api": {
-    title: "Credentials API",
+    title: "Risk Attestation API",
     content: (
       <>
         <p className="text-sm leading-7 text-muted-foreground">
-          The Credentials API allows you to issue, verify, and manage verifiable credentials on the blockchain.
+          The risk attestation workflow allows an authorized issuer to publish and verify a wallet assessment on Solana.
+          The routes below describe the available design concepts; confirm live endpoints against the backend OpenAPI specification.
         </p>
         <h3 className="mt-6 text-lg font-semibold">Issue a Credential</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Create a new verifiable credential for a user or entity.
+          Request creation of a wallet risk attestation through the configured backend workflow.
         </p>
         <div className="mt-4 rounded-lg border border-border bg-background p-4">
           <p className="mb-2 font-mono text-xs font-semibold text-primary">POST /v1/credentials</p>
@@ -129,7 +130,7 @@ const docContent: Record<string, { title: string; content: React.ReactNode }> = 
     content: (
       <>
         <p className="text-sm leading-7 text-muted-foreground">
-          Webhooks allow you to receive real-time notifications when events occur in your CredLayer account.
+          Webhook configuration is stored by the backend; delivery behavior should be verified before use. The examples below describe the intended event model.
         </p>
         <h3 className="mt-6 text-lg font-semibold">Supported Events</h3>
         <div className="mt-4 space-y-3">

@@ -39,23 +39,21 @@ const credlayer = new CredLayerClient(
 );`,
     },
     {
-      title: "Fast Verification (Access Control)",
+      title: "Launchpad Risk Screening",
       language: "typescript",
-      code: `// Check if wallet meets minimum trust score threshold
-const isSafe = await credlayer.isApproved(walletAddress, 800);
+      code: `// Use the result as one screening signal, not a Sybil verdict.
+const needsReview = await credlayer.isApproved(walletAddress, 800);
 
-if (isSafe) {
-  console.log("✅ Access Granted");
-  // Grant loan, allow swap, enable feature, etc.
+if (needsReview) {
+  console.log("Route for human review");
 } else {
-  console.log("🚫 Access Denied");
-  // Block access or request additional verification
+  console.log("Continue normal allocation checks");
 }`,
     },
     {
       title: "Fetch Full Score Data",
       language: "typescript",
-      code: `// Get complete trust score data for UI display
+      code: `// Get available wallet risk data for a launchpad review screen
 const scoreData = await credlayer.getScore(walletAddress);
 
 if (!scoreData) {
@@ -68,7 +66,7 @@ if (!scoreData.isValid) {
   return;
 }
 
-console.log(\`Trust Score: \${scoreData.trustScore}\`); // e.g., 850
+console.log(\`Wallet Risk Score: \${scoreData.trustScore}\`);
 console.log(\`Risk Level: \${scoreData.riskLevel}\`);   // e.g., "LOW"`,
     },
     {
@@ -96,7 +94,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
 
   return (
     <div>
-      <h3>Trust Score: {score}</h3>
+      <h3>Wallet Risk Score: {score}</h3>
       <p>Status: {score >= 800 ? 'Verified' : 'Below threshold'}</p>
     </div>
   );
@@ -113,11 +111,11 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
             <div>
               <Badge tone="green">TypeScript SDK</Badge>
               <h2 className="mt-5 text-2xl font-semibold">
-                Verify trust scores directly from Solana
+                Read wallet risk attestations from Solana
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                The CredLayer SDK provides typed clients for reading AI-generated trust scores 
-                from the Solana blockchain. Query attestations without relying on centralized APIs.
+                The CredLayer SDK is a prototype for reading wallet risk attestations from Solana.
+                Payload decoding and revocation handling are incomplete; do not use it as a production security decision.
               </p>
             </div>
             <Code2 className="size-8 text-primary" />
@@ -136,8 +134,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
             <Shield className="size-5 text-primary mb-3" />
             <h3 className="font-semibold mb-2">On-Chain Verification</h3>
             <p className="text-sm text-muted-foreground">
-              Read trust scores directly from Solana Program Derived Addresses (PDAs) 
-              without third-party dependencies.
+              Read available assessment records directly from configured Solana accounts.
             </p>
           </StyledCard>
 
@@ -207,7 +204,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
                 <code className="text-sm bg-accent px-2 py-1 rounded">CredLayerClient</code>
               </h3>
               <p className="text-sm text-muted-foreground mb-3">
-                Main client class for interacting with on-chain trust scores.
+                Main prototype client class for reading on-chain wallet risk assessments.
               </p>
               
               <div className="space-y-3 ml-4">
@@ -225,7 +222,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
                     getScore(walletAddress: string | PublicKey): Promise&lt;CredLayerScore | null&gt;
                   </code>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Fetches complete trust score data including trustScore, riskLevel, and isValid flag.
+                    Fetches available wallet risk data including trustScore, riskLevel, and isValid flag.
                   </p>
                 </div>
 
@@ -254,7 +251,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
                     trustScore: number
                   </code>
                   <span className="text-xs text-muted-foreground">
-                    AI-calculated score (300-850 range)
+                    Wallet risk value returned by the configured assessment workflow
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -262,7 +259,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
                     riskLevel: string
                   </code>
                   <span className="text-xs text-muted-foreground">
-                    Categorical risk: "LOW", "MEDIUM", "HIGH"
+                    Categorical risk: &quot;LOW&quot;, &quot;MEDIUM&quot;, &quot;HIGH&quot;
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -286,34 +283,30 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
           
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-border bg-background/50 p-4">
-              <h4 className="font-medium mb-2">DeFi Protocols</h4>
+              <h4 className="font-medium mb-2">Solana Launchpads</h4>
               <p className="text-sm text-muted-foreground">
-                Gate lending pools, adjust interest rates, or require additional collateral 
-                based on borrower trust scores.
+                Add wallet risk context to campaign allocation reviews.
               </p>
             </div>
 
             <div className="rounded-lg border border-border bg-background/50 p-4">
-              <h4 className="font-medium mb-2">NFT Marketplaces</h4>
+              <h4 className="font-medium mb-2">Airdrop Platforms</h4>
               <p className="text-sm text-muted-foreground">
-                Verify buyer/seller reputation before high-value trades or enable 
-                trusted-only marketplace sections.
+                Route potentially suspicious wallets to human review.
               </p>
             </div>
 
             <div className="rounded-lg border border-border bg-background/50 p-4">
-              <h4 className="font-medium mb-2">Gaming & Social</h4>
+              <h4 className="font-medium mb-2">Sybil Investigations</h4>
               <p className="text-sm text-muted-foreground">
-                Prevent sybil attacks, match players with similar reputation levels, 
-                or unlock features for verified users.
+                Investigate potentially coordinated wallet relationships. A score alone does not establish a Sybil cluster.
               </p>
             </div>
 
             <div className="rounded-lg border border-border bg-background/50 p-4">
-              <h4 className="font-medium mb-2">DAO Governance</h4>
+              <h4 className="font-medium mb-2">Allocation Workflows</h4>
               <p className="text-sm text-muted-foreground">
-                Weight voting power by trust score or require minimum reputation 
-                thresholds for proposal creation.
+                Combine wallet evidence with platform rules and documented reviewer decisions.
               </p>
             </div>
           </div>

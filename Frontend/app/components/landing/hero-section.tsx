@@ -1,112 +1,100 @@
 "use client";
 
-import { ArrowRight, Zap, Activity, ShieldCheck } from "lucide-react";
+import { ArrowRight, Activity, Network, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { SecurityVisualization } from "./security-visualization";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "../ui/scroll-reveal";
+import Image from "next/image";
+import { ScrollReveal } from "../ui/scroll-reveal";
+import heroBackground from "../../assets/background-img.png";
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden min-h-screen flex items-center bg-background py-8 px-4 sm:px-6 lg:px-8">
-      {/* Framed rounded card container with corner glows */}
-      <div className="relative mx-auto max-w-7xl w-full">
-        {/* Top-left corner glow */}
-        <div className="absolute -top-20 -left-20 w-64 h-64 bg-gradient-to-br from-primary/30 via-primary/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-        
-        {/* Bottom-right corner glow */}
-        <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-gradient-to-tl from-primary/20 via-primary/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-        
-        {/* Main hero card with rounded corners and subtle border */}
-        <div className="relative rounded-3xl bg-card/50 backdrop-blur-sm border border-border/50 shadow-2xl overflow-hidden">
-          {/* Gradient border glow effect */}
-          <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-primary/10 via-transparent to-primary/5 pointer-events-none" />
-          
-          {/* Content container */}
-          <div className="relative z-10 px-6 py-16 sm:px-10 sm:py-20 lg:px-16 lg:py-24">
-            <div className="grid gap-12 lg:grid-cols-2 lg:gap-16 items-center">
-              {/* Left: Text Content */}
-              <div className="space-y-8 text-left">
-                {/* Eyebrow label */}
-                <ScrollReveal direction="up">
-                  <div className="inline-block">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-primary/80 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
-                      AI-Powered Web3 Security
-                    </span>
-                  </div>
-                </ScrollReveal>
+    <section className="relative flex min-h-[calc(100vh-5rem)] items-center overflow-hidden bg-background px-4 pb-10 pt-28 sm:px-6 lg:px-8 lg:pb-14 lg:pt-32">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <Image
+          src={heroBackground}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[10%_center] sm:object-[20%_center] lg:object-center"
+        />
+        <div className="absolute inset-0 bg-background/55 lg:bg-linear-to-r lg:from-background lg:via-background/65 lg:to-background/5" />
+      </div>
 
-                {/* Headline */}
-                <ScrollReveal direction="up" delay={0.05}>
-                  <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold leading-[1.1] tracking-tight">
-                    <span className="text-foreground">TRUST EVERY</span>
-                    <br />
-                    <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-                      TRANSACTION.
-                    </span>
-                  </h1>
-                </ScrollReveal>
-
-                {/* Supporting subtext */}
-                <ScrollReveal direction="up" delay={0.1}>
-                  <p className="max-w-xl text-base lg:text-lg leading-relaxed text-muted-foreground">
-                    AI-powered reputation and risk intelligence for Web3 wallets, protocols, and autonomous agents.
-                  </p>
-                </ScrollReveal>
-
-                {/* Primary CTA */}
-                <ScrollReveal direction="up" delay={0.15}>
-                  <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                    <Link
-                      href="/app"
-                      className="inline-flex items-center justify-center px-8 py-4 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-full transition-all text-base gap-2 group shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
-                    >
-                      <span>Analyze a Wallet</span>
-                      <ArrowRight className="size-5 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                    <Link
-                      href="/developers"
-                      className="inline-flex items-center justify-center px-8 py-4 border-2 border-border text-foreground hover:bg-accent font-semibold rounded-full transition-all text-base"
-                    >
-                      Developers
-                    </Link>
-                  </div>
-                </ScrollReveal>
-
-                {/* Feature badges */}
-                <ScrollReveal direction="up" delay={0.2}>
-                  <div className="flex flex-wrap items-center gap-6 pt-6 text-sm text-muted-foreground border-t border-border/50 mt-8">
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/20">
-                        <Zap className="size-4 text-primary" />
-                      </div>
-                      <span>AI-Powered Risk Intelligence</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/20">
-                        <Activity className="size-4 text-primary" />
-                      </div>
-                      <span>Real-Time On-Chain Analysis</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/20">
-                        <ShieldCheck className="size-4 text-primary" />
-                      </div>
-                      <span>Verifiable Reputation</span>
-                    </div>
-                  </div>
-                </ScrollReveal>
+      <div className="relative z-10 mx-auto w-full max-w-7xl">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+          <div className="relative z-10 min-w-0 max-w-147.5 text-left">
+            <ScrollReveal direction="up">
+              <div className="mb-6 inline-flex">
+                <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/[0.07] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-50" />
+                    <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                  </span>
+                  Solana wallet risk intelligence
+                </span>
               </div>
+            </ScrollReveal>
 
-              {/* Right: Isometric product visualization */}
-              <ScrollReveal direction="right" delay={0.25}>
-                <div className="flex items-center justify-center lg:justify-end">
-                  <div className="relative w-full max-w-lg">
-                    <SecurityVisualization />
-                  </div>
+            <ScrollReveal direction="up" delay={0.06}>
+              <h1 className="text-[clamp(2.5rem,4.7vw,5.5rem)] font-semibold leading-[0.96] tracking-[-0.065em]">
+                <span className="block text-foreground">See wallet risk</span>
+                <span className="mt-1 block bg-linear-to-r from-primary to-primary/80 bg-clip-text text-transparent">
+                  before allocation.
+                </span>
+              </h1>
+            </ScrollReveal>
+
+            <ScrollReveal direction="up" delay={0.12}>
+              <p className="mt-6 max-w-130 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+                Assess Solana wallets, investigate potentially coordinated relationships, and give campaign teams clear evidence for human review.
+              </p>
+            </ScrollReveal>
+
+            <ScrollReveal direction="up" delay={0.18}>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/app"
+                  className="group inline-flex h-13 items-center justify-center gap-3 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-[0_16px_50px_rgba(6,182,212,0.18)] transition-transform hover:-translate-y-0.5"
+                >
+                  <span>Screen a wallet</span>
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  href="/developers"
+                  className="inline-flex h-13 items-center justify-center rounded-full border border-border bg-card/40 px-7 text-sm font-semibold text-foreground backdrop-blur-sm transition-colors hover:border-primary/40 hover:bg-card"
+                >
+                  Explore the API
+                </Link>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal direction="up" delay={0.24}>
+              <div className="mt-8 grid gap-x-5 gap-y-3 border-t border-border/60 pt-5 text-xs text-muted-foreground sm:grid-cols-2 sm:text-sm">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 shrink-0 text-primary" />
+                  <span>Explainable risk evidence</span>
                 </div>
-              </ScrollReveal>
-            </div>
+                <div className="flex items-center gap-2">
+                  <Network className="size-4 shrink-0 text-primary" />
+                  <span>Wallet relationship review</span>
+                </div>
+                <div className="flex items-center gap-2 sm:col-span-2">
+                  <Activity className="size-4 shrink-0 text-primary" />
+                  <span>Decision support, not an automated Sybil verdict</span>
+                </div>
+              </div>
+            </ScrollReveal>
           </div>
+
+          <ScrollReveal className="relative z-0 w-full min-w-0" direction="right" delay={0.2}>
+            <div className="relative mx-auto flex min-h-107.5 w-full max-w-155 items-center justify-center sm:min-h-120 lg:min-h-140 lg:max-w-175">
+              <div className="hero-graphic-stage relative aspect-[1.28/1] w-full max-w-[760px]">
+                <div className="hero-orbit hero-orbit-one" />
+                <div className="hero-orbit hero-orbit-two" />
+              </div>
+            </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

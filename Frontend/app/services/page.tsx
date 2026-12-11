@@ -10,7 +10,7 @@ const services = [
     icon: Shield,
     title: "Wallet Risk Assessment",
     description:
-      "Real-time analysis of wallet behavior, transaction patterns, and on-chain reputation to identify risk levels.",
+      "Review publicly observable Solana wallet behavior and available risk signals.",
     features: [
       "Transaction history analysis",
       "Smart contract interaction tracking",
@@ -20,62 +20,62 @@ const services = [
   },
   {
     icon: Activity,
-    title: "Protocol Intelligence",
+    title: "Sybil Relationship Review",
     description:
-      "Deep insights into protocol interactions, liquidity patterns, and ecosystem participation for informed decisions.",
+      "Investigate potentially coordinated wallet groups as an evidence-based review step.",
     features: [
-      "Protocol interaction mapping",
-      "Liquidity pool analysis",
-      "Cross-chain activity tracking",
-      "DeFi risk metrics",
+      "Potential relationship signals",
+      "Wallet grouping for review",
+      "Evidence separation",
+      "Human confirmation required",
     ],
   },
   {
     icon: Users,
-    title: "Agent Reputation System",
+    title: "Launchpad Screening",
     description:
-      "Verifiable reputation scores for autonomous agents and bots operating in Web3 ecosystems.",
+      "Apply wallet risk context to campaign and token allocation workflows.",
     features: [
-      "Agent behavior monitoring",
-      "Trust score calculation",
-      "Historical performance tracking",
-      "Cross-platform verification",
+      "Wallet-level review",
+      "Campaign-specific thresholds",
+      "Allocation evidence",
+      "Manual escalation",
     ],
   },
   {
     icon: TrendingUp,
-    title: "Predictive Analytics",
+    title: "Explainable Risk Signals",
     description:
-      "AI-powered predictions for wallet behavior, transaction patterns, and potential risk factors.",
+      "Present available risk signals with supporting context rather than presenting an unsupported verdict.",
     features: [
-      "Machine learning models",
-      "Pattern recognition",
-      "Anomaly detection",
-      "Trend forecasting",
+      "Observed activity",
+      "Derived signals",
+      "Missing-data handling",
+      "Reviewable explanations",
     ],
   },
   {
     icon: Lock,
-    title: "Compliance & KYT",
+    title: "Solana Attestations",
     description:
-      "Know Your Transaction (KYT) tools for regulatory compliance and transaction monitoring.",
+      "Create or verify an on-chain record of an authorized wallet risk assessment when configured.",
     features: [
-      "AML screening",
-      "Sanctions list checking",
-      "Transaction monitoring",
-      "Compliance reporting",
+      "Authorized issuer workflow",
+      "SAS attestation records",
+      "On-chain verification",
+      "No automatic Sybil verdict",
     ],
   },
   {
     icon: Zap,
-    title: "Real-Time API",
+    title: "Server-Side API",
     description:
-      "Lightning-fast API endpoints for seamless integration into your applications and workflows.",
+      "Integrate wallet assessment requests into launchpad or airdrop platform backend services.",
     features: [
-      "Sub-second response times",
-      "99.9% uptime SLA",
-      "RESTful & GraphQL",
-      "Comprehensive documentation",
+      "REST endpoints",
+      "API key authentication",
+      "Server-side integration",
+      "Developer documentation",
     ],
   },
 ];
@@ -89,10 +89,10 @@ export default function ServicesPage() {
           {/* Page Header */}
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
-              Services for Web3 Intelligence
+              Solana Wallet Risk Capabilities
             </h1>
             <p className="text-lg text-muted-foreground">
-              Comprehensive reputation and risk intelligence services powered by AI and on-chain data analysis
+              Wallet screening and Sybil investigation tools for launchpads and airdrop platforms
             </p>
           </div>
 

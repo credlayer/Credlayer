@@ -24,9 +24,9 @@ export function FeatureVisual({ type, className = "" }: FeatureVisualProps) {
   };
 
   const altTexts = {
-    analysis: "AI-powered trust scoring and reputation analytics dashboard",
-    agents: "Autonomous AI agent management interface",
-    credentials: "Blockchain credential verification system",
+    analysis: "Solana wallet risk assessment dashboard",
+    agents: "Potential wallet cluster review interface",
+    credentials: "Solana wallet risk attestation system",
     activity: "Transaction and event history timeline",
     settings: "Account preferences and configuration panel",
     developers: "API documentation and developer tools",

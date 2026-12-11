@@ -2,7 +2,7 @@
 
 import { KeyRound, Copy, Trash2, X } from "lucide-react";
 import { Shell } from "../layout/app-shell";
-import { Button, ConfirmDialog, PermissionsInput, SkeletonCard, SkeletonList } from "../ui";
+import { Button, ConfirmDialog, PermissionsInput, SkeletonList } from "../ui";
 import { Empty, StyledCard } from "../shared/common-components";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import { useAppClient } from "../../lib/client-provider";
@@ -54,7 +54,7 @@ export function ApiKeysPage() {
     }
   };
 
-  const handleRevoke = async (keyId: string, keyName: string) => {
+  const handleRevoke = async (keyId: string) => {
     if (!walletAddress) return;
     
     setRevokingId(keyId);
@@ -103,7 +103,7 @@ export function ApiKeysPage() {
           variant="danger"
           onConfirm={() => {
             if (revokeDialog) {
-              handleRevoke(revokeDialog.keyId, revokeDialog.keyName);
+              handleRevoke(revokeDialog.keyId);
             }
           }}
         />

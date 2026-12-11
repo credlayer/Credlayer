@@ -18,9 +18,9 @@ export function HeaderV2() {
   }
 
   const productItems = [
-    { label: "Analysis", href: "/app/analysis", desc: "AI-powered trust scoring and analytics" },
-    { label: "Agents", href: "/app/agents", desc: "Autonomous AI agent management" },
-    { label: "Credentials", href: "/app/credentials", desc: "Blockchain credential verification" },
+    { label: "Wallet Analysis", href: "/app/analysis", desc: "Review individual wallet risk signals" },
+    { label: "Cluster Review", href: "/app/agents", desc: "Investigate potentially coordinated wallets" },
+    { label: "Attestations", href: "/app/credentials", desc: "View available assessment attestations" },
     { label: "Activity", href: "/app/activity", desc: "Transaction and event history" },
     { label: "Settings", href: "/app/settings", desc: "Account and preferences" },
     { label: "Developers", href: "/developers", desc: "API documentation and tools" },

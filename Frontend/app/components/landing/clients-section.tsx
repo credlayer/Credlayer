@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Code, Rocket, Database, GitBranch, ExternalLink } from "lucide-react";
-import { Button } from "../ui/button";
 
 const MILESTONES = [
   { 
@@ -13,9 +12,9 @@ const MILESTONES = [
   },
   { 
     label: "GNN Model",
-    value: "Trained",
+    value: "Prototype",
     icon: Database,
-    description: "Graph Neural Network ready"
+    description: "Not required for the MVP"
   },
   { 
     label: "MVP Status",
@@ -23,11 +22,11 @@ const MILESTONES = [
     icon: Rocket,
     description: "Building in public"
   },
-  { 
+  {
     label: "Open Source",
-    value: "Coming Soon",
+    value: "Repository",
     icon: GitBranch,
-    description: "Community-driven"
+    description: "MIT licensed"
   },
 ];
 
@@ -48,10 +47,10 @@ export function ClientsSection() {
             </h2>
           </div>
           <h3 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">
-            What We&apos;ve Built So Far
+            Current Development Status
           </h3>
           <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-            We&apos;re developing AI-powered reputation intelligence for Web3. Here&apos;s our current progress.
+            CredLayer is building Solana-first wallet risk and Sybil detection tools. Here is what is available in the MVP.
           </p>
         </div>
 
@@ -100,17 +99,17 @@ export function ClientsSection() {
             <div className="grid md:grid-cols-2 gap-8 items-center">
               <div>
                 <h4 className="text-2xl font-bold text-foreground mb-3">
-                  Early Access Available
+                  Development Build Available
                 </h4>
                 <p className="text-sm text-muted-foreground mb-6">
-                  We&apos;re in active development and looking for early adopters to help shape the future of Web3 reputation systems.
+                  Try the existing wallet workflow and API documentation. The launchpad screening experience is under active development.
                 </p>
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                   <Link
                     href="/app"
                     className="inline-flex items-center justify-center px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-full transition-colors text-sm"
                   >
-                    Try the Demo
+                    Try Wallet Screening
                   </Link>
                   <Link
                     href="/developers"
@@ -131,7 +130,7 @@ export function ClientsSection() {
                     animationFillMode: 'forwards'
                   }}
                 >
-                  <span className="text-sm text-muted-foreground">GNN Model on Hugging Face</span>
+                  <span className="text-sm text-muted-foreground">Prototype GNN model</span>
                   <ExternalLink className="size-4 text-primary group-hover:translate-x-1 transition-transform" />
                 </a>
                 <div 
@@ -152,7 +151,7 @@ export function ClientsSection() {
                   }}
                 >
                   <span className="text-sm text-muted-foreground">License</span>
-                  <span className="text-sm font-semibold text-primary">Open Source Soon</span>
+                  <span className="text-sm font-semibold text-primary">MIT Repository</span>
                 </div>
               </div>
             </div>

@@ -7,18 +7,18 @@ import Link from "next/link";
 
 const caseStudies = [
   {
-    title: "Coming Soon: Real-World Implementations",
+    title: "Development Update: Solana MVP",
     category: "Development",
-    client: "Early Access Program",
+    client: "Open Source Development",
     challenge:
-      "We're actively developing CredLayer and will share real case studies as our partners implement the platform.",
+      "CredLayer has not published customer case studies or implementation results.",
     solution:
-      "Currently in MVP stage with architecture complete and GNN model trained. Early adopters are helping shape our implementation approach.",
+      "The MVP is being built around Solana wallet screening, explainable risk evidence, and optional assessment attestations.",
     results: [
       "Full-stack architecture designed and tested",
-      "Graph Neural Network model trained and ready",
+      "Solana-first repository structure",
       "API infrastructure in active development",
-      "Open source release planned for community contribution",
+      "Open-source MIT release",
     ],
     metrics: {
       improvement: "MVP",
@@ -40,7 +40,7 @@ export default function CaseStudiesPage() {
               Building in Public
             </h1>
             <p className="text-lg text-muted-foreground">
-              We're developing CredLayer in the open. Real case studies will be shared as partners adopt the platform
+              We&apos;re developing CredLayer in the open. Real case studies will be shared as partners adopt the platform
             </p>
           </div>
 
@@ -64,7 +64,7 @@ export default function CaseStudiesPage() {
                         </div>
                         <h2 className="text-2xl font-bold mb-2 text-foreground">{study.title}</h2>
                       </div>
-                      <div className="flex-shrink-0 ml-6">
+                      <div className="shrink-0 ml-6">
                         <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-lg border border-primary/30">
                           <Icon className="w-8 h-8 text-primary" />
                         </div>
@@ -94,7 +94,7 @@ export default function CaseStudiesPage() {
                         <ul className="space-y-2 mb-6">
                           {study.results.map((result) => (
                             <li key={result} className="flex items-start text-foreground">
-                              <span className="w-1.5 h-1.5 bg-primary rounded-full mr-3 mt-2 flex-shrink-0" />
+                              <span className="w-1.5 h-1.5 bg-primary rounded-full mr-3 mt-2 shrink-0" />
                               {result}
                             </li>
                           ))}
@@ -116,10 +116,10 @@ export default function CaseStudiesPage() {
           {/* CTA Section */}
           <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-8 shadow-card max-w-2xl mx-auto text-center">
             <h2 className="text-2xl font-bold mb-3 text-foreground">
-              Interested in early access?
+              Interested in the development?
             </h2>
             <p className="text-muted-foreground mb-6">
-              Join our early adopter program and help shape the future of Web3 reputation systems.
+              Join the project to evaluate Solana wallet screening workflows and provide implementation feedback.
             </p>
             <Button href="/contact">
               Get Started

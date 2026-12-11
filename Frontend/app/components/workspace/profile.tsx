@@ -15,7 +15,7 @@ export function ProfilePage() {
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
         <div className="mb-7 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Your identity and verification status.
+            Your wallet assessment and verification status.
           </p>
           {walletAddress && (
             <button
@@ -41,26 +41,26 @@ export function ProfilePage() {
           <Empty
             icon={UserRound}
             title="No wallet connected"
-            description="Connect your Solana wallet to view your CredLayer profile and verification status."
+            description="Connect a Solana wallet to view its assessment and attestation status."
           />
         ) : !hasAttestation ? (
           <Empty
             icon={UserRound}
             title="No CredLayer attestation"
-            description="You haven't created a CredLayer attestation yet. Go to the Dashboard to get your trust score and create your on-chain attestation."
+            description="No assessment attestation is available yet. Start wallet screening from the Dashboard."
           />
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-3 mb-6">
               <Stat 
-                label="Trust Score" 
+                label="Wallet Risk Score"
                 value={data.score.trustScore.toString()}
                 note={`${data.score.trustScore} / 1000`}
               />
               <Stat 
                 label="Risk Level" 
                 value={data.score.riskLevel}
-                note={`${data.score.trustLevel ? data.score.trustLevel.toUpperCase() + ' trust' : 'Risk assessment'}`}
+                note={`${data.score.trustLevel ? data.score.trustLevel.toUpperCase() + ' risk context' : 'Risk assessment'}`}
               />
               {data.score.confidence !== undefined && (
                 <Stat 

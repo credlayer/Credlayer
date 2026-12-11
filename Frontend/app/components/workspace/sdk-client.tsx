@@ -45,15 +45,15 @@ type AttestationResult = {
 
 const progressSteps: { state: FlowState; label: string }[] = [
   { state: "preparing", label: "Preparing" },
-  { state: "scoring", label: "Calculating trust score" },
-  { state: "issuing", label: "Creating your attestation" },
-  { state: "verifying", label: "Confirming your credential" },
+  { state: "scoring", label: "Requesting wallet risk assessment" },
+  { state: "issuing", label: "Creating the assessment attestation" },
+  { state: "verifying", label: "Confirming the on-chain record" },
 ];
 
 const existingSteps: { state: FlowState; label: string }[] = [
   { state: "preparing", label: "Preparing" },
-  { state: "existing", label: "Checking your existing credential" },
-  { state: "verifying", label: "Confirming your credential" },
+  { state: "existing", label: "Checking the existing assessment" },
+  { state: "verifying", label: "Confirming the on-chain record" },
 ];
 
 const checkingSteps: { state: FlowState; label: string }[] = [
@@ -63,7 +63,7 @@ const checkingSteps: { state: FlowState; label: string }[] = [
 function friendlyError(code: string) {
   switch (code) {
     case "scoring":
-      return "We couldn't calculate your trust score right now. Please try again shortly.";
+      return "We couldn't calculate the wallet risk assessment right now. Please try again shortly.";
     case "verification":
       return "We couldn't verify your attestation on-chain. Please try again.";
     case "wallet_disconnected":
@@ -244,9 +244,9 @@ export function TrustScoreLiveDemo() {
         // No existing attestation found on backend
         console.log(`[Wallet Flow] New wallet - no existing attestation found`);
         
-        // Only show "Get Trust Score" button if we don't have cached data
+        // Only show "Assess Wallet" if we don't have cached data
         if (!cached) {
-          setFlowState("wallet"); // Show "Get Trust Score & Attestation" button
+          setFlowState("wallet"); // Show the wallet assessment button
         } else {
           console.log(`[Wallet Flow] Keeping cached data even though backend returned no attestation`);
           // Keep showing cached data and stay in success state
@@ -275,8 +275,7 @@ export function TrustScoreLiveDemo() {
   const runAttestation = async () => {
     if (!walletAddress || requestController.current) return;
 
-    const requestId = `REQ-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
-    console.log(`[Wallet Flow] User clicked "Get Trust Score & Attestation"`);
+    console.log(`[Wallet Flow] User clicked wallet assessment`);
     console.log(`[Wallet Flow] Creating attestation for wallet: ${walletAddress}`);
 
     const controller = new AbortController();
@@ -439,18 +438,18 @@ export function TrustScoreLiveDemo() {
           <div className="flex items-center gap-3 text-primary">
             <ShieldCheck className="size-5" aria-hidden="true" />
             <span className="text-xs font-semibold uppercase tracking-[0.14em]">
-              CredLayer Reputation
+              Solana Wallet Risk
             </span>
           </div>
           <h2
             id="reputation-flow-title"
             className="mt-5 max-w-2xl text-3xl font-semibold leading-tight text-foreground sm:text-4xl"
           >
-            Verify your on-chain reputation
+            Screen a Solana wallet
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-            Connect your Solana wallet to calculate your trust score and create
-            a verifiable credential.
+            Request a wallet risk assessment and optionally create a Solana
+            attestation. The result supports human review and does not prove Sybil activity.
           </p>
         </div>
 
@@ -489,7 +488,7 @@ export function TrustScoreLiveDemo() {
               )}
               {isProcessing
                 ? "Working on your verification..."
-                : "Get Trust Score & Attestation"}
+                : "Assess Wallet & Attestation"}
             </button>
           </div>
         )}
@@ -559,7 +558,7 @@ export function TrustScoreLiveDemo() {
             <div className="flex flex-col gap-6 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Trust score
+                  Wallet risk score
                 </p>
                 <p className="mt-2 text-5xl font-semibold tabular-nums text-foreground">
                   {displayedResult.attestation.trustScore}

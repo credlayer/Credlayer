@@ -7,44 +7,44 @@ import { ScrollReveal, StaggerContainer, StaggerItem } from "../ui/scroll-reveal
 const CORE_SERVICES = [
   {
     icon: Shield,
-    title: "AI REPUTATION",
+    title: "WALLET RISK SCREENING",
     description:
-      "Advanced AI-powered trust scoring for wallets, agents, and on-chain identities with real-time risk assessment.",
+      "Review individual Solana wallets using explainable activity and risk signals for launchpad allocation decisions.",
     href: "/app",
   },
   {
     icon: Database,
-    title: "BLOCKCHAIN CREDENTIALS",
+    title: "SOLANA ATTESTATIONS",
     description:
-      "Issue and verify tamper-proof credentials on-chain with cryptographic proof and instant validation.",
+      "Publish and verify a wallet risk assessment on Solana when the attestation workflow is configured.",
     href: "/app",
   },
   {
     icon: Zap,
-    title: "DEVELOPER API",
+    title: "LAUNCHPAD API",
     description:
-      "Enterprise-grade API infrastructure for seamless integration with comprehensive SDKs and webhooks.",
+      "Integrate wallet screening into launchpad and airdrop review workflows through server-side API endpoints.",
     href: "/developers",
   },
   {
     icon: Target,
-    title: "FRAUD DETECTION",
+    title: "SYBIL SIGNALS",
     description:
-      "Real-time anomaly detection and behavioral analysis to prevent fraudulent activities before they happen.",
+      "Investigate unusual wallet behavior and potentially coordinated relationships. Human review remains required.",
     href: "/app",
   },
   {
     icon: Layers,
-    title: "MULTI-CHAIN",
+    title: "CLUSTER REVIEW",
     description:
-      "Cross-chain reputation aggregation supporting Solana, Ethereum, and emerging blockchain networks.",
+      "Review groups of potentially related wallets and retain a clear distinction from an individual wallet risk score.",
     href: "/app",
   },
   {
     icon: TrendingUp,
-    title: "ANALYTICS",
+    title: "ALLOCATION REVIEW",
     description:
-      "Deep insights and metrics dashboards for tracking reputation trends and verification patterns.",
+      "Use wallet-level evidence to support fairer allocation decisions and document escalation for manual review.",
     href: "/app",
   },
 ];
@@ -67,10 +67,10 @@ export function ServicesSection() {
               </h2>
             </div>
             <h3 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">
-              Enterprise Trust Infrastructure
+              Solana Launchpad Risk Tools
             </h3>
             <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-              Comprehensive verification solutions powered by AI and blockchain technology
+              Wallet screening, risk evidence, and API integration for airdrop and token allocation workflows
             </p>
           </div>
         </ScrollReveal>

@@ -8,43 +8,43 @@ import Link from "next/link";
 const values = [
   {
     icon: Shield,
-    title: "Trust & Transparency",
+    title: "Risk Transparency",
     description:
-      "We believe in building verifiable reputation systems that are transparent and auditable on-chain.",
+      "We distinguish observed wallet activity, derived risk signals, and final human decisions.",
   },
   {
     icon: Zap,
-    title: "Innovation & Quality",
+    title: "Evidence-Based Review",
     description:
-      "Developing cutting-edge AI models and blockchain infrastructure with a focus on accuracy and reliability.",
+      "Build tools that provide clear evidence for launchpad teams rather than unsupported automated verdicts.",
   },
   {
     icon: Users,
-    title: "User-Centric Design",
+    title: "Launchpad-Focused",
     description:
-      "Our tools are built for developers and end-users, making Web3 safer and more accessible for everyone.",
+      "Design workflows for campaign operators, developers, and reviewers responsible for token allocation.",
   },
 ];
 
 const stats = [
   { value: "MVP", label: "Development Stage" },
-  { value: "GNN", label: "Model Trained" },
-  { value: "Open", label: "Building in Public" },
-  { value: "Soon", label: "Early Access" },
+  { value: "Solana", label: "Initial Ecosystem" },
+  { value: "Open", label: "MIT Licensed" },
+  { value: "Review", label: "Human Decision" },
 ];
 
 const team = [
   {
     role: "Development",
-    description: "Building the future of Web3 reputation intelligence from the ground up",
+    description: "Building Solana wallet risk and attestation infrastructure",
   },
   {
     role: "Research",
-    description: "Advancing on-chain intelligence through Graph Neural Networks and ML",
+    description: "Evaluating wallet signals and possible coordinated activity",
   },
   {
     role: "Community",
-    description: "Growing an open ecosystem of contributors and early adopters",
+    description: "Inviting transparent community and developer contributions",
   },
 ];
 
@@ -57,10 +57,10 @@ export default function AboutPage() {
           {/* Page Header */}
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
-              Building Trust in Web3
+              Wallet Risk Intelligence for Solana Launchpads
             </h1>
             <p className="text-lg text-muted-foreground">
-              CredLayer is on a mission to make Web3 safer and more transparent through AI-powered reputation and risk intelligence
+              CredLayer helps launchpad teams assess wallet risk, investigate suspicious relationships, and support fair token allocation decisions.
             </p>
           </div>
 
@@ -72,9 +72,8 @@ export default function AboutPage() {
           </div>
           <h2 className="text-2xl font-bold mb-4 text-foreground">Our Mission</h2>
           <p className="text-muted-foreground">
-            To provide the most accurate and comprehensive reputation and risk intelligence
-            for Web3, enabling protocols, users, and autonomous agents to transact with
-            confidence. We're building the trust infrastructure that Web3 deserves.
+            To give launchpads explainable wallet risk signals and practical review tools that improve the integrity of token distribution.
+            CredLayer is designed to support human decisions, not replace them.
           </p>
         </div>
 
@@ -84,9 +83,8 @@ export default function AboutPage() {
           </div>
           <h2 className="text-2xl font-bold mb-4 text-foreground">Our Vision</h2>
           <p className="text-muted-foreground">
-            A Web3 ecosystem where trust is verifiable, reputation is portable, and risk is
-            transparent. We envision a future where every wallet, protocol, and agent has a
-            verifiable reputation that follows them across the entire blockchain ecosystem.
+            A Solana ecosystem where launchpad teams can investigate suspicious wallet relationships, review evidence,
+            and make allocation decisions with clear distinction between individual risk and confirmed cluster activity.
           </p>
         </div>
       </div>
@@ -144,7 +142,7 @@ export default function AboutPage() {
       <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-8 shadow-card max-w-2xl mx-auto text-center">
         <h2 className="text-2xl font-bold mb-3 text-foreground">Join Our Early Community</h2>
         <p className="text-muted-foreground mb-6">
-          We're looking for early adopters and contributors to help shape the future of Web3 reputation.
+          We&apos;re looking for developers and launchpad contributors to help evaluate the Solana wallet risk MVP.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Button href="/contact">

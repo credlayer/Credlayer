@@ -62,7 +62,7 @@ export function SettingsPage() {
                 {hasAttestation ? (
                   <>
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">Trust Score</p>
+                      <p className="text-xs text-muted-foreground mb-1">Wallet Risk Score</p>
                       <p className="text-sm font-semibold">
                         {data.score.trustScore} / 1000
                       </p>
@@ -120,7 +120,7 @@ export function SettingsPage() {
                   <span>
                     <span className="block font-medium">Public Profile</span>
                     <span className="text-xs text-muted-foreground">
-                      Make your trust score visible to others (Coming soon)
+                      Share wallet risk context publicly (Experimental)
                     </span>
                   </span>
                   <input 
@@ -133,7 +133,7 @@ export function SettingsPage() {
                   <span>
                     <span className="block font-medium">Show Connections</span>
                     <span className="text-xs text-muted-foreground">
-                      Display your trust connections (Coming soon)
+                      Display potential wallet relationships (Not implemented)
                     </span>
                   </span>
                   <input 

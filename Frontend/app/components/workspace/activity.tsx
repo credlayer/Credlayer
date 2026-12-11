@@ -15,7 +15,7 @@ export function ActivityPage() {
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
         <div className="mb-7 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Your wallet's verification and attestation history.
+            Your wallet assessment and attestation history.
           </p>
           {walletAddress && (
             <button
@@ -41,13 +41,13 @@ export function ActivityPage() {
           <Empty
             icon={ActivityIcon}
             title="No wallet connected"
-            description="Connect your Solana wallet to view your activity feed and protocol events."
+            description="Connect a Solana wallet to view its available assessment and attestation events."
           />
         ) : !hasAttestation ? (
           <Empty
             icon={ActivityIcon}
             title="No activity found"
-            description="Create a CredLayer attestation to start tracking your wallet's verification and credential activity."
+            description="Start the wallet screening workflow to create or verify an assessment attestation."
           />
         ) : (
           <>
@@ -84,7 +84,7 @@ export function ActivityPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <CheckCircle2 className="size-4 text-primary" />
-                      <h4 className="font-semibold text-sm">Attestation Created</h4>
+                      <h4 className="font-semibold text-sm">Wallet Assessment Attestation</h4>
                       <span className="text-xs px-2 py-0.5 rounded bg-green-500/10 text-green-500">
                         success
                       </span>
@@ -92,13 +92,13 @@ export function ActivityPage() {
                     
                     <p className="text-sm text-muted-foreground mt-1">
                       {data.attestation.alreadyExisted 
-                        ? 'Existing attestation verified and loaded'
-                        : 'New trust attestation created on-chain'}
+                        ? 'Existing wallet assessment attestation verified'
+                        : 'Wallet assessment attestation created on-chain'}
                     </p>
                     
                     <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <span className="font-medium">Trust Score</span>
+                        <span className="font-medium">Wallet Risk Score</span>
                         <span className="font-semibold text-primary">{data.score.trustScore}</span>
                       </span>
                       <span className="flex items-center gap-1">
@@ -132,7 +132,7 @@ export function ActivityPage() {
                             </div>
                           )}
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Trust Score:</span>
+                            <span className="text-muted-foreground">Wallet Risk Score:</span>
                             <span className="font-semibold">{data.score.trustScore} / 1000</span>
                           </div>
                           <div className="flex justify-between">

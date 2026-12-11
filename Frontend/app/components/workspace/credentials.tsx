@@ -15,7 +15,7 @@ export function CredentialsPage() {
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
         <div className="mb-7 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Your verifiable credentials and attestations.
+            Your wallet assessment attestations.
           </p>
           {walletAddress && (
             <button
@@ -41,13 +41,13 @@ export function CredentialsPage() {
           <Empty
             icon={ShieldCheck}
             title="No wallet connected"
-            description="Connect your Solana wallet to view your credentials and attestations."
+            description="Connect a Solana wallet to view available assessment attestations."
           />
         ) : !hasAttestation ? (
           <Empty
             icon={ShieldCheck}
             title="No credentials found"
-            description="Create a CredLayer attestation first to generate your on-chain verifiable credential."
+            description="Start the wallet screening workflow to create an on-chain assessment attestation."
           />
         ) : (
           <>
@@ -77,7 +77,7 @@ export function CredentialsPage() {
                     <div className="flex items-center gap-3 mb-3">
                       <ShieldCheck className="size-5 text-primary" />
                       <div>
-                        <h3 className="font-semibold">CredLayer Trust Attestation</h3>
+                        <h3 className="font-semibold">CredLayer Wallet Risk Attestation</h3>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           Issued by: CredLayer Protocol
                         </p>
@@ -98,7 +98,7 @@ export function CredentialsPage() {
                         </span>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Trust Score</p>
+                        <p className="text-xs text-muted-foreground">Wallet Risk Score</p>
                         <p className="text-sm mt-1 font-semibold">
                           {data.score.trustScore} / 1000
                         </p>
@@ -205,9 +205,8 @@ export function CredentialsPage() {
 
               <div className="mt-4 p-4 rounded-lg border border-primary/20 bg-primary/5">
                 <p className="text-sm text-muted-foreground">
-                  <strong className="text-foreground">About Credentials:</strong> Your CredLayer attestation is a verifiable credential stored on-chain. 
-                  It proves your trust score and risk assessment in a cryptographically secure way. 
-                  This credential can be verified by anyone without revealing your private data.
+                  <strong className="text-foreground">About this attestation:</strong> It is a publicly verifiable Solana record of an issuer-submitted wallet risk assessment.
+                  It confirms attestation publication, not that the wallet is definitively safe or definitively involved in Sybil activity.
                 </p>
               </div>
             </div>

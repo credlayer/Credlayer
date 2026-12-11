@@ -218,6 +218,124 @@
   50% { transform: translateY(-10px) rotate(1deg); }
 }
 
+.hero-console-stage {
+  perspective: 1200px;
+}
+
+.hero-graphic-stage {
+  perspective: 1200px;
+}
+
+.hero-console {
+  transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg);
+  transform-origin: center;
+  animation: hero-console-enter 900ms cubic-bezier(.2,.8,.2,1) both,
+             hero-console-float 7s ease-in-out 900ms infinite;
+}
+
+.hero-network {
+  animation: hero-network-pulse 5s ease-in-out infinite;
+}
+
+.hero-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(6, 182, 212, 0.12);
+  border-radius: 9999px;
+  transform: translate(-50%, -50%) rotateX(68deg);
+  pointer-events: none;
+}
+
+.hero-orbit::before,
+.hero-orbit::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 0 18px rgba(6, 182, 212, 0.9);
+}
+
+.hero-orbit::before {
+  left: 12%;
+  top: 18%;
+}
+
+.hero-orbit::after {
+  right: 10%;
+  bottom: 18%;
+}
+
+.hero-orbit-one {
+  width: 82%;
+  animation: hero-orbit-spin 18s linear infinite;
+}
+
+.hero-orbit-two {
+  width: 58%;
+  animation: hero-orbit-spin 13s linear reverse infinite;
+}
+
+.hero-scan {
+  top: -25%;
+  animation: hero-scan 4.8s ease-in-out infinite;
+}
+
+@keyframes hero-console-enter {
+  from { opacity: 0; transform: translate(-50%, -46%) rotateY(-13deg) rotateX(7deg) rotateZ(-2deg) scale(.94); }
+  to { opacity: 1; transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg) scale(1); }
+}
+
+@keyframes hero-console-float {
+  0%, 100% { transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg) translateY(0); }
+  50% { transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg) translateY(-8px); }
+}
+
+@keyframes hero-orbit-spin {
+  to { transform: translate(-50%, -50%) rotateX(68deg) rotateZ(360deg); }
+}
+
+@keyframes hero-network-pulse {
+  0%, 100% { opacity: .78; transform: scale(.99); }
+  50% { opacity: 1; transform: scale(1.015); }
+}
+
+@keyframes hero-scan {
+  0%, 100% { transform: translateY(-70px); opacity: 0; }
+  25%, 75% { opacity: 1; }
+  50% { transform: translateY(310px); }
+}
+
+@media (max-width: 1023px) {
+  .hero-console {
+    width: 82%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-console-stage {
+    min-height: 620px;
+    aspect-ratio: auto;
+  }
+
+  .hero-console {
+    width: 94%;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-console,
+  .hero-network,
+  .hero-orbit,
+  .hero-scan {
+    animation: none !important;
+  }
+}
+
 @keyframes shield-pulse {
   0%, 100% { transform: scale(0.92); opacity: 0.35; }
   50% { transform: scale(1.08); opacity: 0.7; }

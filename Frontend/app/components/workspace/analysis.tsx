@@ -15,7 +15,7 @@ export function AnalysisPage() {
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
         <div className="mb-7 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Understand the signals behind your reputation.
+            Review explainable wallet risk signals before a launchpad decision.
           </p>
           {walletAddress && (
             <button
@@ -41,19 +41,19 @@ export function AnalysisPage() {
           <Empty
             icon={BarChart3}
             title="No wallet connected"
-            description="Connect your Solana wallet to view detailed signal analysis and reputation breakdown."
+            description="Connect a Solana wallet to review its available risk signals."
           />
         ) : !hasAttestation ? (
           <Empty
             icon={BarChart3}
             title="No analysis data"
-            description="Create a CredLayer attestation first to see detailed trust score analysis and risk assessment."
+            description="No assessment is available yet. Start the wallet screening workflow to request an assessment."
           />
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-4 mb-6">
               <Stat 
-                label="Trust Score" 
+                label="Wallet Risk Score"
                 value={data.score.trustScore.toString()}
                 note={`${data.score.trustScore} / 1000`}
               />
@@ -64,7 +64,7 @@ export function AnalysisPage() {
               />
               {data.score.confidence !== undefined && (
                 <Stat 
-                  label="Confidence" 
+                  label="Available Confidence"
                   value={`${(data.score.confidence * 100).toFixed(1)}%`}
                   note="Model confidence"
                 />
@@ -79,13 +79,13 @@ export function AnalysisPage() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              {/* Trust Score Details */}
+              {/* Wallet Risk Details */}
               <StyledCard>
-                <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">Trust Score Analysis</h3>
+                <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">Wallet Risk Analysis</h3>
                 <div className="space-y-4">
                   <div className="text-center py-6 border-b border-border">
                     <div className="text-5xl font-bold text-primary">{data.score.trustScore}</div>
-                    <p className="mt-2 text-sm text-muted-foreground">Overall Trust Score</p>
+                    <p className="mt-2 text-sm text-muted-foreground">Individual Wallet Risk Score</p>
                     <p className="mt-1 text-xs text-muted-foreground capitalize">
                       {data.score.riskLevel.toLowerCase()} Risk · {data.score.trustLevel || 'Assessment'}
                     </p>

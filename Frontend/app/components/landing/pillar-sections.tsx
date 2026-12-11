@@ -3,7 +3,6 @@
 import { FaShieldAlt, FaDatabase, FaCode, FaBrain, FaLock, FaBolt, FaCodeBranch, FaGlobe, FaChartBar } from "react-icons/fa";
 import Link from "next/link";
 import Image from "next/image";
-import { Button } from "../ui/button";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "../ui/scroll-reveal";
 import agentImg from "../../assets/agent.jpg";
 import credentialsImg from "../../assets/Credentials.jpg";
@@ -11,11 +10,11 @@ import developersImg from "../../assets/Developers.png";
 
 const PILLARS = [
   {
-    id: "ai-reputation",
-    eyebrow: "AI REPUTATION & SCORING",
-    headline: "Graph Neural Networks for Trust Intelligence",
+    id: "wallet-risk",
+    eyebrow: "SOLANA WALLET RISK",
+    headline: "Screen Wallet Activity Before Allocation",
     description:
-      "Our proprietary GNN model analyzes complex on-chain behavior patterns to generate highly accurate reputation scores. Powered by advanced machine learning, deep pattern recognition, and real-time risk assessment across the entire blockchain ecosystem.",
+      "CredLayer evaluates publicly observable Solana wallet activity to surface risk signals for launchpad review. Individual wallet scores support investigation; they do not by themselves prove Sybil behavior.",
     image: agentImg,
     cta: {
       primary: { text: "Try Analysis", href: "/app/analysis" },
@@ -24,24 +23,24 @@ const PILLARS = [
     cards: [
       {
         icon: FaShieldAlt,
-        title: "Real-Time Scoring",
-        description: "Instant reputation analysis for any wallet address with sub-second response times and 99.9% uptime reliability",
+        title: "Wallet Risk Score",
+        description: "Review an individual wallet's available risk signals and supporting assessment context",
         href: "/app/analysis",
         color: "#C13A24",
         colorDark: "#06b6d4",
       },
       {
         icon: FaBrain,
-        title: "Pattern Recognition",
-        description: "Advanced AI-powered detection of behavioral anomalies, suspicious activity patterns, and potential fraud indicators",
+        title: "Suspicious Signals",
+        description: "Identify unusual or repeated activity patterns that may warrant further investigation",
         href: "/app/analysis",
         color: "#C13A24",
         colorDark: "#06b6d4",
       },
       {
         icon: FaChartBar,
-        title: "Risk Assessment",
-        description: "Comprehensive risk profiling with predictive alerts, threat intelligence, and actionable insights for decision-making",
+        title: "Human Review",
+        description: "Use explainable evidence to support, not replace, launchpad team judgment",
         href: "/app/analysis",
         color: "#C13A24",
         colorDark: "#06b6d4",
@@ -49,11 +48,11 @@ const PILLARS = [
     ],
   },
   {
-    id: "blockchain-credentials",
-    eyebrow: "BLOCKCHAIN CREDENTIALS",
-    headline: "On-Chain Verification You Can Trust",
+    id: "sybil-clusters",
+    eyebrow: "SYBIL DETECTION",
+    headline: "Investigate Potential Wallet Clusters",
     description:
-      "Issue and manage tamper-proof credentials directly on the blockchain. Cryptographic verification ensures complete authenticity while maintaining user privacy and cross-chain portability throughout the entire Web3 ecosystem.",
+      "A wallet score and a coordinated cluster are different outputs. Cluster review brings potentially related wallets together for evidence-based investigation, with final decisions reserved for human reviewers.",
     image: credentialsImg,
     cta: {
       primary: { text: "Issue Credentials", href: "/app/credentials" },
@@ -62,24 +61,24 @@ const PILLARS = [
     cards: [
       {
         icon: FaLock,
-        title: "Cryptographic Proof",
-        description: "Verifiable credentials with zero-knowledge proofs ensuring maximum privacy while maintaining full verifiability",
+        title: "Relationship Signals",
+        description: "Surface potentially shared behavior or activity patterns across wallet addresses",
         href: "/app/credentials",
         color: "#C13A24",
         colorDark: "#06b6d4",
       },
       {
         icon: FaGlobe,
-        title: "Cross-Chain Support",
-        description: "Credentials that work seamlessly across Solana, Ethereum, Polygon, and emerging blockchain networks",
+        title: "Solana-First Review",
+        description: "Start with Solana launchpad and airdrop activity in the current MVP",
         href: "/app/credentials",
         color: "#C13A24",
         colorDark: "#06b6d4",
       },
       {
         icon: FaDatabase,
-        title: "Instant Validation",
-        description: "Real-time credential verification with blockchain consensus and permanent on-chain proof of authenticity",
+        title: "Evidence Trail",
+        description: "Keep observed facts separate from derived risk signals and final allocation decisions",
         href: "/app/credentials",
         color: "#C13A24",
         colorDark: "#06b6d4",
@@ -89,9 +88,9 @@ const PILLARS = [
   {
     id: "developer-platform",
     eyebrow: "DEVELOPER PLATFORM",
-    headline: "Built for Developers, By Developers",
+    headline: "Integrate Wallet Screening Into Your Platform",
     description:
-      "Enterprise-grade API infrastructure with comprehensive SDKs, real-time webhooks, and extensive documentation. Integrate powerful reputation intelligence into your application in minutes, not months, with our developer-first platform.",
+      "Use the server-side API and SDK tooling to add Solana wallet checks to launchpad or airdrop workflows. The public SDK remains a prototype and should not be treated as a production security boundary.",
     image: developersImg,
     cta: {
       primary: { text: "Get API Key", href: "/developers" },
@@ -100,24 +99,24 @@ const PILLARS = [
     cards: [
       {
         icon: FaBolt,
-        title: "RESTful API",
-        description: "Clean, well-documented API endpoints with complete OpenAPI specification and interactive API explorer",
+        title: "REST API",
+        description: "Request wallet risk data from server-side application code",
         href: "/developers/docs",
         color: "#C13A24",
         colorDark: "#06b6d4",
       },
       {
         icon: FaCode,
-        title: "SDK & Libraries",
-        description: "First-class TypeScript, Python, and Rust SDK support with full type safety and comprehensive examples",
+        title: "Solana SDK",
+        description: "Prototype on-chain reading tools are available, with limitations documented",
         href: "/developers/sdk",
         color: "#C13A24",
         colorDark: "#06b6d4",
       },
       {
         icon: FaCodeBranch,
-        title: "Webhooks",
-        description: "Real-time event notifications for state changes, credential updates, and reputation score modifications",
+        title: "Risk Workflows",
+        description: "Design API-driven screening and review steps around your launchpad policies",
         href: "/developers/docs",
         color: "#C13A24",
         colorDark: "#06b6d4",

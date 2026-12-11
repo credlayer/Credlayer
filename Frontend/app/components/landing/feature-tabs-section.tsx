@@ -10,25 +10,25 @@ const FEATURES = [
     title: "Analysis",
     icon: FaChartLine,
     description:
-      "AI-powered trust scoring and reputation analytics. Get real-time risk assessment and behavioral insights for any wallet or protocol.",
+      "Review individual Solana wallet risk signals and supporting evidence before launchpad or airdrop decisions.",
     href: "/app/analysis",
     color: "#06b6d4", // cyan
   },
   {
     id: "agents",
-    title: "Agents",
+    title: "Cluster Review",
     icon: FaRobot,
     description:
-      "Autonomous AI agent management and orchestration. Deploy, monitor, and control intelligent agents with built-in trust verification.",
+      "Investigate potentially coordinated wallet relationships. Cluster detection is not currently operational.",
     href: "/app/agents",
     color: "#8b5cf6", // purple
   },
   {
     id: "credentials",
-    title: "Credentials",
+    title: "Attestations",
     icon: FaShieldAlt,
     description:
-      "Blockchain credential verification and management. Issue, verify, and track tamper-proof credentials across multiple chains.",
+      "View and verify Solana assessment attestations where the attestation workflow is configured.",
     href: "/app/credentials",
     color: "#3b82f6", // blue
   },
@@ -37,7 +37,7 @@ const FEATURES = [
     title: "Activity",
     icon: FaClock,
     description:
-      "Transaction and event history tracking. Monitor all on-chain activities, reputation changes, and credential updates in real-time.",
+      "Review available wallet assessment events and attestation history.",
     href: "/app/activity",
     color: "#10b981", // green
   },

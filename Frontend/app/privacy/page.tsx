@@ -31,7 +31,7 @@ export default function PrivacyPage() {
                 Overview
               </h2>
               <p className="text-gray-300 leading-relaxed">
-                CredLayer ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Web3 reputation and risk intelligence platform.
+                CredLayer (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) explains here how information may be collected and used when you use our Solana wallet risk and Sybil investigation tools.
               </p>
             </div>
 
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
                   <div>
                     <h3 className="text-lg font-semibold text-white mb-2">On-Chain Data</h3>
                     <p className="leading-relaxed">
-                      We analyze publicly available blockchain data including wallet addresses, transaction histories, smart contract interactions, and token holdings. This data is already public on the blockchain and is used to generate reputation scores and risk assessments.
+                      We may analyze publicly available Solana data including wallet addresses and transaction activity to produce individual wallet risk signals and support potential cluster investigation.
                     </p>
                   </div>
 
@@ -77,15 +77,15 @@ export default function PrivacyPage() {
                 <ul className="space-y-3 text-gray-300">
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Provide and maintain our reputation and risk intelligence services</span>
+                    <span>Provide and maintain our Solana wallet screening tools</span>
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Analyze on-chain behavior to generate reputation scores</span>
+                    <span>Analyze on-chain behavior to generate risk signals</span>
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Improve and optimize our algorithms and machine learning models</span>
+                    <span>Improve the accuracy and explanation of supported wallet screening workflows</span>
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Regular security audits and vulnerability assessments</span>
+                    <span>Application-level access controls for protected records</span>
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
@@ -124,7 +124,7 @@ export default function PrivacyPage() {
                   </li>
                   <li className="flex items-start">
                     <span className="w-2 h-2 bg-cyan-400 rounded-full mr-3 mt-2 flex-shrink-0" />
-                    <span>Secure API endpoints with rate limiting</span>
+                    <span>Server-side API authentication for protected operations</span>
                   </li>
                 </ul>
               </div>
@@ -201,7 +201,7 @@ export default function PrivacyPage() {
               {/* Updates */}
               <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6">
                 <p className="text-sm text-gray-400">
-                  We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated "Last updated" date. Continued use of our service after changes constitutes acceptance of the updated policy.
+                  We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated &quot;Last updated&quot; date. Continued use of our service after changes constitutes acceptance of the updated policy.
                 </p>
               </div>
             </div>

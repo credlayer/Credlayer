@@ -14,9 +14,9 @@ const geistMono = {
 };
 
 export const metadata: Metadata = {
-  title: "CredLayer — AI-Powered Web3 Trust & Verification",
+  title: "CredLayer — Solana Wallet Risk Intelligence",
   description:
-    "CredLayer is the AI-powered verification layer for Web3. Build trust with reputation scoring, verifiable credentials, and blockchain attestations.",
+    "CredLayer helps launchpads assess Solana wallet risk, investigate suspicious wallet relationships, and protect token allocations.",
   icons: {
     icon: "/assets/icon.jpeg",
     shortcut: "/assets/icon.jpeg",

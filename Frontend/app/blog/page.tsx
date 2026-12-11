@@ -6,9 +6,9 @@ import { Header } from "../components/layout/header";
 import { Button } from "../components/ui/button";
 
 const featuredPost = {
-  title: "The Future of Web3 Reputation Systems",
+  title: "Wallet Risk Intelligence for Solana Launchpads",
   excerpt:
-    "Exploring how verifiable reputation will reshape trust in decentralized ecosystems and enable new models of collaboration.",
+    "How launchpads can combine wallet activity signals, evidence review, and human decisions for fairer token allocation.",
   category: "Research",
   date: "2024-03-15",
   readTime: "8 min read",
@@ -17,45 +17,45 @@ const featuredPost = {
 
 const posts = [
   {
-    title: "How AI is Revolutionizing On-Chain Risk Assessment",
+    title: "Understanding On-Chain Signals for Wallet Risk",
     excerpt:
-      "Deep dive into machine learning models that analyze wallet behavior and predict risk factors in real-time.",
+      "A practical guide to separating observable activity, derived risk signals, and unsupported conclusions.",
     category: "Technology",
     date: "2024-03-10",
     readTime: "6 min read",
     slug: "ai-onchain-risk-assessment",
   },
   {
-    title: "Building Trust in Autonomous Agent Economies",
+    title: "Separating Wallet Risk Scores from Sybil Detection",
     excerpt:
-      "Why reputation systems are critical for the emerging economy of AI agents and how CredLayer solves this challenge.",
+      "Why an individual risk score does not prove coordinated or inauthentic wallet behavior.",
     category: "Research",
     date: "2024-03-05",
     readTime: "7 min read",
     slug: "autonomous-agent-trust",
   },
   {
-    title: "Case Study: How a DeFi Protocol Reduced Risk by 87%",
+    title: "What a Launchpad Sybil Review Workflow Needs",
     excerpt:
-      "Real-world implementation showing how CredLayer's risk intelligence prevented millions in losses.",
+      "The evidence, escalation, and human-review steps required for allocation screening.",
     category: "Case Study",
     date: "2024-02-28",
     readTime: "5 min read",
     slug: "defi-risk-reduction-case-study",
   },
   {
-    title: "Understanding Know Your Transaction (KYT) for Web3",
+    title: "Reviewing Wallet Activity for Campaign Risk",
     excerpt:
-      "A comprehensive guide to transaction monitoring, compliance, and how KYT differs from traditional KYC.",
+      "A guide to wallet-level review without treating on-chain observation as a definitive verdict.",
     category: "Education",
     date: "2024-02-20",
     readTime: "10 min read",
     slug: "understanding-kyt-web3",
   },
   {
-    title: "The Role of On-Chain Data in Credit Scoring",
+    title: "On-Chain Evidence and Allocation Decisions",
     excerpt:
-      "How blockchain transparency enables new models of creditworthiness assessment without traditional financial data.",
+      "How public Solana activity can provide context for human decisions about token distribution.",
     category: "Research",
     date: "2024-02-15",
     readTime: "6 min read",
@@ -64,7 +64,7 @@ const posts = [
   {
     title: "API Best Practices for Wallet Risk Integration",
     excerpt:
-      "Technical guide for developers integrating CredLayer's API into their applications for real-time risk assessment.",
+      "Technical guide for integrating server-side wallet risk requests and handling assessment responses.",
     category: "Developer",
     date: "2024-02-10",
     readTime: "9 min read",
@@ -90,10 +90,10 @@ export default function BlogPage() {
           {/* Page Header */}
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
-              Insights on Web3 Intelligence
+              Solana Wallet Risk Insights
             </h1>
             <p className="text-lg text-muted-foreground">
-              Latest research, case studies, and technical insights from the CredLayer team
+              Technical and operational guidance for wallet screening and Sybil investigations
             </p>
           </div>
 
@@ -187,7 +187,7 @@ export default function BlogPage() {
         <TrendingUp className="w-12 h-12 text-primary mx-auto mb-4" />
         <h2 className="text-2xl font-bold mb-3 text-foreground">Stay Updated</h2>
         <p className="text-muted-foreground mb-6">
-          Get the latest insights on Web3 intelligence delivered to your inbox.
+          Receive project updates and wallet risk integration guidance.
         </p>
         <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
           <input

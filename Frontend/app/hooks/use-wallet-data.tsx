@@ -78,7 +78,7 @@ function clearCached(wallet: string) {
  * if (loading) return <div>Loading...</div>;
  * if (error) return <div>{error}</div>;
  * 
- * return <div>Trust Score: {data.score.trustScore}</div>;
+ * return <div>Wallet Risk Score: {data.score.trustScore}</div>;
  * ```
  */
 export function useWalletData(): WalletDataState {
