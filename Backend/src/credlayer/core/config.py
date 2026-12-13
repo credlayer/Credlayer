@@ -20,7 +20,7 @@ class Settings(BaseSettings):
             "https://credlayer1.vercel.app",
         ]
     )
-    cors_origin_regex: str = r"https://.*\.vercel\.app|http://(localhost|127\.0\.0\.1):\d+"
+    cors_origin_regex: str | None = Field(default=None, validation_alias="CORS_ORIGIN_REGEX")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -34,6 +34,15 @@ class Settings(BaseSettings):
             return json.loads(text)
         return [part.strip() for part in text.split(",") if part.strip()]
 
+    @field_validator("cors_origin_regex", mode="before")
+    @classmethod
+    def parse_cors_origin_regex(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     database_url: str = "postgresql+asyncpg://credlayer:credlayer@localhost:5432/credlayer"
 
     @field_validator("database_url", mode="after")
@@ -43,7 +52,7 @@ class Settings(BaseSettings):
         # which SQLAlchemy maps to psycopg2. The app is async and uses asyncpg.
         for prefix in ("postgres://", "postgresql://"):
             if value.startswith(prefix):
-                return "postgresql+asyncpg://" + value[len(prefix):]
+                return "postgresql+asyncpg://" + value[len(prefix) :]
         return value
 
     redis_url: str | None = None  # Optional: if not set, Redis features will be disabled
@@ -54,6 +63,9 @@ class Settings(BaseSettings):
     # Solana attestation relayer service URL
     relayer_url: str | None = Field(default=None, alias="RELAYER_URL")
     relayer_service_url: str | None = Field(default=None, alias="RELAYER_SERVICE_URL")
+    relayer_api_key: str | None = None
+    debug_routes_enabled: bool = False
+    solana_rpc_url: str | None = Field(default=None, alias="SOLANA_RPC_URL")
 
     # Reserved for a future Supabase-backed identity provider (see CLAUDE.md
     # "Blockchain / Solana layer" auth notes) - unused until then.

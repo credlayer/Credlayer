@@ -385,7 +385,32 @@ PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py"
 
 ---
 
-## 13. Common Issues
+## 13. Launchpad Campaign APIs
+
+Campaign APIs are tenant-scoped through the existing API-key owner wallet:
+
+- `POST /api/v1/campaigns`
+- `GET /api/v1/campaigns`
+- `GET /api/v1/campaigns/{campaign_id}`
+- `POST /api/v1/campaigns/{campaign_id}/wallets/import`
+- `GET /api/v1/campaigns/{campaign_id}/wallets`
+- `POST /api/v1/campaigns/{campaign_id}/screening/run`
+- `PATCH /api/v1/campaigns/{campaign_id}/wallets/{wallet_id}/review`
+- `GET /api/v1/campaigns/{campaign_id}/export`
+- `GET /api/v1/campaigns/{campaign_id}/export.csv`
+
+Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. The screening run
+does not fabricate results: if real Solana transaction coverage is unavailable, it records
+`unknown` and requires human review. The optional ML score endpoint remains isolated and is
+not a verified fraud finding.
+
+Apply the campaign migration with:
+
+```bash
+uv run alembic upgrade head
+```
+
+## 14. Common Issues
 
 ### "Column does not exist" errors
 Schema mismatch. See `SUPABASE_RESET_GUIDE.md` or run `scripts/check_migrations.py`.
