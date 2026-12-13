@@ -226,6 +226,12 @@ cd Backend
 uv run alembic upgrade head
 ```
 
+The Developer Dashboard and API Keys pages require only:
+
+```text
+Backend/scripts/supabase_developer_page.sql
+```
+
 ### Troubleshooting Migrations
 
 If you see "column does not exist" errors:
