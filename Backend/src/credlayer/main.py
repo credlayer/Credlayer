@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from credlayer.api.debug import router as debug_router
 from credlayer.api.errors import register_exception_handlers
 from credlayer.api.health import router as health_router
 from credlayer.api.router import api_router
@@ -192,6 +193,8 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    if settings.debug_routes_enabled and settings.environment.lower() in {"development", "dev"}:
+        app.include_router(debug_router, prefix=settings.api_v1_prefix)
     return app
 
 

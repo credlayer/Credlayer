@@ -5,14 +5,39 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
+const node_crypto_1 = require("node:crypto");
 const web3_js_1 = require("@solana/web3.js");
 const sas_lib_1 = require("sas-lib");
 const bs58_1 = __importDefault(require("bs58"));
 const dotenv_1 = __importDefault(require("dotenv"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
-app.use((0, cors_1.default)());
+const approvedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+app.use((0, cors_1.default)({
+    origin: approvedOrigins.length > 0
+        ? approvedOrigins
+        : false,
+}));
 app.use(express_1.default.json());
+app.use('/api/v1/attestations', (req, res, next) => {
+    const expectedKey = process.env.RELAYER_API_KEY;
+    if (!expectedKey) {
+        res.status(503).json({ success: false, error: 'Relayer authentication is not configured.' });
+        return;
+    }
+    const providedKey = req.header('x-relayer-api-key') || '';
+    const expectedBuffer = Buffer.from(expectedKey);
+    const providedBuffer = Buffer.from(providedKey);
+    if (expectedBuffer.length !== providedBuffer.length
+        || !(0, node_crypto_1.timingSafeEqual)(expectedBuffer, providedBuffer)) {
+        res.status(401).json({ success: false, error: 'Unauthorized.' });
+        return;
+    }
+    next();
+});
 const connection = new web3_js_1.Connection(process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com', 'confirmed');
 const SAS_PROGRAM_ID = new web3_js_1.PublicKey('22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG');
 /**
@@ -197,7 +222,7 @@ app.get('/api/v1/attestations/:targetWallet', async (req, res) => {
  */
 app.post('/api/v1/attestations/issue', async (req, res) => {
     const requestId = Date.now() + Math.random().toString(36).substr(2, 9);
-    console.log(`[ISSUE-${requestId}] TRACE: POST /api/v1/attestations/issue body=${JSON.stringify(req.body)}`);
+    console.log(`[ISSUE-${requestId}] TRACE: POST /api/v1/attestations/issue`);
     let attestationPda;
     let targetWalletKey;
     try {

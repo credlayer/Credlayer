@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
+import { timingSafeEqual } from 'node:crypto';
 import {
     Connection,
     Keypair,
@@ -20,8 +21,36 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const app = express();
-app.use(cors());
+const approvedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+app.use(cors({
+    origin: approvedOrigins.length > 0
+        ? approvedOrigins
+        : false,
+}));
 app.use(express.json());
+
+app.use('/api/v1/attestations', (req: Request, res: Response, next) => {
+    const expectedKey = process.env.RELAYER_API_KEY;
+    if (!expectedKey) {
+        res.status(503).json({ success: false, error: 'Relayer authentication is not configured.' });
+        return;
+    }
+
+    const providedKey = req.header('x-relayer-api-key') || '';
+    const expectedBuffer = Buffer.from(expectedKey);
+    const providedBuffer = Buffer.from(providedKey);
+    if (
+        expectedBuffer.length !== providedBuffer.length
+        || !timingSafeEqual(expectedBuffer, providedBuffer)
+    ) {
+        res.status(401).json({ success: false, error: 'Unauthorized.' });
+        return;
+    }
+    next();
+});
 
 const connection = new Connection(
     process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com',
@@ -245,7 +274,7 @@ app.get('/api/v1/attestations/:targetWallet', async (req: Request, res: Response
  */
 app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
     const requestId = Date.now() + Math.random().toString(36).substr(2, 9);
-    console.log(`[ISSUE-${requestId}] TRACE: POST /api/v1/attestations/issue body=${JSON.stringify(req.body)}`);
+    console.log(`[ISSUE-${requestId}] TRACE: POST /api/v1/attestations/issue`);
     
     let attestationPda: PublicKey | undefined;
     let targetWalletKey: PublicKey | undefined;

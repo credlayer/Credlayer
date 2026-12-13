@@ -7,6 +7,7 @@ import axios, { AxiosInstance } from 'axios';
 // Same-origin `/api/v1` is proxied to the backend (see next.config.ts).
 const RAW_API_URL = (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
 const API_BASE_URL = RAW_API_URL.endsWith('/api/v1') ? RAW_API_URL : `${RAW_API_URL}/api/v1`;
+const API_KEY = process.env.NEXT_PUBLIC_CREDLAYER_API_KEY;
 
 /**
  * Create axios instance with default config
@@ -16,6 +17,7 @@ export const apiClient: AxiosInstance = axios.create({
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
+    ...(API_KEY ? { Authorization: `Bearer ${API_KEY}` } : {}),
   },
 });
 

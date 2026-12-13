@@ -204,6 +204,34 @@ uv run alembic upgrade +1
 uv run alembic downgrade -1
 ```
 
+### Supabase SQL Integration
+
+For a fresh Supabase project, open the SQL Editor and run:
+
+```text
+Backend/scripts/supabase_launchpad_integration.sql
+```
+
+The script is additive and does not drop the public schema or existing data. It creates
+the existing CredLayer tables and the launchpad campaign tables. It also enables RLS
+on backend-managed tables; the FastAPI service should use the Supabase direct
+PostgreSQL connection (not browser-side Supabase access) and an API key for protected
+business routes.
+
+For an existing database already managed by Alembic, prefer migration `008_launchpad_campaigns`
+instead of the complete SQL script:
+
+```bash
+cd Backend
+uv run alembic upgrade head
+```
+
+The Developer Dashboard and API Keys pages require only:
+
+```text
+Backend/scripts/supabase_developer_page.sql
+```
+
 ### Troubleshooting Migrations
 
 If you see "column does not exist" errors:
@@ -385,7 +413,32 @@ PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py"
 
 ---
 
-## 13. Common Issues
+## 13. Launchpad Campaign APIs
+
+Campaign APIs are tenant-scoped through the existing API-key owner wallet:
+
+- `POST /api/v1/campaigns`
+- `GET /api/v1/campaigns`
+- `GET /api/v1/campaigns/{campaign_id}`
+- `POST /api/v1/campaigns/{campaign_id}/wallets/import`
+- `GET /api/v1/campaigns/{campaign_id}/wallets`
+- `POST /api/v1/campaigns/{campaign_id}/screening/run`
+- `PATCH /api/v1/campaigns/{campaign_id}/wallets/{wallet_id}/review`
+- `GET /api/v1/campaigns/{campaign_id}/export`
+- `GET /api/v1/campaigns/{campaign_id}/export.csv`
+
+Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. The screening run
+does not fabricate results: if real Solana transaction coverage is unavailable, it records
+`unknown` and requires human review. The optional ML score endpoint remains isolated and is
+not a verified fraud finding.
+
+Apply the campaign migration with:
+
+```bash
+uv run alembic upgrade head
+```
+
+## 14. Common Issues
 
 ### "Column does not exist" errors
 Schema mismatch. See `SUPABASE_RESET_GUIDE.md` or run `scripts/check_migrations.py`.

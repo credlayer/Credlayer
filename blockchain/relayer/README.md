@@ -36,6 +36,8 @@ SOLANA_RPC_URL=https://api.devnet.solana.com
 ISSUER_PRIVATE_KEY=your_actual_base58_private_key
 CREDENTIAL_PDA=your_credential_pda
 SCHEMA_PDA=your_schema_pda
+RELAYER_API_KEY=replace_with_a_long_random_shared_secret
+CORS_ORIGINS=http://localhost:3000
 ```
 
 ### 3. Run the Server
@@ -93,6 +95,7 @@ You can test the relayer without needing the Python backend by running this `cur
 ```bash
 curl -X POST http://localhost:3001/api/v1/attestations/issue \
 -H "Content-Type: application/json" \
+-H "X-Relayer-Api-Key: replace_with_a_long_random_shared_secret" \
 -d '{
   "targetWallet": "11111111111111111111111111111111", 
   "trustScore": 780,

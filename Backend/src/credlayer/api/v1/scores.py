@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-import json
-import re
 import asyncio
+import re
 from typing import Annotated
 
 import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from credlayer.api.auth import require_api_key
 from credlayer.api.envelope import Envelope, ok
+from credlayer.api.v1.api_keys import ApiKeyDB
 from credlayer.core.config import get_settings
 from credlayer.schemas.common import CamelModel
 
@@ -37,12 +38,28 @@ class WalletScore(CamelModel):
     fraud_probability: float = Field(..., ge=0.0, le=1.0)
     network: str = "solana"
     explanation: str
+    assessment_status: str = "unvalidated_ml_prediction"
+    assessment_source: str = "optional_ml_service"
+    data_coverage: float | None = None
+    limitations: list[str] = Field(
+        default_factory=lambda: [
+            "Model output has not been validated against reviewed ground truth."
+        ]
+    )
 
 
 class BatchScoreRequest(BaseModel):
     """Request body for batch scoring."""
 
     addresses: list[str] = Field(..., min_length=1, max_length=100)
+
+    @field_validator("addresses")
+    @classmethod
+    def validate_addresses(cls, addresses: list[str]) -> list[str]:
+        for address in addresses:
+            if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", address):
+                raise ValueError(f"Invalid Solana wallet address: {address}")
+        return addresses
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +97,7 @@ class WalletScorer:
                             retry_after = int(response.headers.get("Retry-After", "0"))
                         except Exception:
                             retry_after = 0
-                        backoff = retry_after or (BASE_BACKOFF * (2 ** attempt))
+                        backoff = retry_after or (BASE_BACKOFF * (2**attempt))
                         logger.warning(
                             "ml_service_rate_limited",
                             address=address,
@@ -95,9 +112,11 @@ class WalletScorer:
                     break
 
                 except httpx.RequestError as exc:
-                    logger.error("ml_service_unreachable", address=address, error=repr(exc), attempt=attempt)
+                    logger.error(
+                        "ml_service_unreachable", address=address, error=repr(exc), attempt=attempt
+                    )
                     if attempt < MAX_RETRIES:
-                        await asyncio.sleep(BASE_BACKOFF * (2 ** attempt))
+                        await asyncio.sleep(BASE_BACKOFF * (2**attempt))
                         attempt += 1
                         continue
                     raise HTTPException(
@@ -106,14 +125,16 @@ class WalletScorer:
 
                 except httpx.HTTPStatusError as exc:
                     status = exc.response.status_code
-                    logger.error("ml_service_http_error", address=address, status=status, attempt=attempt)
+                    logger.error(
+                        "ml_service_http_error", address=address, status=status, attempt=attempt
+                    )
                     if status == 429 and attempt < MAX_RETRIES:
                         retry_after = 0
                         try:
                             retry_after = int(exc.response.headers.get("Retry-After", "0"))
                         except Exception:
                             retry_after = 0
-                        backoff = retry_after or (BASE_BACKOFF * (2 ** attempt))
+                        backoff = retry_after or (BASE_BACKOFF * (2**attempt))
                         await asyncio.sleep(backoff)
                         attempt += 1
                         continue
@@ -198,14 +219,23 @@ ScorerDependency = Annotated[WalletScorer, Depends(get_scorer)]
     summary="Score a single wallet",
     description="Query the standalone ML microservice for the GNN-derived trust score.",
 )
-async def score_wallet(address: str, scorer: ScorerDependency) -> Envelope[WalletScore]:
+async def score_wallet(
+    address: str,
+    scorer: ScorerDependency,
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)] = None,
+) -> Envelope[WalletScore]:
+    if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", address):
+        raise HTTPException(status_code=422, detail="Invalid Solana wallet address.")
     result = await scorer.score_address(address)
     validated_score = WalletScore.model_validate(result)
     return ok(validated_score)
 
 
 @router.get("/dev/relayer-status", include_in_schema=False)
-async def relayer_status(scorer: ScorerDependency) -> dict:
+async def relayer_status(
+    scorer: ScorerDependency,
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)],
+) -> dict:
     relayer_base = scorer.settings.relayer_url or scorer.settings.relayer_service_url
     if not relayer_base:
         return {"available": False}
@@ -220,13 +250,24 @@ async def relayer_status(scorer: ScorerDependency) -> dict:
 
 
 @router.post("/{address}/attestation/issue", include_in_schema=False)
-async def issue_attestation_debug(address: str, scorer: ScorerDependency) -> dict:
+async def issue_attestation_debug(
+    address: str,
+    scorer: ScorerDependency,
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)] = None,
+) -> dict:
+    raise HTTPException(
+        status_code=503,
+        detail="Attestation issuance requires a reviewed and versioned wallet assessment.",
+    )
     if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", address):
         raise HTTPException(status_code=422, detail="Invalid Solana wallet address.")
     relayer_base = scorer.settings.relayer_url or scorer.settings.relayer_service_url
     if not relayer_base:
         logger.error("relayer_url_not_configured", address=address)
         raise HTTPException(status_code=503, detail="Attestation service is unavailable.")
+    relayer_api_key = getattr(scorer.settings, "relayer_api_key", None)
+    if not relayer_api_key:
+        raise HTTPException(status_code=503, detail="Relayer authentication is not configured.")
 
     try:
         score = WalletScore.model_validate(await scorer.score_address(address))
@@ -245,6 +286,7 @@ async def issue_attestation_debug(address: str, scorer: ScorerDependency) -> dic
                     "trustScore": score.trust_score,
                     "riskLevel": score.risk_level.upper(),
                 },
+                headers={"X-Relayer-Api-Key": relayer_api_key},
             )
             response.raise_for_status()
             return {"score": score.model_dump(by_alias=True), "relayer": response.json()}
@@ -258,7 +300,11 @@ async def issue_attestation_debug(address: str, scorer: ScorerDependency) -> dic
     summary="Check if an attestation exists for a wallet",
     description="Query the relayer to check if an attestation already exists on-chain.",
 )
-async def check_attestation(address: str, scorer: ScorerDependency) -> dict:
+async def check_attestation(
+    address: str,
+    scorer: ScorerDependency,
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)] = None,
+) -> dict:
     """
     Check if an attestation exists for a wallet without creating one.
     Returns the existing attestation data if found.
@@ -271,14 +317,20 @@ async def check_attestation(address: str, scorer: ScorerDependency) -> dict:
     if not relayer_base:
         logger.error("relayer_url_not_configured_check", address=address)
         raise HTTPException(status_code=503, detail="Attestation service is unavailable.")
+    relayer_api_key = getattr(scorer.settings, "relayer_api_key", None)
+    if not relayer_api_key:
+        raise HTTPException(status_code=503, detail="Relayer authentication is not configured.")
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             relayer_url = f"{relayer_base.rstrip('/')}/api/v1/attestations/{address}"
             logger.info("checking_attestation_existence", address=address, relayer_url=relayer_url)
-            
-            response = await client.get(relayer_url)
-            
+
+            response = await client.get(
+                relayer_url,
+                headers={"X-Relayer-Api-Key": relayer_api_key},
+            )
+
             try:
                 response_payload = response.json()
             except ValueError:
@@ -290,7 +342,9 @@ async def check_attestation(address: str, scorer: ScorerDependency) -> dict:
                 return {"success": True, "exists": False}
 
             if response.is_error:
-                logger.warning("attestation_check_failed", address=address, status=response.status_code)
+                logger.warning(
+                    "attestation_check_failed", address=address, status=response.status_code
+                )
                 return {"success": True, "exists": False}
 
             data = response_payload.get("data", {})
@@ -332,7 +386,11 @@ async def check_attestation(address: str, scorer: ScorerDependency) -> dict:
     summary="Create an attestation for a wallet",
     description="Fetch the wallet score and request a relayer attestation explicitly.",
 )
-async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
+async def issue_attestation(
+    address: str,
+    scorer: ScorerDependency,
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)] = None,
+) -> dict:
     """
     Issue an attestation for a wallet by:
     1. Validating the wallet address format
@@ -341,19 +399,27 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
     4. Posting to the relayer service if needed
     """
     import uuid
+
     request_id = str(uuid.uuid4())[:8]
     logger.info(f"TRACE[{request_id}] POST /attestation START", address=address)
-    
+
     if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", address):
         logger.warning("invalid_wallet_address", address=address)
         raise HTTPException(status_code=422, detail="Invalid Solana wallet address.")
 
     logger.info(f"TRACE[{request_id}] Wallet address validated", address=address)
+    raise HTTPException(
+        status_code=503,
+        detail="Attestation issuance requires a reviewed and versioned wallet assessment.",
+    )
     relayer_base = scorer.settings.relayer_url or scorer.settings.relayer_service_url
     if not relayer_base:
         logger.error("relayer_url_not_configured", address=address)
         raise HTTPException(status_code=503, detail="Attestation service is unavailable.")
-    
+    relayer_api_key = getattr(scorer.settings, "relayer_api_key", None)
+    if not relayer_api_key:
+        raise HTTPException(status_code=503, detail="Relayer authentication is not configured.")
+
     logger.info(f"TRACE[{request_id}] Relayer base URL resolved", relayer_base=relayer_base)
 
     # Step 0: Check if attestation already exists (idempotency check)
@@ -361,9 +427,12 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
         async with httpx.AsyncClient(timeout=10.0) as client:
             check_url = f"{relayer_base.rstrip('/')}/api/v1/attestations/{address}"
             logger.info("checking_existing_attestation", address=address)
-            
-            check_response = await client.get(check_url)
-            
+
+            check_response = await client.get(
+                check_url,
+                headers={"X-Relayer-Api-Key": relayer_api_key},
+            )
+
             if check_response.is_success:
                 try:
                     check_payload = check_response.json()
@@ -372,7 +441,7 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
                         attestation = data["attestation"]
                         trust_score = attestation.get("trustScore")
                         risk_level = attestation.get("riskLevel")
-                        
+
                         if trust_score is not None and risk_level:
                             logger.info(
                                 "attestation_already_exists",
@@ -394,7 +463,9 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
                                 },
                             }
                 except (ValueError, KeyError) as exc:
-                    logger.warning("existing_attestation_check_parse_failed", address=address, error=repr(exc))
+                    logger.warning(
+                        "existing_attestation_check_parse_failed", address=address, error=repr(exc)
+                    )
     except Exception as exc:
         logger.warning("existing_attestation_check_failed", address=address, error=repr(exc))
         # Continue with creation attempt if check fails
@@ -410,6 +481,15 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
         logger.exception("score_address_failed", address=address, error=repr(exc))
         raise HTTPException(status_code=502, detail="Failed to score wallet.") from exc
 
+    if getattr(scorer.settings, "environment", "development").lower() in {"production", "prod"}:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Attestation issuance is disabled until the scoring model has a reviewed, "
+                "versioned validation record."
+            ),
+        )
+
     # Step 2: Post to relayer
     try:
         async with httpx.AsyncClient(timeout=35.0) as client:
@@ -419,14 +499,24 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
                 "trustScore": score.trust_score,
                 "riskLevel": score.risk_level.upper(),
             }
-            logger.info("posting_to_relayer", address=address, relayer_url=relayer_url, payload=payload)
-            logger.info(f"TRACE[{request_id}] Sending POST to relayer", 
-                       targetWallet=payload.get("targetWallet"),
-                       trustScore=payload.get("trustScore"),
-                       riskLevel=payload.get("riskLevel"))
+            logger.info(
+                "posting_to_relayer", address=address, relayer_url=relayer_url, payload=payload
+            )
+            logger.info(
+                f"TRACE[{request_id}] Sending POST to relayer",
+                targetWallet=payload.get("targetWallet"),
+                trustScore=payload.get("trustScore"),
+                riskLevel=payload.get("riskLevel"),
+            )
 
-            response = await client.post(relayer_url, json=payload)
-            logger.info(f"TRACE[{request_id}] Relayer response received", status=response.status_code)
+            response = await client.post(
+                relayer_url,
+                json=payload,
+                headers={"X-Relayer-Api-Key": scorer.settings.relayer_api_key},
+            )
+            logger.info(
+                f"TRACE[{request_id}] Relayer response received", status=response.status_code
+            )
 
             try:
                 response_payload = response.json()
@@ -484,7 +574,9 @@ async def issue_attestation(address: str, scorer: ScorerDependency) -> dict:
                 or response_payload.get("transactionHash")
                 or data_payload.get("txHash")
             )
-            attestation_pda = response_payload.get("attestationPda") or data_payload.get("attestationPda")
+            attestation_pda = response_payload.get("attestationPda") or data_payload.get(
+                "attestationPda"
+            )
             already_exists = bool(
                 response_payload.get("alreadyExists") or response_payload.get("already_exists")
             )
@@ -535,7 +627,9 @@ score_and_attest = issue_attestation
     description="Batch scoring via the standalone ML microservice.",
 )
 async def score_batch(
-    body: BatchScoreRequest, scorer: ScorerDependency
+    body: BatchScoreRequest,
+    scorer: ScorerDependency,
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)],
 ) -> Envelope[list[WalletScore]]:
     results = await scorer.score_batch(body.addresses)
     scores = [WalletScore.model_validate(item) for item in results]
