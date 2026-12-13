@@ -204,6 +204,28 @@ uv run alembic upgrade +1
 uv run alembic downgrade -1
 ```
 
+### Supabase SQL Integration
+
+For a fresh Supabase project, open the SQL Editor and run:
+
+```text
+Backend/scripts/supabase_launchpad_integration.sql
+```
+
+The script is additive and does not drop the public schema or existing data. It creates
+the existing CredLayer tables and the launchpad campaign tables. It also enables RLS
+on backend-managed tables; the FastAPI service should use the Supabase direct
+PostgreSQL connection (not browser-side Supabase access) and an API key for protected
+business routes.
+
+For an existing database already managed by Alembic, prefer migration `008_launchpad_campaigns`
+instead of the complete SQL script:
+
+```bash
+cd Backend
+uv run alembic upgrade head
+```
+
 ### Troubleshooting Migrations
 
 If you see "column does not exist" errors:
