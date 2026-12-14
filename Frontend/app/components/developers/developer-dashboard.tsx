@@ -3,7 +3,7 @@
 import { Code2 } from "lucide-react";
 import { Shell } from "../layout/app-shell";
 import { Empty, Stat, StyledCard } from "../shared/common-components";
-import { SkeletonStat, SkeletonList } from "../ui";
+import { Button, SkeletonStat, SkeletonList } from "../ui";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import { useAppClient } from "../../lib/client-provider";
 import { useApiKeys, useRequestLogs, useRequestLogStats } from "../../lib/hooks";
@@ -13,9 +13,24 @@ export function DeveloperDashboardPage() {
   const connectedWallet = useConnectedWallet(client);
   const walletAddress = connectedWallet?.account.address;
 
-  const { data: apiKeys, isLoading: keysLoading } = useApiKeys(walletAddress);
-  const { data: requestLogs, isLoading: logsLoading } = useRequestLogs(walletAddress, 100);
-  const { data: requestStats, isLoading: statsLoading } = useRequestLogStats(walletAddress);
+  const {
+    data: apiKeys,
+    isLoading: keysLoading,
+    error: keysError,
+    mutate: refreshKeys,
+  } = useApiKeys(walletAddress);
+  const {
+    data: requestLogs,
+    isLoading: logsLoading,
+    error: logsError,
+    mutate: refreshLogs,
+  } = useRequestLogs(walletAddress, 100);
+  const {
+    data: requestStats,
+    isLoading: statsLoading,
+    error: statsError,
+    mutate: refreshStats,
+  } = useRequestLogStats(walletAddress);
   const isLoading = keysLoading || logsLoading || statsLoading;
   const activeApiKeys = apiKeys?.filter((key) => key.isActive).length ?? 0;
   const totalApiKeys = apiKeys?.length ?? 0;
@@ -70,19 +85,62 @@ export function DeveloperDashboardPage() {
             </>
           ) : (
             <>
-              <Stat label="Active API Keys" value={activeApiKeys.toString()} note={`${totalApiKeys} total`} />
-              <Stat label="Total Requests" value={totalRequests > 0 ? totalRequests.toString() : "—"} note={totalRequests > 0 ? "All API calls" : "No requests yet"} />
-              <Stat label="Successful" value={successRequests > 0 ? successRequests.toString() : "—"} note={successRequests > 0 ? "2xx responses" : "None"} />
-              <Stat label="Errors" value={errorRequests > 0 ? errorRequests.toString() : "—"} note={errorRequests > 0 ? "4xx/5xx responses" : "None"} />
-              <Stat label="Unauthorized/Rate Limited" value={unauthorizedRequests + rateLimitedRequests > 0 ? (unauthorizedRequests + rateLimitedRequests).toString() : "—"} note={unauthorizedRequests + rateLimitedRequests > 0 ? `${unauthorizedRequests} 401, ${rateLimitedRequests} 429` : "None"} />
+              <Stat label="Active API Keys" value={keysError ? "—" : activeApiKeys.toString()} note={keysError ? "Could not load keys" : `${totalApiKeys} total`} />
+              <Stat label="Total Requests" value={statsError && logsError ? "—" : totalRequests.toString()} note={statsError && logsError ? "Could not load usage" : "All API calls"} />
+              <Stat label="Successful" value={statsError && logsError ? "—" : successRequests.toString()} note={statsError && logsError ? "Could not load usage" : "2xx responses"} />
+              <Stat label="Errors" value={statsError && logsError ? "—" : errorRequests.toString()} note={statsError && logsError ? "Could not load usage" : "4xx/5xx responses"} />
+              <Stat label="Unauthorized/Rate Limited" value={statsError && logsError ? "—" : (unauthorizedRequests + rateLimitedRequests).toString()} note={statsError && logsError ? "Could not load usage" : `${unauthorizedRequests} 401/403, ${rateLimitedRequests} 429`} />
             </>
           )}
         </div>
+        {keysError && !logsError && (
+          <StyledCard className="mt-5">
+            <h2 className="font-semibold">Unable to load API keys</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Check your connection and retry before managing keys.
+            </p>
+            <Button className="mt-4" variant="outline" onClick={() => void refreshKeys()}>
+              Retry
+            </Button>
+          </StyledCard>
+        )}
         <div className="mt-5">
           {logsLoading ? (
             <SkeletonList count={5} />
+          ) : logsError ? (
+            <StyledCard>
+              <h2 className="font-semibold">Unable to load request activity</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Check your connection and try again. Your API usage data has not been changed.
+              </p>
+              <Button
+                className="mt-4"
+                variant="outline"
+                onClick={() => {
+                  void Promise.all([refreshLogs(), refreshStats(), refreshKeys()]);
+                }}
+              >
+                Retry
+              </Button>
+            </StyledCard>
           ) : !requestLogs || requestLogs.length === 0 ? (
-            <Empty icon={Code2} title="No API requests yet" description="Create an API key and start making requests to see usage and integration health." />
+            <StyledCard>
+              <Empty
+                icon={Code2}
+                title="No API requests yet"
+                description={
+                  activeApiKeys > 0
+                    ? `You have ${activeApiKeys} active API key${activeApiKeys === 1 ? "" : "s"}. Make an authenticated API request to see usage and integration health.`
+                    : keysError
+                      ? "API keys could not be loaded. Retry the dashboard before creating a key."
+                      : "Create an API key, then make an authenticated request to see usage and integration health."
+                }
+              />
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
+                <Button href="/developers/api-keys">Manage API keys</Button>
+                <Button href="/developers/docs" variant="outline">View setup guide</Button>
+              </div>
+            </StyledCard>
           ) : (
             <StyledCard>
               <h2 className="font-semibold border-b border-primary/20 pb-3 mb-4">Request Logs</h2>
