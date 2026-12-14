@@ -7,6 +7,7 @@ import { Empty, StyledCard } from "../shared/common-components";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import { useAppClient } from "../../lib/client-provider";
 import { useApiKeys, createApiKey, revokeApiKey, type CreateApiKeyRequest } from "../../lib/hooks";
+import { parseApiError } from "../../lib/errors";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -48,7 +49,7 @@ export function ApiKeysPage() {
       refreshKeys();
     } catch (error) {
       console.error('Create key error:', error);
-      toast.error('Failed to create API key');
+      toast.error(`Failed to create API key: ${parseApiError(error)}`);
     } finally {
       setCreating(false);
     }
@@ -64,7 +65,7 @@ export function ApiKeysPage() {
       refreshKeys();
     } catch (error) {
       console.error('Revoke key error:', error);
-      toast.error('Failed to revoke API key');
+      toast.error(`Failed to revoke API key: ${parseApiError(error)}`);
     } finally {
       setRevokingId(null);
     }

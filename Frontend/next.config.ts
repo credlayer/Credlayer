@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const backendOrigin = (
   process.env.BACKEND_URL ||
+  process.env.VITE_API_URL ||
   "https://ideal-unity-production-3165.up.railway.app"
 ).replace(/\/$/, "");
 
