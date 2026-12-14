@@ -6,16 +6,19 @@ import { Empty, Stat, StyledCard } from "../shared/common-components";
 import { SkeletonStat, SkeletonList } from "../ui";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import { useAppClient } from "../../lib/client-provider";
-import { useRequestLogs, useRequestLogStats } from "../../lib/hooks";
+import { useApiKeys, useRequestLogs, useRequestLogStats } from "../../lib/hooks";
 
 export function DeveloperDashboardPage() {
   const client = useAppClient();
   const connectedWallet = useConnectedWallet(client);
   const walletAddress = connectedWallet?.account.address;
 
+  const { data: apiKeys, isLoading: keysLoading } = useApiKeys(walletAddress);
   const { data: requestLogs, isLoading: logsLoading } = useRequestLogs(walletAddress, 100);
   const { data: requestStats, isLoading: statsLoading } = useRequestLogStats(walletAddress);
-  const isLoading = logsLoading || statsLoading;
+  const isLoading = keysLoading || logsLoading || statsLoading;
+  const activeApiKeys = apiKeys?.filter((key) => key.isActive).length ?? 0;
+  const totalApiKeys = apiKeys?.length ?? 0;
 
   // The aggregate endpoint is not limited to the latest 100 log rows. Keep
   // the log-derived fallback useful if an older backend is temporarily live.
@@ -56,9 +59,10 @@ export function DeveloperDashboardPage() {
   return (
     <Shell title="Developer dashboard" eyebrow="Developer console" developer>
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
-        <div className="grid gap-5 md:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
           {isLoading ? (
             <>
+              <SkeletonStat />
               <SkeletonStat />
               <SkeletonStat />
               <SkeletonStat />
@@ -66,6 +70,7 @@ export function DeveloperDashboardPage() {
             </>
           ) : (
             <>
+              <Stat label="Active API Keys" value={activeApiKeys.toString()} note={`${totalApiKeys} total`} />
               <Stat label="Total Requests" value={totalRequests > 0 ? totalRequests.toString() : "—"} note={totalRequests > 0 ? "All API calls" : "No requests yet"} />
               <Stat label="Successful" value={successRequests > 0 ? successRequests.toString() : "—"} note={successRequests > 0 ? "2xx responses" : "None"} />
               <Stat label="Errors" value={errorRequests > 0 ? errorRequests.toString() : "—"} note={errorRequests > 0 ? "4xx/5xx responses" : "None"} />
