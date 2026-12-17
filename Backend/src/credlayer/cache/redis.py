@@ -6,9 +6,8 @@ _client: Redis | None = None
 
 
 def init_redis(settings: Settings) -> Redis | None:
-    """Initialize Redis client if URL is configured, otherwise return None."""
     global _client
-    if settings.redis_url is None:
+    if not settings.redis_url:
         _client = None
         return None
     _client = Redis.from_url(settings.redis_url, decode_responses=True)

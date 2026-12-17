@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import structlog
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
@@ -165,6 +165,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             except Exception as exc:
                 logger.warning("request_log_prepare_failed", error=repr(exc))
 
+logger = structlog.get_logger(__name__)
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -172,7 +174,11 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-        init_engine(settings)
+        errors = settings.configuration_errors()
+        if errors:
+            logger.warning("startup_configuration_incomplete", missing=errors)
+        if settings.database_url:
+            init_engine(settings)
         init_redis(settings)
         try:
             yield

@@ -1,222 +1,46 @@
-<div align="center">
-
 # CredLayer
 
-**Trust and risk intelligence for Solana applications**
+CredLayer is building explainable trust and risk tooling for Web3 applications. The current deliverable is a **working testnet MVP for Solana launchpad Sybil screening**: a FastAPI service that fetches recent Solana transaction history, evaluates explicit configurable rules in-process, and returns advisory wallet assessments and clusters with evidence references.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+The screen endpoint does not ban, reject, or otherwise enforce an outcome. Launchpads make their own decisions. Results depend on the configured RPC provider's history and parsed transaction coverage. No accuracy, precision, recall, or other performance result is claimed; reproducible measurements require real runs against independently labeled data.
 
-[Watch the demo](https://www.youtube.com/watch?v=fuk9uYkh3V8) · [Documentation](docs/) · [Developer API](docs/developer-guide.md)
+## MVP capabilities
 
-</div>
+- Provider-neutral `WalletSignals` contract and a Solana JSON-RPC adapter.
+- Six separately weighted, explainable rules: shared funding source, synchronized activity, fresh activity relative to a supplied campaign start, repeated programs/amounts, fan-in/fan-out transfers, and limited history.
+- `POST /api/v1/screen` returns assessments, connected clusters, evidence, confidence, coverage, limitations, and summary counts.
+- Optional Redis cache; PostgreSQL-backed API-key records and database infrastructure remain in the backend.
+- Benchmark CLI accepts a wallet list and optional `address,label` CSV and writes configuration, label provenance/quality, coverage gaps, and metrics to a JSON report.
 
-<p align="center">
-  <img src="credlayer-terminal-demo.svg" alt="CredLayer terminal demo" width="100%" />
-</p>
+## Quick start
 
-CredLayer turns observable Solana wallet activity into reputation and risk signals that applications can use as decision-support context.
+The backend lives in `Backend/`. Configure `DATABASE_URL`, either `SOLANA_RPC_URL` or `HELIUS_API_KEY`, and `SCREENING_API_KEY`. `REDIS_URL` is optional. See [Backend setup](Backend/README.md) for local setup, screening requests, and benchmark usage. API-key values must be stored as deployment secrets and must never be committed.
 
-A wallet address is an identifier. CredLayer helps answer the next question: **what does this wallet's activity suggest, and what evidence supports that assessment?**
+## Roadmap
 
-> Scores are not guarantees of safety, honesty, or creditworthiness. Applications remain responsible for their own policies and decisions.
+### Solana launchpad screening MVP
 
-## What CredLayer provides
+- [x] In-process, rule-based scoring (no ML service in the runtime path)
+- [x] Normalized wallet-signal interface with a Solana adapter
+- [x] Six explainable signal rules and cluster screening
+- [x] Advisory API response with evidence and data-coverage limitations
+- [x] Reproducible benchmark harness and synthetic metric tests
+- [ ] Run against a configured testnet RPC and independently labeled wallet cohort
+- [ ] Publish measured evaluation results only after real labeled runs
 
-- **Wallet reputation signals** from public on-chain activity
-- **Explainable assessment data** that preserves observed facts and derived signals
-- **Solana attestations** through an authorized relayer and the Solana Attestation Service
-- **Developer APIs** for server-side score and credential integrations
-- **Web and API interfaces** for browsing wallet behavior
+### Future work
 
-## Architecture
+- [ ] Add a separately implemented EVM signal-provider adapter
+- [ ] Expand historical indexing beyond RPC recent-signature limits
+- [ ] Add product workflows for campaigns, audit history, and analyst review
+- [ ] Evaluate attestations and other on-chain features independently
 
-The architecture separates the user-facing application, analysis services, blockchain data access, persistence, and on-chain attestations.
+## Repository layout
 
-```mermaid
-flowchart TB
-    subgraph Consumers["Consumers"]
-        USER["User / Wallet"]
-        APP["Integrating application"]
-    end
+- `Backend/` — FastAPI API, provider adapter, rules, tests, and benchmark command
+- `Frontend/` — web application
+- `blockchain/` — Solana programs and SDKs
+- `models/` — existing standalone ML prototype, not imported or used by the MVP backend
+- `docs/` — backend and protocol specifications
 
-    subgraph CredLayer["CredLayer services"]
-        UI["Web application"]
-        API["Backend API"]
-        ANALYSIS["Wallet analysis and risk signals"]
-        STORE[("Application database")]
-    end
-
-    subgraph External["External data and blockchain"]
-        PROVIDER["Solana data provider"]
-        SOLANA["Solana network"]
-        RELAYER["SAS attestation relayer"]
-    end
-
-    USER --> UI
-    APP --> API
-    UI --> API
-    API --> ANALYSIS
-    ANALYSIS --> PROVIDER
-    PROVIDER --> SOLANA
-    ANALYSIS --> STORE
-    API --> STORE
-    ANALYSIS -->|"Assessment for authorized submission"| RELAYER
-    RELAYER --> SOLANA
-    API -->|"Read assessment / status"| SOLANA
-    API --> UI
-```
-
-| Component | Responsibility |
-|---|---|
-| [Frontend](Frontend/) | Wallet experience, dashboards, and API-backed views |
-| [Backend](Backend/) | REST API, persistence, API keys, activity, and service integration |
-| [Blockchain](blockchain/) | Solana Attestation Service scripts and TypeScript relayer |
-| [SDK](blockchain/sdk/) | Prototype on-chain Solana reader |
-| [Documentation](docs/) | API and subsystem specifications |
-
-### Off-chain vs. on-chain
-
-```mermaid
-flowchart LR
-    subgraph OffChain["Off-chain"]
-        DATA["Wallet activity"]
-        ENGINE["Analysis and risk evaluation"]
-        RESULT["Assessment + evidence"]
-        DATA --> ENGINE --> RESULT
-    end
-
-    subgraph OnChain["Solana"]
-        AUTH["Authorized issuer"]
-        RECORD["Assessment attestation"]
-        AUTH --> RECORD
-    end
-
-    RESULT -->|"Authorized submission"| AUTH
-```
-
-- **Off-chain:** activity collection and score or risk evaluation
-- **On-chain:** permissioned issuance and storage of submitted assessment attestations
-
-An on-chain attestation confirms that an authorized issuer published a record. It does not prove that every off-chain signal or model prediction was correct.
-
-## Repository structure
-
-```text
-Credlayer/
-├── Frontend/                 Next.js web application
-├── Backend/                  FastAPI service and PostgreSQL models
-├── blockchain/
-│   ├── sas/                  SAS administration scripts
-│   ├── relayer/              Express attestation relayer
-│   └── sdk/                  Prototype on-chain reader
-├── docs/                     Technical guides and specifications
-├── credlayer-terminal-demo.svg
-└── README.md
-```
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 24+
-- Python 3.12+
-- [uv](https://docs.astral.sh/uv/)
-- PostgreSQL or Supabase
-- Redis, optional
-- Solana CLI and Node.js tooling for blockchain development
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/credlayer/Credlayer.git
-cd Credlayer
-```
-
-### 2. Start the backend
-
-```bash
-cd Backend
-cp .env.example .env
-uv sync
-uv run alembic upgrade head
-uv run uvicorn credlayer.main:app --port 8000 --reload
-```
-
-Configure `DATABASE_URL` and, when needed, `ML_SERVICE_URL` and `RELAYER_SERVICE_URL` in `Backend/.env`.
-
-API documentation is available at <http://localhost:8000/docs>.
-
-### 3. Start the frontend
-
-In a separate terminal:
-
-```bash
-cd Frontend
-cp .env.local.example .env.local
-npm install
-npm run dev
-```
-
-Open <http://localhost:3000>.
-
-### 4. Start the attestation relayer
-
-In a separate terminal:
-
-```bash
-cd blockchain/relayer
-cp .env.example .env
-npm install
-npm run dev
-```
-
-The relayer is server-to-server infrastructure. Do not expose its issuer key or use it directly from browser code.
-
-## Environment configuration
-
-| Component | Example file |
-|---|---|
-| Backend | [`Backend/.env.example`](Backend/.env.example) |
-| Frontend | [`Frontend/.env.local.example`](Frontend/.env.local.example) |
-| Relayer | [`blockchain/relayer/.env.example`](blockchain/relayer/.env.example) |
-
-Never commit private keys, API secrets, seed phrases, database credentials, or production environment files.
-
-## Core documentation
-
-- [Developer API guide](docs/developer-guide.md)
-- [Backend specification](docs/backend-ai-specification.md)
-- [Frontend specification](docs/frontend-specification.md)
-- [Solana specification](docs/blockchain-solana-specification.md)
-- [Backend setup](Backend/README.md)
-- [Frontend setup](Frontend/README.md)
-- [Relayer setup](blockchain/relayer/README.md)
-- [SAS administration](blockchain/sas/README.md)
-- [SDK status](blockchain/sdk/README.md)
-- [Security policy](SECURITY.md)
-
-## Development status
-
-Some features are implemented, while others remain experimental or require external services and configuration. Before building on a component, check its local README and specification.
-
-| Area | Status |
-|---|---|
-| FastAPI backend | Implemented |
-| Next.js frontend | Implemented |
-| PostgreSQL persistence | Implemented |
-| API key management | Implemented |
-| ML score integration | Requires a compatible configured service |
-| SAS relayer | Implemented for development and deployment setup |
-| Public SDK | Prototype; not currently production-ready |
-
-## Contributing
-
-1. Review the relevant implementation and specification.
-2. Open an issue or discuss a focused change before substantial work.
-3. Keep wallet analysis, API behavior, and on-chain authority separate.
-4. Add or update tests for behavior that changes.
-5. Never commit credentials or private keys.
-
-## License
-
-CredLayer is available under the [MIT License](LICENSE).
+For the status and recommendation on `models/`, see the backend setup guide. The MVP leaves that directory unchanged.

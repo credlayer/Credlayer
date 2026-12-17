@@ -1,0 +1,314 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
+from itertools import combinations
+
+from credlayer.sybil.models import (
+    EvidenceFactor,
+    ScreeningCluster,
+    SignalThresholds,
+    Transfer,
+    WalletAssessment,
+    WalletSignals,
+)
+
+
+def _utc(value: datetime | None) -> datetime:
+    if value is None:
+        raise ValueError("Funding transfer timestamp is required.")
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+class Scorer:
+    """Rule-based scorer that accepts only provider-neutral WalletSignals."""
+
+    def score(
+        self, wallets: list[WalletSignals], thresholds: SignalThresholds
+    ) -> tuple[list[WalletAssessment], list[ScreeningCluster]]:
+        thresholds.validate_weights()
+        factors_by_wallet: dict[str, list[EvidenceFactor]] = {w.address: [] for w in wallets}
+        cluster_edges: dict[tuple[str, str], list[EvidenceFactor]] = defaultdict(list)
+        self._shared_funding(wallets, thresholds, factors_by_wallet, cluster_edges)
+        self._synchronized(wallets, thresholds, factors_by_wallet, cluster_edges)
+        self._freshness(wallets, thresholds, factors_by_wallet)
+        self._repeated(wallets, thresholds, factors_by_wallet, cluster_edges)
+        self._fan_patterns(wallets, thresholds, factors_by_wallet, cluster_edges)
+        self._history(wallets, thresholds, factors_by_wallet)
+
+        assessments: list[WalletAssessment] = []
+        for signals in wallets:
+            factors = factors_by_wallet[signals.address]
+            score = min(100.0, sum(f.weight for f in factors))
+            coverage = self._coverage(signals)
+            level = (
+                "high"
+                if score >= thresholds.high_risk_threshold
+                else "medium"
+                if score >= thresholds.medium_risk_threshold
+                else "low"
+            )
+            limitations = list(signals.limitations)
+            if not signals.history_complete:
+                limitations.append("Complete historical coverage could not be verified.")
+            assessments.append(
+                WalletAssessment(
+                    address=signals.address,
+                    risk_level=level,
+                    risk_score=round(score, 2) if coverage > 0 else None,
+                    factors=factors,
+                    confidence=round(coverage * min(1.0, len(signals.transactions) / 10), 3),
+                    data_coverage=round(coverage, 3),
+                    limitations=list(dict.fromkeys(limitations)),
+                )
+            )
+        clusters = self._build_clusters(wallets, cluster_edges)
+        return assessments, clusters
+
+    @staticmethod
+    def _weight(t: SignalThresholds, name: str) -> float:
+        return t.weights.get(name, 0.0)
+
+    def _shared_funding(self, wallets, t, factors, edges) -> None:
+        groups: dict[str, dict[str, list[Transfer]]] = defaultdict(lambda: defaultdict(list))
+        for wallet in wallets:
+            for tx in wallet.transactions:
+                for transfer in tx.transfers:
+                    if (
+                        transfer.destination == wallet.address
+                        and transfer.block_time
+                        and transfer.amount > 0
+                    ):
+                        groups[transfer.source][wallet.address].append(transfer)
+
+        window = timedelta(seconds=t.funding_window_seconds)
+        for source, wallet_transfers in groups.items():
+            for left, right in combinations(sorted(wallet_transfers), 2):
+                left_txs = sorted(
+                    wallet_transfers[left], key=lambda transfer: _utc(transfer.block_time)
+                )
+                right_txs = sorted(
+                    wallet_transfers[right], key=lambda transfer: _utc(transfer.block_time)
+                )
+                i = j = 0
+                match = None
+                while i < len(left_txs) and j < len(right_txs):
+                    left_time = _utc(left_txs[i].block_time)
+                    right_time = _utc(right_txs[j].block_time)
+                    if abs(left_time - right_time) <= window:
+                        match = (left_txs[i], right_txs[j])
+                        break
+                    if left_time < right_time:
+                        i += 1
+                    else:
+                        j += 1
+                if match is None:
+                    continue
+                factor = EvidenceFactor(
+                    name="shared_funding_source",
+                    description=(
+                        "Multiple screened wallets received funds from the same address within "
+                        "the configured funding window."
+                    ),
+                    weight=self._weight(t, "shared_funding_source"),
+                    evidence=[
+                        f"wallet:{source}",
+                        f"wallet:{left}",
+                        f"wallet:{right}",
+                        *(f"tx:{transfer.signature}" for transfer in match),
+                    ],
+                )
+                factors[left].append(factor)
+                factors[right].append(factor)
+                self._connect({left, right}, factor, edges)
+
+    def _synchronized(self, wallets, t, factors, edges) -> None:
+        buckets: dict[tuple[str, int], set[str]] = defaultdict(set)
+        signatures: dict[tuple[str, int], list[str]] = defaultdict(list)
+        for wallet in wallets:
+            for tx in wallet.transactions:
+                if tx.block_index is not None:
+                    bucket = ("block", tx.block_index)
+                elif tx.block_time is not None:
+                    bucket = ("time", int(tx.block_time.timestamp() // t.sync_window_seconds))
+                else:
+                    continue
+                buckets[bucket].add(wallet.address)
+                signatures[bucket].append(tx.signature)
+        for bucket, members in buckets.items():
+            if len(members) < t.sync_wallet_count:
+                continue
+            factor = EvidenceFactor(
+                name="synchronized_activity",
+                description=(
+                    "Several screened wallets acted within the same configured short time window."
+                ),
+                weight=self._weight(t, "synchronized_activity"),
+                evidence=[
+                    *(f"wallet:{a}" for a in sorted(members)),
+                    *(f"tx:{s}" for s in signatures[bucket]),
+                ],
+            )
+            for address in members:
+                factors[address].append(factor)
+            self._connect(members, factor, edges)
+
+    def _freshness(self, wallets, t, factors) -> None:
+        campaign = t.campaign_started_at
+        if campaign is not None and campaign.tzinfo is None:
+            campaign = campaign.replace(tzinfo=UTC)
+        for wallet in wallets:
+            first = wallet.first_seen_at
+            if not first:
+                continue
+            if first.tzinfo is None:
+                first = first.replace(tzinfo=UTC)
+            if (
+                campaign is not None
+                and abs((first - campaign).total_seconds()) <= t.freshness_window_seconds
+            ):
+                factors[wallet.address].append(
+                    EvidenceFactor(
+                        name="fresh_wallet",
+                        description=(
+                            "The wallet's earliest observed activity is close to the campaign "
+                            "start; this is not proof of account creation time."
+                        ),
+                        weight=self._weight(t, "fresh_wallet"),
+                        evidence=[f"wallet:{wallet.address}"],
+                    )
+                )
+
+    def _repeated(self, wallets, t, factors, edges) -> None:
+        groups: dict[tuple[str, ...], set[str]] = defaultdict(set)
+        txs: dict[tuple[str, ...], list[str]] = defaultdict(list)
+        for wallet in wallets:
+            for tx in wallet.transactions:
+                patterns = []
+                if tx.program_ids:
+                    patterns.append(("program_sequence", *tx.program_ids))
+                if tx.amounts:
+                    patterns.append(("amounts", *(str(amount) for amount in tx.amounts)))
+                for pattern in patterns:
+                    groups[pattern].add(wallet.address)
+                    txs[pattern].append(tx.signature)
+        for pattern, members in groups.items():
+            if len(members) < t.repeated_behavior_min:
+                continue
+            factor = EvidenceFactor(
+                name="repeated_identical_behavior",
+                description=(
+                    "The same screened wallets share a repeated observed program sequence or "
+                    "transaction amount pattern."
+                ),
+                weight=self._weight(t, "repeated_identical_behavior"),
+                evidence=[
+                    *(f"wallet:{a}" for a in sorted(members)),
+                    *(f"tx:{s}" for s in txs[pattern]),
+                ],
+            )
+            for address in members:
+                factors[address].append(factor)
+            self._connect(members, factor, edges)
+
+    def _fan_patterns(self, wallets, t, factors, edges) -> None:
+        by_source: dict[str, set[str]] = defaultdict(set)
+        by_dest: dict[str, set[str]] = defaultdict(set)
+        signatures: dict[str, list[str]] = defaultdict(list)
+        cohort = {w.address for w in wallets}
+        for wallet in wallets:
+            for tx in wallet.transactions:
+                for transfer in tx.transfers:
+                    if transfer.source in cohort:
+                        by_source[transfer.source].add(transfer.destination)
+                        signatures[transfer.source].append(transfer.signature)
+                    if transfer.destination in cohort:
+                        by_dest[transfer.destination].add(transfer.source)
+                        signatures[transfer.destination].append(transfer.signature)
+        patterns = [(member, counterparts, "out") for member, counterparts in by_source.items()]
+        patterns.extend((member, counterparts, "in") for member, counterparts in by_dest.items())
+        for member, counterparts, direction in patterns:
+            if len(counterparts) < t.fan_threshold:
+                continue
+            related = {member} | (counterparts & cohort)
+            factor = EvidenceFactor(
+                name="fan_in_out",
+                description=(
+                    f"Observed transfers show a fan-{direction} pattern involving multiple "
+                    "counterparties."
+                ),
+                weight=self._weight(t, "fan_in_out"),
+                evidence=[f"wallet:{x}" for x in sorted({member, *counterparts})]
+                + [f"tx:{s}" for s in signatures[member]],
+            )
+            for address in related & cohort:
+                factors[address].append(factor)
+            if len(related & cohort) > 1:
+                self._connect(related & cohort, factor, edges)
+
+    def _history(self, wallets, t, factors) -> None:
+        for wallet in wallets:
+            if len(wallet.transactions) <= t.low_history_transactions:
+                factors[wallet.address].append(
+                    EvidenceFactor(
+                        name="very_little_history",
+                        description=(
+                            "Few transactions were available in the queried history; limited "
+                            "history reduces confidence and is not independent proof of Sybil "
+                            "activity."
+                        ),
+                        weight=self._weight(t, "very_little_history"),
+                        evidence=[
+                            f"wallet:{wallet.address}",
+                            *(f"tx:{tx.signature}" for tx in wallet.transactions),
+                        ],
+                    )
+                )
+
+    @staticmethod
+    def _coverage(wallet: WalletSignals) -> float:
+        if wallet.requested_history <= 0:
+            return 0.0
+        return (
+            1.0
+            if wallet.history_complete
+            else min(0.9, len(wallet.transactions) / wallet.requested_history)
+        )
+
+    @staticmethod
+    def _connect(members, factor, edges) -> None:
+        for left, right in combinations(sorted(members), 2):
+            edges[(left, right)].append(factor)
+
+    @staticmethod
+    def _build_clusters(wallets, edges) -> list[ScreeningCluster]:
+        parents = {w.address: w.address for w in wallets}
+
+        def root(a: str) -> str:
+            while parents[a] != a:
+                parents[a] = parents[parents[a]]
+                a = parents[a]
+            return a
+
+        for left, right in edges:
+            parents[root(left)] = root(right)
+        groups: dict[str, set[str]] = defaultdict(set)
+        for address in parents:
+            groups[root(address)].add(address)
+        clusters = []
+        for members in groups.values():
+            if len(members) < 2:
+                continue
+            related_factors = [
+                factor
+                for (a, b), fs in edges.items()
+                if a in members and b in members
+                for factor in fs
+            ]
+            unique = {(f.name, tuple(f.evidence)): f for f in related_factors}
+            shared = list(unique.values())
+            evidence = list(dict.fromkeys(ref for factor in shared for ref in factor.evidence))
+            clusters.append(
+                ScreeningCluster(members=sorted(members), shared_signals=shared, evidence=evidence)
+            )
+        return clusters
