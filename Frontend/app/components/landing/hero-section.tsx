@@ -18,7 +18,7 @@ export function HeroSection() {
           sizes="100vw"
           className="object-cover object-[10%_center] sm:object-[20%_center] lg:object-center"
         />
-        <div className="absolute inset-0 bg-background/55 lg:bg-linear-to-r lg:from-background lg:via-background/65 lg:to-background/5" />
+        <div className="absolute inset-0 bg-background/55 light:bg-background/85 lg:bg-linear-to-r lg:from-background lg:via-background/65 lg:to-background/5 light:lg:via-background/90 light:lg:to-background/25" />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">

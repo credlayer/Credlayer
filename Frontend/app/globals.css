@@ -63,16 +63,17 @@
   --foreground: #141210; /* Black for headings */
   --card-foreground: #141210;
   --popover-foreground: #141210;
-  --muted-foreground: #6B6B6B; /* Medium gray for body text */
+  --muted-foreground: #57534e; /* High-contrast warm gray for body text */
   --accent-foreground: #141210;
   --secondary-foreground: #FFFFFF; /* White text on black buttons */
   
-  /* Primary accent - Cyan (matching dark theme) */
-  --primary: #06b6d4; /* Cyan */
+  /* Primary accent - darker teal for readable light-theme contrast */
+  --primary: #0b6075; /* Dark teal for readable text and buttons */
   --primary-foreground: #FFFFFF;
+  --primary-hover: #084c5c;
   --destructive: #C13A24;
   --destructive-foreground: #FFFFFF;
-  --ring: #06b6d4;
+  --ring: #0b6075;
   
   /* Borders and inputs */
   --border: rgba(20, 18, 16, 0.1); /* Very subtle borders */
@@ -162,6 +163,68 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-card: var(--card-radius);
   --radius-button: var(--button-radius);
+}
+
+/* Adapt legacy fixed dark-palette utilities to the active light theme. */
+.light [class~="text-white"],
+.light [class~="text-gray-100"],
+.light [class~="text-gray-200"],
+.light [class~="text-gray-300"],
+.light [class~="hover:text-white"]:hover {
+  color: var(--foreground);
+}
+
+.light [class~="text-gray-400"],
+.light [class~="text-gray-500"],
+.light [class~="text-gray-600"] {
+  color: var(--muted-foreground);
+}
+
+.light [class~="text-cyan-300"],
+.light [class~="text-cyan-400"],
+.light [class~="hover:text-cyan-300"]:hover,
+.light [class~="text-[#06b6d4]"] {
+  color: var(--primary);
+}
+
+.light [class~="bg-black"],
+.light [class~="bg-gray-900"],
+.light [class~="bg-gray-900/50"] {
+  background-color: var(--card);
+}
+
+.light [class~="bg-black/95"] {
+  background-color: var(--card);
+}
+
+.light [class~="bg-gray-800"],
+.light [class~="hover:bg-gray-800"]:hover,
+.light [class~="hover:bg-gray-900"]:hover {
+  background-color: var(--accent);
+}
+
+.light [class~="border-gray-700"],
+.light [class~="border-gray-800"],
+.light [class~="hover:border-gray-700"]:hover {
+  border-color: var(--border);
+}
+
+.light [class~="bg-cyan-500"] {
+  background-color: var(--primary);
+}
+
+.light [class~="bg-cyan-500"][class~="text-white"],
+.light [class~="bg-red-500"][class~="text-white"],
+.light [class~="bg-red-600"][class~="text-white"] {
+  color: var(--primary-foreground);
+}
+
+.light [class~="hover:bg-cyan-600"]:hover {
+  background-color: var(--primary-hover);
+}
+
+.light [class~="placeholder:text-gray-500"]::placeholder {
+  color: var(--muted-foreground);
 }
 
 /* Shadow utilities */
