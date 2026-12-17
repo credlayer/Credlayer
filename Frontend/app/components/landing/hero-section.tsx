@@ -47,7 +47,7 @@ export function HeroSection() {
 
             <ScrollReveal direction="up" delay={0.12} animateOnLoad>
               <p className="mt-6 max-w-130 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-                Assess Solana wallets, investigate potentially coordinated relationships, and give campaign teams clear evidence for human review.
+                Flag suspicious wallets, detect Sybil activity, and assess on-chain trust before distributing tokens or allocating rewards.
               </p>
             </ScrollReveal>
 
