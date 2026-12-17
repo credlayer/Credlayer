@@ -18,7 +18,9 @@ def _client(monkeypatch, key):
     async def _handler(_request, exc):
         from fastapi.responses import JSONResponse
 
-        return JSONResponse({"error": {"code": exc.code}}, status_code=exc.status_code)
+        return JSONResponse(
+            {"error": {"code": exc.code}}, status_code=exc.status_code, headers=exc.headers
+        )
 
     @app.get("/p")
     def protected(_: bool = Depends(require_screening_api_key)):
@@ -47,3 +49,4 @@ def test_unconfigured_is_503_with_generic_code(monkeypatch, key):
     r = _client(monkeypatch, key).get("/p", headers={"X-API-Key": "anything"})
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "SCORING_UNAVAILABLE"
+    assert r.headers["retry-after"]

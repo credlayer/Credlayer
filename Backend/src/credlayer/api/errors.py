@@ -34,7 +34,11 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=exc.status_code,
             details=exc.details,
         )
-        return JSONResponse(status_code=exc.status_code, content=body.model_dump(by_alias=True))
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body.model_dump(by_alias=True),
+            headers=exc.headers,
+        )
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
