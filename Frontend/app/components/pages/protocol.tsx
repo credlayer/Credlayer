@@ -11,27 +11,27 @@ export function ProtocolPage() {
       <div className="mx-auto max-w-5xl px-5 py-16 lg:px-8">
         <Badge tone="green">The protocol</Badge>
         <h1 className="mt-6 max-w-3xl text-5xl font-semibold tracking-[-0.05em] sm:text-6xl">
-          A shared language for trust.
+          Solana wallet risk evidence.
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
-          CredLayer turns verifiable activity into composable credentials without turning people into scores.
+          CredLayer separates observable wallet activity, derived risk signals, and human allocation decisions.
         </p>
         <div className="mt-14 grid gap-5 md:grid-cols-3">
           {[
             {
               icon: Network,
               title: "Signals",
-              body: "Collect consented activity and attestations from connected ecosystems."
+              body: "Review available public activity and configured assessment data."
             },
             {
               icon: ShieldCheck,
-              title: "Credentials",
-              body: "Package proof into portable credentials with clear provenance."
+              title: "Assessments",
+              body: "Preserve assessment evidence and issuer provenance."
             },
             {
               icon: Globe2,
-              title: "Access",
-              body: "Let apps request exactly the context they need, and nothing more."
+              title: "Review",
+              body: "Give launchpad teams structured context for human decisions."
             }
           ].map(({ icon: Icon, title, body }) => (
             <StyledCard key={title}>
@@ -47,7 +47,7 @@ export function ProtocolPage() {
               <p className="font-mono text-[10px] uppercase tracking-widest text-primary">
                 Designed for interoperability
               </p>
-              <h2 className="mt-3 text-2xl font-semibold">One layer. Many ecosystems.</h2>
+              <h2 className="mt-3 text-2xl font-semibold">Solana first. Evidence focused.</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
                 Solana is our first home. The adapter model keeps the protocol ready for other networks, attestations, and data sources.
               </p>

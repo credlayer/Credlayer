@@ -1,5 +1,5 @@
-import { CredLayerApp } from "./components/credlayer-app";
+import { LandingPage } from "./components/landing/landing-page";
 
 export default function Home() {
-  return <CredLayerApp />;
+  return <LandingPage />;
 }

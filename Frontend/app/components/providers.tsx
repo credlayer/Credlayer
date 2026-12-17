@@ -11,10 +11,9 @@ export function Providers({ children }: PropsWithChildren) {
     <ThemeProvider 
       attribute="class" 
       defaultTheme="dark" 
-      enableSystem={false}
+      enableSystem
       disableTransitionOnChange
       storageKey="credlayer-theme"
-      enableColorScheme={false}
     >
       <ClusterProvider>
         <AppClientProvider>{children}</AppClientProvider>

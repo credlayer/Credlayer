@@ -9,13 +9,13 @@ interface AnalysisInProgressProps {
 
 export function AnalysisInProgress({ wallet, progress }: AnalysisInProgressProps) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[300px] p-8 text-center">
+    <div className="flex flex-col items-center justify-center min-h-75 p-8 text-center">
       <div className="relative mb-6">
         <Loader2 className="size-16 text-primary animate-spin" />
       </div>
       <h3 className="text-lg font-semibold mb-2">Analyzing Wallet</h3>
       <p className="text-sm text-muted-foreground max-w-md mb-4">
-        Our AI reputation engine is analyzing on-chain behavior and generating your trust score.
+        CredLayer is requesting an on-chain activity assessment. The result supports human review and does not prove Sybil activity.
       </p>
       <p className="text-xs text-muted-foreground font-mono">
         {wallet.slice(0, 8)}...{wallet.slice(-8)}

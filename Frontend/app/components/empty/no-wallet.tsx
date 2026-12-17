@@ -11,7 +11,7 @@ export function NoWallet() {
       </div>
       <h3 className="text-xl font-semibold mb-2">Connect Your Wallet</h3>
       <p className="text-muted-foreground max-w-md mb-6">
-        Connect your Solana wallet to view your CredLayer reputation, trust score, and verifiable credentials.
+        Connect a Solana wallet to review available risk signals and assessment attestations.
       </p>
       <Button>Connect Wallet</Button>
     </div>

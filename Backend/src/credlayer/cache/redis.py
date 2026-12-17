@@ -23,5 +23,5 @@ async def dispose_redis() -> None:
 
 def get_redis() -> Redis:
     if _client is None:
-        raise RuntimeError("Redis client not initialized - call init_redis() at startup.")
+        raise RuntimeError("Redis client not initialized or not configured.")
     return _client

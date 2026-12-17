@@ -1,35 +1,136 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
 
+/* SYSTEM THEME (DEFAULT) - Deep dark with cyan accents (Dark Mode) */
 :root {
-  --background: #07111c;
-  --foreground: #e6f7f7;
-  --primary: #20d6d0;
-  --primary-foreground: #041014;
-  --muted: #8298a5;
-  --muted-foreground: #8298a5;
-  --card: #0d1c29;
-  --card-foreground: #e6f7f7;
-  --popover: #0d1c29;
-  --popover-foreground: #e6f7f7;
-  --border: #1b3545;
-  --border-low: #163040;
-  --input: #163040;
-  --accent: #112938;
-  --accent-foreground: #e6f7f7;
-  --cream: #112938;
-  --destructive: #fb7185;
-  --destructive-foreground: #fff1f2;
-  --ring: #20d6d0;
-  --radius: 0.7rem;
-  --secondary: #112938;
-  --secondary-foreground: #e6f7f7;
+  /* Backgrounds */
+  --background: #0a0a0a; /* Deep dark */
+  --card: #0a0a0a; /* Slightly lighter for cards */
+  --popover: #0a0a0a;
+  --accent: #1a1a1a; /* Subtle lighter accent */
+  --secondary: #06b6d4; /* Cyan for secondary elements */
+  --cream: #0a0a0a;
+  
+  /* Text colors */
+  --foreground: #FFFFFF; /* White for headings */
+  --card-foreground: #FFFFFF;
+  --popover-foreground: #FFFFFF;
+  --muted-foreground: #9ca3af; /* Gray-400 for body text */
+  --accent-foreground: #FFFFFF;
+  --secondary-foreground: #000000; /* Black text on cyan buttons */
+  
+  /* Primary accent - Cyan/Teal */
+  --primary: #06b6d4;
+  --primary-foreground: #000000; /* Black text on cyan */
+  --destructive: #ef4444;
+  --destructive-foreground: #FFFFFF;
+  --ring: #06b6d4;
+  
+  /* Borders and inputs */
+  --border: rgba(255, 255, 255, 0.1); /* Subtle white borders */
+  --border-low: rgba(255, 255, 255, 0.05);
+  --input: #0a0a0a;
+  --muted: #1a1a1a;
+  
+  /* Border radius */
+  --radius: 0.5rem; /* 8px */
+  --card-radius: 0.75rem; /* 12px */
+  --button-radius: 9999px; /* Fully rounded pills */
+  
+  /* Shadows - subtle */
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --shadow-button: 0 2px 12px rgba(6, 182, 212, 0.3);
+  
+  /* Fonts */
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-inter), system-ui, sans-serif;
 }
 
-.dark { --background: #07111c; --foreground: #e6f7f7; --primary: #20d6d0; --primary-foreground: #041014; --muted: #8298a5; --muted-foreground: #8298a5; --card: #0d1c29; --card-foreground: #e6f7f7; --popover: #0d1c29; --popover-foreground: #e6f7f7; --border: #1b3545; --border-low: #163040; --input: #163040; --accent: #112938; --accent-foreground: #e6f7f7; --cream: #112938; --destructive: #fb7185; --destructive-foreground: #fff1f2; --ring: #20d6d0; --secondary: #112938; --secondary-foreground: #e6f7f7; }
+/* LIGHT THEME - Warm, rounded, soft shadows */
+.light {
+  /* Backgrounds */
+  --background: #EDE9E0; /* Warm cream */
+  --card: #FFFFFF; /* Pure white cards */
+  --popover: #FFFFFF;
+  --accent: #F5F1E8; /* Lighter cream for subtle accents */
+  --secondary: #141210; /* Black for secondary CTAs */
+  --cream: #EDE9E0;
+  
+  /* Text colors */
+  --foreground: #141210; /* Black for headings */
+  --card-foreground: #141210;
+  --popover-foreground: #141210;
+  --muted-foreground: #57534e; /* High-contrast warm gray for body text */
+  --accent-foreground: #141210;
+  --secondary-foreground: #FFFFFF; /* White text on black buttons */
+  
+  /* Primary accent - darker teal for readable light-theme contrast */
+  --primary: #0b6075; /* Dark teal for readable text and buttons */
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #084c5c;
+  --destructive: #C13A24;
+  --destructive-foreground: #FFFFFF;
+  --ring: #0b6075;
+  
+  /* Borders and inputs */
+  --border: rgba(20, 18, 16, 0.1); /* Very subtle borders */
+  --border-low: rgba(20, 18, 16, 0.05);
+  --input: #FFFFFF;
+  --muted: #F5F1E8;
+  
+  /* Border radius - fully rounded for light theme */
+  --radius: 1.5rem; /* 24px */
+  --card-radius: 1.5rem;
+  --button-radius: 1.5rem;
+  
+  /* Shadows - soft and subtle */
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.08);
+  --shadow-button: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* DARK THEME - Same as System (Deep dark with cyan accents) */
+.dark {
+  /* Backgrounds - Deep dark like System theme */
+  --background: #0a0a0a; /* Deep dark */
+  --card: #0a0a0a; /* Same as background, differentiation via borders */
+  --popover: #0a0a0a;
+  --accent: #1a1a1a; /* Slightly lighter dark */
+  --secondary: #06b6d4; /* Cyan for secondary elements */
+  --cream: #0a0a0a;
+  
+  /* Text colors */
+  --foreground: #FFFFFF; /* White for headings */
+  --card-foreground: #FFFFFF;
+  --popover-foreground: #FFFFFF;
+  --muted-foreground: #9ca3af; /* Gray for body text */
+  --accent-foreground: #FFFFFF;
+  --secondary-foreground: #000000; /* Dark text on cyan */
+  
+  /* Primary accent - Cyan */
+  --primary: #06b6d4;
+  --primary-foreground: #000000; /* Dark text on cyan */
+  --destructive: #ef4444;
+  --destructive-foreground: #FFFFFF;
+  --ring: #06b6d4;
+  
+  /* Borders and inputs - prominent borders */
+  --border: rgba(255, 255, 255, 0.15); /* More visible borders */
+  --border-low: rgba(255, 255, 255, 0.08);
+  --input: #0a0a0a;
+  --muted: #1a1a1a;
+  
+  /* Border radius - less rounded for dark theme */
+  --radius: 0.5rem; /* 8px */
+  --card-radius: 0.75rem; /* 12px */
+  --button-radius: 0.5rem;
+  
+  /* Shadows - subtle dark shadows */
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --shadow-button: 0 2px 12px rgba(6, 182, 212, 0.3);
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -55,9 +156,84 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-heading: var(--font-heading);
+  --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-card: var(--card-radius);
+  --radius-button: var(--button-radius);
+}
+
+/* Adapt legacy fixed dark-palette utilities to the active light theme. */
+.light [class~="text-white"],
+.light [class~="text-gray-100"],
+.light [class~="text-gray-200"],
+.light [class~="text-gray-300"],
+.light [class~="hover:text-white"]:hover {
+  color: var(--foreground);
+}
+
+.light [class~="text-gray-400"],
+.light [class~="text-gray-500"],
+.light [class~="text-gray-600"] {
+  color: var(--muted-foreground);
+}
+
+.light [class~="text-cyan-300"],
+.light [class~="text-cyan-400"],
+.light [class~="hover:text-cyan-300"]:hover,
+.light [class~="text-[#06b6d4]"] {
+  color: var(--primary);
+}
+
+.light [class~="bg-black"],
+.light [class~="bg-gray-900"],
+.light [class~="bg-gray-900/50"] {
+  background-color: var(--card);
+}
+
+.light [class~="bg-black/95"] {
+  background-color: var(--card);
+}
+
+.light [class~="bg-gray-800"],
+.light [class~="hover:bg-gray-800"]:hover,
+.light [class~="hover:bg-gray-900"]:hover {
+  background-color: var(--accent);
+}
+
+.light [class~="border-gray-700"],
+.light [class~="border-gray-800"],
+.light [class~="hover:border-gray-700"]:hover {
+  border-color: var(--border);
+}
+
+.light [class~="bg-cyan-500"] {
+  background-color: var(--primary);
+}
+
+.light [class~="bg-cyan-500"][class~="text-white"],
+.light [class~="bg-red-500"][class~="text-white"],
+.light [class~="bg-red-600"][class~="text-white"] {
+  color: var(--primary-foreground);
+}
+
+.light [class~="hover:bg-cyan-600"]:hover {
+  background-color: var(--primary-hover);
+}
+
+.light [class~="placeholder:text-gray-500"]::placeholder {
+  color: var(--muted-foreground);
+}
+
+/* Shadow utilities */
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+.shadow-button {
+  box-shadow: var(--shadow-button);
 }
 
 @layer base {
@@ -67,15 +243,13 @@
 
   html {
     min-height: 100%;
-    background-color: #030c18;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply text-foreground antialiased;
+    @apply bg-background text-foreground antialiased;
     min-height: 100vh;
-    background-color: #030c18;
     font-family: var(--font-sans);
     overflow-x: hidden;
   }
@@ -105,6 +279,124 @@
 @keyframes logo-float {
   0%, 100% { transform: translateY(0) rotate(-1deg); }
   50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+.hero-console-stage {
+  perspective: 1200px;
+}
+
+.hero-graphic-stage {
+  perspective: 1200px;
+}
+
+.hero-console {
+  transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg);
+  transform-origin: center;
+  animation: hero-console-enter 900ms cubic-bezier(.2,.8,.2,1) both,
+             hero-console-float 7s ease-in-out 900ms infinite;
+}
+
+.hero-network {
+  animation: hero-network-pulse 5s ease-in-out infinite;
+}
+
+.hero-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(6, 182, 212, 0.12);
+  border-radius: 9999px;
+  transform: translate(-50%, -50%) rotateX(68deg);
+  pointer-events: none;
+}
+
+.hero-orbit::before,
+.hero-orbit::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 0 18px rgba(6, 182, 212, 0.9);
+}
+
+.hero-orbit::before {
+  left: 12%;
+  top: 18%;
+}
+
+.hero-orbit::after {
+  right: 10%;
+  bottom: 18%;
+}
+
+.hero-orbit-one {
+  width: 82%;
+  animation: hero-orbit-spin 18s linear infinite;
+}
+
+.hero-orbit-two {
+  width: 58%;
+  animation: hero-orbit-spin 13s linear reverse infinite;
+}
+
+.hero-scan {
+  top: -25%;
+  animation: hero-scan 4.8s ease-in-out infinite;
+}
+
+@keyframes hero-console-enter {
+  from { opacity: 0; transform: translate(-50%, -46%) rotateY(-13deg) rotateX(7deg) rotateZ(-2deg) scale(.94); }
+  to { opacity: 1; transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg) scale(1); }
+}
+
+@keyframes hero-console-float {
+  0%, 100% { transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg) translateY(0); }
+  50% { transform: translate(-50%, -50%) rotateY(-8deg) rotateX(3deg) rotateZ(-1deg) translateY(-8px); }
+}
+
+@keyframes hero-orbit-spin {
+  to { transform: translate(-50%, -50%) rotateX(68deg) rotateZ(360deg); }
+}
+
+@keyframes hero-network-pulse {
+  0%, 100% { opacity: .78; transform: scale(.99); }
+  50% { opacity: 1; transform: scale(1.015); }
+}
+
+@keyframes hero-scan {
+  0%, 100% { transform: translateY(-70px); opacity: 0; }
+  25%, 75% { opacity: 1; }
+  50% { transform: translateY(310px); }
+}
+
+@media (max-width: 1023px) {
+  .hero-console {
+    width: 82%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-console-stage {
+    min-height: 620px;
+    aspect-ratio: auto;
+  }
+
+  .hero-console {
+    width: 94%;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-console,
+  .hero-network,
+  .hero-orbit,
+  .hero-scan {
+    animation: none !important;
+  }
 }
 
 @keyframes shield-pulse {

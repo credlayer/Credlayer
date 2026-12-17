@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
 import "./lib/polyfills";
-import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./components/providers";
+import { ConsoleFilter } from "./components/console-filter";
 
-const inter = Inter({
+// Using system fonts to avoid Turbopack font loading issues
+const inter = {
   variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
+};
 
-const geistMono = Geist_Mono({
+const geistMono = {
   variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+};
 
 export const metadata: Metadata = {
-  title: "CredLayer — AI-Powered Web3 Trust & Verification",
+  title: "CredLayer — Solana Wallet Risk Intelligence",
   description:
-    "CredLayer is the AI-powered verification layer for Web3. Build trust with reputation scoring, verifiable credentials, and blockchain attestations.",
+    "CredLayer helps launchpads assess Solana wallet risk, investigate suspicious wallet relationships, and protect token allocations.",
   icons: {
     icon: "/assets/icon.jpeg",
     shortcut: "/assets/icon.jpeg",
@@ -32,8 +30,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="bg-background" suppressHydrationWarning>
+    <html lang="en" className="bg-background" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${inter.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
+        <ConsoleFilter />
         <Providers>
           <div className="min-h-screen bg-transparent text-foreground">
             {children}

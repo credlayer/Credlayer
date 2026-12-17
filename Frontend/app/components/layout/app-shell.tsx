@@ -21,15 +21,15 @@ import { FaHome, FaServicestack, FaBriefcase, FaInfoCircle, FaBlog, FaEnvelope }
 import type { IconType } from "react-icons";
 import { WalletButton } from "../wallet-button";
 import { Header, Brand } from "../layout";
-import { Button } from "../ui";
+import { Button, ThemeToggle } from "../ui";
 
 export const appNav: { href: string; label: string; icon: IconType; color: string }[] = [
   { href: "/app", label: "Dashboard", icon: MdSpaceDashboard, color: "#8b5cf6" }, // Purple
   { href: "/app/profile", label: "Profile", icon: MdPerson, color: "#ec4899" }, // Pink
   { href: "/app/analysis", label: "Analysis", icon: MdAnalytics, color: "#10b981" }, // Green
-  { href: "/app/agents", label: "Agents", icon: MdSmartToy, color: "#f59e0b" }, // Amber
+  { href: "/app/agents", label: "Cluster Review", icon: MdSmartToy, color: "#f59e0b" }, // Amber
   { href: "/app/credentials", label: "Credentials", icon: MdVerifiedUser, color: "#06b6d4" }, // Cyan
-  { href: "/app/activity", label: "Activity", icon: MdTimeline, color: "#6366f1" }, // Indigo
+  { href: "/app/activity", label: "Activity", icon: MdTimeline, color: "#8b5cf6" }, // Purple
   { href: "/app/settings", label: "Settings", icon: MdSettings, color: "#64748b" } // Slate
 ];
 
@@ -124,7 +124,12 @@ function AppSidebar({ developer = false }: { developer?: boolean }) {
 }
 
 function WalletControl() {
-  return <WalletButton />;
+  return (
+    <div className="flex items-center gap-3">
+      <ThemeToggle />
+      <WalletButton />
+    </div>
+  );
 }
 
 export function Shell({ 
@@ -244,6 +249,11 @@ export function Shell({
                   </Link>
                 </div>
               )}
+              
+              {/* Theme Toggle in Mobile Menu */}
+              <div className="mt-6 flex justify-center">
+                <ThemeToggle />
+              </div>
             </div>
           </div>
         </div>

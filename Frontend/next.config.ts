@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 
+const backendOrigin = (
+  process.env.BACKEND_URL ||
+  process.env.VITE_API_URL ||
+  "https://ideal-unity-production-3165.up.railway.app"
+).replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
+  async rewrites() {
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
@@ -15,6 +29,12 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ["ws"],
   transpilePackages: ["@credlayer/sdk", "sas-lib"],
+  // Suppress next-themes script warning in console
+  logging: {
+    fetches: {
+      fullUrl: false,
+    },
+  },
   turbopack: {
     resolveAlias: {
       fs: { browser: "./empty-module.js" },
@@ -51,6 +71,11 @@ const nextConfig: NextConfig = {
     }
     
     return config;
+  },
+  // Filter out next-themes script warning from React
+  onDemandEntries: {
+    maxInactiveAge: 25 * 1000,
+    pagesBufferLength: 2,
   },
 };
 

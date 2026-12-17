@@ -1,164 +1,173 @@
 "use client";
 
-import { Activity as ActivityIcon } from "lucide-react";
+import { Activity as ActivityIcon, RefreshCw, CheckCircle2 } from "lucide-react";
 import { Shell } from "../layout/app-shell";
-import { Empty, Stat, StyledCard } from "../shared/common-components";
-import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
-import { useAppClient } from "../../lib/client-provider";
-import { useActivity } from "../../lib/hooks";
+import { Empty, Stat } from "../shared/common-components";
+import { useWalletData } from "../../hooks/use-wallet-data";
 
 export function ActivityPage() {
-  const client = useAppClient();
-  const connectedWallet = useConnectedWallet(client);
-  const walletAddress = connectedWallet?.account.address;
+  const { data, loading, error, exists, refetch, walletAddress } = useWalletData();
 
-  const { data: activity, isLoading } = useActivity(walletAddress, 100);
-
-  const totalEvents = activity?.length ?? 0;
-  const successEvents = activity?.filter(e => e.status === 'success').length ?? 0;
-  const failedEvents = activity?.filter(e => e.status === 'failed' || e.status === 'error').length ?? 0;
-  const pendingEvents = activity?.filter(e => e.status === 'pending').length ?? 0;
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'success': return 'bg-green-500';
-      case 'pending': return 'bg-yellow-500';
-      case 'failed':
-      case 'error': return 'bg-red-500';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const getStatusTextColor = (status: string) => {
-    switch (status) {
-      case 'success': return 'text-green-500';
-      case 'pending': return 'text-yellow-500';
-      case 'failed':
-      case 'error': return 'text-red-500';
-      default: return 'text-gray-500';
-    }
-  };
-
-  const getCategoryIcon = (category: string) => {
-    const icons: Record<string, string> = {
-      signal: '📡',
-      credential: '🎫',
-      connection: '🔗',
-      score: '⭐',
-      system: '⚙️',
-    };
-    return icons[category] || '📋';
-  };
+  const hasAttestation = exists && data !== null;
 
   return (
     <Shell title="Activity" eyebrow="App workspace">
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
-        <p className="mb-7 text-sm text-muted-foreground">
-          A transparent record of protocol events.
-        </p>
-        <div className="grid gap-5 md:grid-cols-3">
-          <Stat 
-            label="Total Events" 
-            value={isLoading ? "..." : totalEvents > 0 ? totalEvents.toString() : "—"}
-            note={walletAddress ? (totalEvents > 0 ? "All activity" : "No events yet") : "Connect wallet"}
-          />
-          <Stat 
-            label="Successful" 
-            value={isLoading ? "..." : successEvents > 0 ? successEvents.toString() : "—"}
-            note={walletAddress ? (successEvents > 0 ? "Completed events" : "None completed") : "Connect wallet"}
-          />
-          <Stat 
-            label="Failed/Pending" 
-            value={isLoading ? "..." : (failedEvents + pendingEvents) > 0 ? (failedEvents + pendingEvents).toString() : "—"}
-            note={walletAddress ? (failedEvents > 0 ? `${failedEvents} failed, ${pendingEvents} pending` : "None failed") : "Connect wallet"}
-          />
-        </div>
-        <div className="mt-5">
-          {!walletAddress ? (
-            <Empty
-              icon={ActivityIcon}
-              title="No wallet connected"
-              description="Connect your wallet to view your activity feed and protocol events."
-            />
-          ) : isLoading ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">Loading activity...</div>
-          ) : !activity || activity.length === 0 ? (
-            <Empty
-              icon={ActivityIcon}
-              title="No activity yet"
-              description="Your verification events and credential issuance will appear here once you interact with the protocol."
-            />
-          ) : (
-            <StyledCard>
-              <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">Activity Feed</h3>
-              <div className="space-y-3">
-                {activity.map((event) => (
-                  <div 
-                    key={event.id} 
-                    className="flex items-start gap-3 rounded-lg border border-border bg-background/50 p-4 hover:bg-background transition-colors"
-                  >
-                    <div className={`mt-1 size-2 rounded-full ${getStatusColor(event.status)}`} />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">{getCategoryIcon(event.eventCategory)}</span>
-                        <h4 className="font-semibold text-sm">{event.title}</h4>
-                        <span className={`text-xs px-2 py-0.5 rounded ${
-                          event.status === 'success' ? 'bg-green-500/10 text-green-500' :
-                          event.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' :
-                          'bg-red-500/10 text-red-500'
-                        }`}>
-                          {event.status}
-                        </span>
-                      </div>
-                      
-                      {event.description && (
-                        <p className="text-sm text-muted-foreground mt-1">{event.description}</p>
-                      )}
-                      
-                      <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <span className="font-medium">{event.eventCategory}</span>
-                        </span>
-                        <span>{new Date(event.createdAt).toLocaleString()}</span>
-                      </div>
-
-                      {event.errorDetails && (
-                        <div className="mt-3 p-2 rounded bg-red-500/5 border border-red-500/20">
-                          <p className="text-xs text-red-500 font-medium">Error Details:</p>
-                          <pre className="text-xs text-red-500/80 mt-1 overflow-auto">
-                            {JSON.stringify(event.errorDetails, null, 2)}
-                          </pre>
-                        </div>
-                      )}
-
-                      {event.metadata && Object.keys(event.metadata).length > 0 && event.status !== 'failed' && event.status !== 'error' && (
-                        <details className="mt-2">
-                          <summary className="text-xs text-primary cursor-pointer hover:underline">
-                            View metadata
-                          </summary>
-                          <pre className="text-xs bg-background/50 rounded p-2 mt-2 overflow-auto">
-                            {JSON.stringify(event.metadata, null, 2)}
-                          </pre>
-                        </details>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {failedEvents > 0 && (
-                <div className="mt-4 p-4 rounded-lg border border-red-500/20 bg-red-500/5">
-                  <p className="text-sm text-red-500">
-                    <strong>{failedEvents}</strong> event{failedEvents > 1 ? 's' : ''} failed. 
-                    Review error details above to troubleshoot.
-                  </p>
-                </div>
-              )}
-            </StyledCard>
+        <div className="mb-7 flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Your wallet assessment and attestation history.
+          </p>
+          {walletAddress && (
+            <button
+              onClick={() => refetch()}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-accent disabled:opacity-50"
+            >
+              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
           )}
         </div>
+
+        {loading && !data ? (
+          <div className="rounded-lg border border-border bg-background/50 p-6 text-center">
+            <p className="text-sm text-muted-foreground">Loading activity...</p>
+          </div>
+        ) : error ? (
+          <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-6 text-center">
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
+        ) : !walletAddress ? (
+          <Empty
+            icon={ActivityIcon}
+            title="No wallet connected"
+            description="Connect a Solana wallet to view its available assessment and attestation events."
+          />
+        ) : !hasAttestation ? (
+          <Empty
+            icon={ActivityIcon}
+            title="No activity found"
+            description="Start the wallet screening workflow to create or verify an assessment attestation."
+          />
+        ) : (
+          <>
+            <div className="grid gap-5 md:grid-cols-3 mb-6">
+              <Stat 
+                label="Total Events" 
+                value="1"
+                note="Attestation created"
+              />
+              <Stat 
+                label="Status" 
+                value="Active"
+                note="Verified on-chain"
+              />
+              <Stat 
+                label="Last Updated" 
+                value={new Date(data.timestamp).toLocaleDateString()}
+                note={new Date(data.timestamp).toLocaleTimeString()}
+              />
+            </div>
+
+            <div className="rounded-lg border border-border bg-background/50">
+              <div className="border-b border-border p-4">
+                <h3 className="font-semibold">Activity Feed</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Wallet-specific events and verification history
+                </p>
+              </div>
+
+              <div className="p-4 space-y-3">
+                {/* Attestation Creation Event */}
+                <div className="flex items-start gap-3 rounded-lg border border-border bg-background/50 p-4">
+                  <div className="mt-1 size-2 rounded-full bg-green-500" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <CheckCircle2 className="size-4 text-primary" />
+                      <h4 className="font-semibold text-sm">Wallet Assessment Attestation</h4>
+                      <span className="text-xs px-2 py-0.5 rounded bg-green-500/10 text-green-500">
+                        success
+                      </span>
+                    </div>
+                    
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {data.attestation.alreadyExisted 
+                        ? 'Existing wallet assessment attestation verified'
+                        : 'Wallet assessment attestation created on-chain'}
+                    </p>
+                    
+                    <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <span className="font-medium">Wallet Risk Score</span>
+                        <span className="font-semibold text-primary">{data.score.trustScore}</span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="font-medium">Risk</span>
+                        <span className="capitalize">{data.score.riskLevel.toLowerCase()}</span>
+                      </span>
+                      <span>{new Date(data.timestamp).toLocaleString()}</span>
+                    </div>
+
+                    {/* Event Details */}
+                    <details className="mt-3">
+                      <summary className="text-xs text-primary cursor-pointer hover:underline">
+                        View details
+                      </summary>
+                      <div className="mt-2 p-3 rounded bg-background border border-border">
+                        <div className="space-y-2 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Wallet Address:</span>
+                            <span className="font-mono break-all text-right max-w-[60%]">{walletAddress}</span>
+                          </div>
+                          {data.attestationPda && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Attestation PDA:</span>
+                              <span className="font-mono break-all text-right max-w-[60%]">{data.attestationPda}</span>
+                            </div>
+                          )}
+                          {data.txHash && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Transaction:</span>
+                              <span className="font-mono break-all text-right max-w-[60%]">{data.txHash}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Wallet Risk Score:</span>
+                            <span className="font-semibold">{data.score.trustScore} / 1000</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Risk Level:</span>
+                            <span className="capitalize">{data.score.riskLevel.toLowerCase()}</span>
+                          </div>
+                          {data.score.confidence !== undefined && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Confidence:</span>
+                              <span>{(data.score.confidence * 100).toFixed(1)}%</span>
+                            </div>
+                          )}
+                          {data.score.network && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Network:</span>
+                              <span className="capitalize">{data.score.network}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-border p-4 bg-muted/30">
+                <p className="text-xs text-muted-foreground">
+                  <strong className="text-foreground">Note:</strong> Activity tracking is currently limited to attestation events. 
+                  Future updates will include detailed transaction history, score updates, and credential lifecycle events.
+                </p>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </Shell>
   );
 }
-

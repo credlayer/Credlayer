@@ -64,7 +64,8 @@ Create a `.env.local` file in the root directory:
 
 ```env
 # API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_API_URL=/api/v1
+BACKEND_URL=http://localhost:8000
 
 # Solana Configuration
 NEXT_PUBLIC_SOLANA_NETWORK=devnet
@@ -76,6 +77,9 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 See `.env.example` for all available configuration options.
+
+`BACKEND_URL` sets the backend origin for the Next.js API proxy. `VITE_API_URL`
+is also accepted as a legacy fallback when `BACKEND_URL` is unset.
 
 ## 📁 Project Structure
 
