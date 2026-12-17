@@ -354,6 +354,9 @@ All tables from migrations 001-007:
 ```env
 DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/db
 ENVIRONMENT=development|production
+# Shared secret for POST /api/v1/screen (X-API-Key header). Set a strong random value.
+SCREENING_API_KEY=
+# Plus one of: SOLANA_RPC_URL or HELIUS_API_KEY
 ```
 
 ### Optional

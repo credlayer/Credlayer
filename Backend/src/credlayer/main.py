@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
@@ -35,7 +35,13 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
     def _is_excluded(self, request: Request) -> bool:
         path = request.url.path.rstrip("/") or "/"
-        return path in self._excluded_paths or path.startswith(("/static/", "/assets/"))
+        # The screening route authenticates against SCREENING_API_KEY, not the api_keys table.
+        screen_path = f"{get_settings().api_v1_prefix.rstrip('/')}/screen"
+        return (
+            path in self._excluded_paths
+            or path == screen_path
+            or path.startswith(("/static/", "/assets/"))
+        )
 
     @staticmethod
     def _presented_key(request: Request) -> str | None:
@@ -164,6 +170,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                         )
             except Exception as exc:
                 logger.warning("request_log_prepare_failed", error=repr(exc))
+
 
 logger = structlog.get_logger(__name__)
 

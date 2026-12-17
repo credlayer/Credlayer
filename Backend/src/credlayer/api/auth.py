@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from credlayer.api.deps import get_db_session
 from credlayer.api.v1.api_keys import ApiKeyDB
+from credlayer.core.config import get_settings
+from credlayer.core.errors import ServiceUnavailableError
 
 
 async def require_api_key(
@@ -38,3 +41,30 @@ async def require_api_key(
     if api_key.expires_at and api_key.expires_at <= datetime.now(UTC):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="API key has expired.")
     return api_key
+
+
+def require_screening_api_key(request: Request) -> bool:
+    """Guard the screening endpoint with the shared SCREENING_API_KEY secret.
+
+    401 when no key is presented, 403 when it is wrong, 503 when the server has no
+    key configured. The key is never logged or echoed.
+    """
+    supplied = request.headers.get("x-api-key")
+    authorization = request.headers.get("authorization", "")
+    if not supplied and authorization.lower().startswith("bearer "):
+        supplied = authorization[7:].strip()
+    if not supplied:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="API key required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    configured = get_settings().screening_api_key
+    if configured is None or not configured.get_secret_value():
+        raise ServiceUnavailableError("Screening is not configured.")
+    if not hmac.compare_digest(
+        supplied.encode("utf-8"), configured.get_secret_value().encode("utf-8")
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="API key is invalid.")
+    return True
