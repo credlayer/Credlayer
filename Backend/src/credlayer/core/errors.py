@@ -26,3 +26,8 @@ class ValidationFailedError(CredLayerError):
 class RateLimitedError(CredLayerError):
     code = "RATE_LIMITED"
     status_code = 429
+
+
+class ServiceUnavailableError(CredLayerError):
+    code = "SCORING_UNAVAILABLE"
+    status_code = 503

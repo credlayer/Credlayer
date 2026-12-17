@@ -1,42 +1,72 @@
-# Backend Architecture Analysis
+# Backend architecture — Sybil screening MVP
 
-This document provides a comprehensive analysis of the current state of the backend in the `Credlayer` project.
+## Current scope
 
-## High-Level Summary
+The backend is a FastAPI service with PostgreSQL and optional Redis caching. Explainable scoring runs in-process; no ML service, model inference, or runtime dependency on `models/` is present.
 
-Currently, the backend acts as a **foundational skeleton** rather than a fully implemented service. It is structured as an asynchronous Python application using **FastAPI** for HTTP routing, **SQLAlchemy** (with `asyncpg`) for database interaction, and **Redis** for caching.
+### Data flow
 
-Based solely on the provided code, there is no domain-specific business logic implemented. The application successfully initializes infrastructure connections (database and Redis), configures CORS, sets up structural exception handlers, and exposes infrastructure probes (health checks). It is primed for further development but does not yet handle any specific webhook ingestion or data scoring.
+1. `POST /api/v1/screen` validates up to 100 Solana addresses and requires `SCREENING_API_KEY` through `X-API-Key` or Bearer authentication.
+2. `SolanaWalletSignalProvider` queries a bounded recent history window through the configured JSON-RPC source, batches transaction-detail requests (falling back to individual calls when batch payloads are unsupported), limits process-wide concurrency, uses timeouts and one retry, and optionally caches normalized wallets in Redis.
+3. Provider responses are mapped to normalized `WalletSignals` and transaction/transfer records.
+4. The chain-neutral `Scorer` evaluates six weighted rules and returns explainable factors with transaction/address evidence.
+5. Cluster aggregation connects wallets with shared signal evidence. Results are advisory only; the API never instructs a launchpad to ban or reject a wallet.
 
----
+## Signals and interpretation
 
-## Technical Breakdown
+- `shared_funding_source`: multiple cohort wallets receive funds from one observed source within a configured time window.
+- `synchronized_activity`: several cohort wallets have observed activity at the same normalized block index (Solana slot in v1) or within a short time bucket.
+- `fresh_wallet`: earliest observed activity is close to a caller-supplied `campaignStartedAt`; this is not proof of account creation time.
+- `repeated_identical_behavior`: repeated observed program-sequence or amount patterns across cohort wallets.
+- `fan_in_out`: observed transfers show a fan-in/fan-out counterparty pattern.
+- `very_little_history`: only a small number of transactions are available.
 
-### 1. FastAPI Application & Endpoint Routing
-The FastAPI application is created via an application factory pattern (`create_app` in `src/credlayer/main.py`).
-- **Lifespan Management**: Connects and gracefully disconnects from PostgreSQL and Redis on startup and shutdown using FastAPI's asynchronous `@asynccontextmanager` lifespan event.
-- **Routing**:
-  - **Infrastructure Probes**: Unenveloped health checks (`/healthz` and `/readyz`) are provided by `src/credlayer/api/health.py`. The `/readyz` endpoint actively pings both the database and Redis to ensure readiness.
-  - **API Routing**: A core `api_router` is included under the `/api/v1` prefix (configurable via `.env`). However, according to `src/credlayer/api/router.py`, there are no domain-specific routes registered yet (e.g., auth, users, wallets).
+These are heuristics, not proof of common ownership or malicious behavior. Program, native transfer, token/inner-instruction, timestamp, and history visibility depends on provider responses and retention.
 
-### 2. Database Configuration & ORM Models
-The backend is designed for an asynchronous PostgreSQL database.
-- **Configuration & Sessions**: `src/credlayer/db/session.py` handles the creation of the database engine (`create_async_engine`) and manages connection pooling. It provides an asynchronous session factory (`async_sessionmaker`) yielding `AsyncSession` instances.
-- **ORM Models**: The project uses SQLAlchemy 2.0. `src/credlayer/db/base.py` establishes the foundational `Base` declarative class (`DeclarativeBase`). It includes a strict naming convention dictionary to guarantee predictability when generating and applying `Alembic` migrations for constraints (indexes, unique constraints, foreign keys).
-- **Current Models**: As of now, there are no domain-specific models defined in the codebase.
+## Configuration
 
-### 3. Helius Webhook Ingestion Logic
-**Status: Not Implemented.**
-There are no routes, services, or models in the codebase related to webhook ingestion, payload validation, or Helius integration.
+Required in Railway/runtime configuration:
 
-### 4. Scoring Pipeline / Data Processing Scripts
-**Status: Not Implemented.**
-The backend lacks any data processing scripts, background task queues (e.g., Celery/ARQ), or scoring algorithms. The `core/` directory contains configuration and logging setup, but no data orchestration logic.
+- `DATABASE_URL` — PostgreSQL URL; `postgres://` and `postgresql://` are normalized for asyncpg.
+- One of `SOLANA_RPC_URL` (explicit cluster endpoint) or `HELIUS_API_KEY` (Helius mainnet RPC).
+- `SCREENING_API_KEY` — secret expected in `X-API-Key` or Bearer authorization.
 
----
+Optional:
 
-## Infrastructure & Configuration
+- `REDIS_URL` — caching only; screening remains available without Redis.
+- `SOLANA_HISTORY_LIMIT`, `SIGNAL_CACHE_TTL_SECONDS`, `RPC_TIMEOUT_SECONDS`, `RPC_CONCURRENCY` — behavior/performance tuning.
 
-- **Dependency Management**: Standardized using `pyproject.toml` (with Hatchling as the build backend) and `uv` (`uv.lock`).
-- **Configuration**: Managed using `pydantic-settings` (`src/credlayer/core/config.py`). It defines environment variables for the database URL, Redis URL, CORS origins, and includes unused, future-proofing placeholders for Supabase.
-- **Logging**: Configured via `structlog` (`src/credlayer/core/logging.py`) for structured JSON logging, as seen in the `/readyz` health check when dependencies fail to connect.
+Startup logs missing configuration names only. `/readyz` reports database/source/auth readiness and reports Redis as `disabled` if omitted. Unconfigured or unavailable screening returns HTTP 503 with stable `SCORING_UNAVAILABLE` code.
+
+## API contract
+
+`POST /api/v1/screen` accepts 1–100 wallet addresses, with optional thresholds for funding/synchronization windows, cohort sizes, freshness, campaign start, low-history threshold, per-signal weights, and risk bands. Malformed addresses return 400, missing/invalid API keys return 401, and unconfigured/unavailable scoring returns 503. Swagger/OpenAPI is served at `/docs`.
+
+The score is a capped 0–100 sum of configured rule weights, not a probability; default medium/high cutoffs are 30/60. `confidence` is a heuristic from recent-window coverage and transaction count, not a calibrated probability.
+
+Response fields: `clusters[]` (`members`, `sharedSignals[]`, `evidence`), `assessments[]` (`address`, `riskLevel`, optional `riskScore`, `factors[]`, `confidence`, `dataCoverage`, `limitations[]`), and summary counts.
+
+## Coverage and reliability limits
+
+- Only recent signatures up to `SOLANA_HISTORY_LIMIT` are requested; the adapter does not paginate arbitrary history.
+- Provider archival retention, parsed inner instructions, token-transfer visibility, transaction versions, and timestamps can limit evidence.
+- Low/partial history reduces confidence. No history does not imply safety.
+- Automated tests use mocked RPC data; deployed Railway credentials and live testnet behavior have not been verified.
+
+## Benchmark
+
+`Backend/scripts/benchmark.py` reads one address per line and optionally a CSV with `address,label`. It writes a timestamped JSON report containing configuration, label source/quality, coverage gaps, flagged share, clusters, assessments, and precision/recall/false-positive rate when labels are supplied. Wallets are flagged when high-risk or in a detected cluster. Synthetic fixture metrics are test-only; there are no real performance claims in documentation.
+
+## Roadmap
+
+- [x] In-process rules, normalized provider contract, and Solana adapter
+- [x] Six explainable factors and cohort cluster endpoint
+- [x] Coverage/limitations disclosure, optional cache, retry/timeout, benchmark harness
+- [x] Rule, endpoint, and synthetic benchmark tests
+- [ ] Validate live testnet RPC with an independently labeled wallet cohort
+- [ ] Add historical pagination/archive support
+- [ ] Add an EVM adapter after its own normalized mapping and tests
+
+## `models/`
+
+Leave the existing directory untouched for now, but keep it out of the deployment/runtime path. Review its research assets separately, then archive it outside the backend or remove it in a separately reviewed change. Existing model scores/README claims are not evidence about this rules MVP.
