@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     solana_history_limit: int = Field(default=100, ge=1, le=1000)
     signal_cache_ttl_seconds: int = Field(default=300, ge=0, le=86400)
     rpc_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
+    sas_trust_policy: str | None = None  # JSON; see sybil/sas.py TrustPolicy
+    sas_rpc_url: str | None = None  # optional separate RPC for attestation reads
     rpc_deadline_seconds: float = Field(default=25.0, gt=0, le=120)
     rpc_concurrency: int = Field(default=4, ge=1, le=20)
 

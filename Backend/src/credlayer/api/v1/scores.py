@@ -13,11 +13,17 @@ from credlayer.core.config import get_settings
 from credlayer.core.errors import ServiceUnavailableError
 from credlayer.schemas.common import CamelModel
 from credlayer.sybil.address import is_solana_address
+from credlayer.sybil.assessment import InsufficientEvidence, assemble
 from credlayer.sybil.models import ScreeningCluster, SignalThresholds, WalletAssessment
-from credlayer.sybil.scorer import Scorer
+from credlayer.sybil.sas import SasAttestationProvider, load_policy
 from credlayer.sybil.solana import ProviderUnavailable, SolanaWalletSignalProvider
 
 logger = structlog.get_logger(__name__)
+
+async def _no_rpc(method, params):
+    raise RuntimeError("RPC unavailable")
+
+
 router = APIRouter(tags=["sybil-screening"])
 MAX_WALLETS_PER_REQUEST = 100
 
@@ -33,6 +39,7 @@ class ScreenSummary(CamelModel):
     high_risk: int
     medium_risk: int
     low_risk: int
+    partial_assessments: int = 0
 
 
 class ScreenResponse(CamelModel):
@@ -71,39 +78,63 @@ async def screen_wallets(
         raise ServiceUnavailableError("Screening is not configured.")
 
     try:
-        try:
-            cache = get_redis() if settings.redis_url else None
-        except RuntimeError:
-            cache = None
-        provider = SolanaWalletSignalProvider(settings, cache=cache)
-        try:
-            results = await asyncio.gather(
-                *(provider.fetch(address) for address in wallets), return_exceptions=True
-            )
-            failure = next(
-                (result for result in results if isinstance(result, BaseException)), None
-            )
-            if failure is not None:
-                raise failure
-            normalized = results
-        finally:
-            close = getattr(provider, "close", None)
+        sas_policy = load_policy(settings.sas_trust_policy)
+    except ValueError:
+        logger.error("sas_policy_invalid")
+        raise ServiceUnavailableError("Screening is not configured.") from None
+
+    try:
+        cache = get_redis() if settings.redis_url else None
+    except RuntimeError:
+        cache = None
+    provider = SolanaWalletSignalProvider(settings, cache=cache)
+    sas_rpc_provider = provider
+    if sas_policy is not None and settings.sas_rpc_url:
+        sas_rpc_provider = SolanaWalletSignalProvider(
+            settings.model_copy(update={"solana_rpc_url": settings.sas_rpc_url}), cache=None
+        )
+    rpc = getattr(sas_rpc_provider, "rpc", None)
+    sas = SasAttestationProvider(
+        sas_policy,
+        rpc if rpc is not None else _no_rpc,
+        cache_ttl=settings.signal_cache_ttl_seconds,
+    )
+    try:
+        tx_results, attestations = await asyncio.gather(
+            asyncio.gather(*(provider.fetch(a) for a in wallets), return_exceptions=True),
+            sas.fetch_many(wallets),
+        )
+    finally:
+        for p in {id(provider): provider, id(sas_rpc_provider): sas_rpc_provider}.values():
+            close = getattr(p, "close", None)
             if close is not None:
                 await close()
-    except ProviderUnavailable as exc:
-        logger.error(
-            "screen_provider_failure",
-            reason=exc.reason,
-            rpc_method=exc.method,
-            upstream_status=exc.status,
-            detail=exc.detail,
-        )
+
+    transactions: dict[str, object] = {}
+    for address, result in zip(wallets, tx_results, strict=True):
+        if isinstance(result, ProviderUnavailable):
+            logger.error(
+                "screen_provider_failure",
+                wallet=address,
+                reason=result.reason,
+                rpc_method=result.method,
+                upstream_status=result.status,
+                detail=result.detail,
+            )
+            transactions[address] = None
+        elif isinstance(result, BaseException):
+            raise result
+        else:
+            transactions[address] = result
+
+    try:
+        assessments, clusters = assemble(wallets, transactions, attestations, body.thresholds)
+    except InsufficientEvidence as exc:
+        # Neither transactions nor verified attestations: never classify silently.
+        logger.error("screen_insufficient_evidence", wallets=len(exc.wallets))
         raise ServiceUnavailableError(
             "The configured Solana data source is temporarily unavailable."
         ) from exc
-
-    try:
-        assessments, clusters = Scorer().score(normalized, body.thresholds)
     except ValueError as exc:
         raise HTTPException(
             status_code=400, detail="Signal thresholds or weights are invalid."
@@ -112,6 +143,7 @@ async def screen_wallets(
         level: sum(1 for item in assessments if item.risk_level == level)
         for level in ("high", "medium", "low")
     }
+    partial = sum(1 for item in assessments if item.assessment_status == "partial")
     return ok(
         ScreenResponse(
             clusters=clusters,
@@ -122,6 +154,7 @@ async def screen_wallets(
                 high_risk=counts["high"],
                 medium_risk=counts["medium"],
                 low_risk=counts["low"],
+                partial_assessments=partial,
             ),
         )
     )

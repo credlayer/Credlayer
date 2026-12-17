@@ -461,3 +461,15 @@ use **Try it out**. cURL:
 curl -X POST "$API_URL/api/v1/screen" -H "X-API-Key: $KEY" \
   -H "Content-Type: application/json" -d '{"wallets": ["<solana address>"]}'
 ```
+
+## Solana Attestation Service (SAS) evidence
+
+Optional. Set `SAS_TRUST_POLICY` (JSON) to enable; optionally `SAS_RPC_URL` to read attestations from a separate RPC.
+
+```json
+{"issuers":[{"name":"Acme","credential":"<credential PDA>","authority":"<pinned credential authority>",
+ "allowedSigners":["<optional signer subset>"],
+ "schemas":[{"schema":"<schema PDA>","claim":"uniqueness|reputation|eligibility","field":"<field name>","minValue":50}]}]}
+```
+
+Attestations are looked up at the PDA `["attestation", credential, schema, wallet]` (wallet as nonce). An attestation counts only if it is SAS-owned, bound to the wallet/credential/schema, signed by a current authorized signer of a credential whose authority matches the policy, unexpired, and decodes against its schema. Missing attestations add no risk. Verified claims appear in `attestationFactors`/`attestationEvidence`, separate from transaction `factors`; `assessmentStatus: partial` and `missingSources` label incomplete evidence.

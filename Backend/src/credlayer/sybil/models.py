@@ -7,6 +7,7 @@ from typing import Protocol
 from pydantic import Field
 
 from credlayer.schemas.common import CamelModel
+from credlayer.sybil.sas import AttestationEvidence
 
 
 class Transfer(CamelModel):
@@ -47,6 +48,9 @@ class EvidenceFactor(CamelModel):
     description: str
     weight: float = Field(ge=0)
     evidence: list[str] = Field(default_factory=list)
+    # Transaction factors are always "adverse". Attestation factors may be "mitigating".
+    effect: str = "adverse"
+    source: str = "transactions"
 
 
 class WalletAssessment(CamelModel):
@@ -57,6 +61,14 @@ class WalletAssessment(CamelModel):
     confidence: float = Field(ge=0, le=1)
     data_coverage: float = Field(ge=0, le=1)
     limitations: list[str] = Field(default_factory=list)
+    # Transaction-derived and attestation-derived evidence are reported separately.
+    assessment_status: str = "complete"  # "complete" | "partial"
+    missing_sources: list[str] = Field(default_factory=list)  # "transactions" | "attestations"
+    attestation_status: str = "not_configured"  # checked | unavailable | not_configured
+    attestation_factors: list[EvidenceFactor] = Field(default_factory=list)
+    attestation_evidence: list[AttestationEvidence] = Field(default_factory=list)
+    transaction_risk_score: float | None = None
+    attestation_adjustment: float = 0.0
 
 
 class ScreeningCluster(CamelModel):
@@ -76,6 +88,10 @@ class SignalThresholds(CamelModel):
     campaign_started_at: datetime | None = None
     medium_risk_threshold: float = Field(default=30, ge=0, le=100)
     high_risk_threshold: float = Field(default=60, ge=0, le=100)
+    attestation_weights: dict[str, float] = Field(
+        default_factory=lambda: {"uniqueness": 15, "reputation": 10, "eligibility": 10}
+    )
+    attestation_adjustment_cap: float = Field(default=30, ge=0, le=100)
     weights: dict[str, float] = Field(
         default_factory=lambda: {
             "shared_funding_source": 25,
@@ -100,5 +116,9 @@ class SignalThresholds(CamelModel):
             not isfinite(value) or value < 0 or value > 100 for value in self.weights.values()
         ):
             raise ValueError("Weights must use supported signal names and be within 0..100.")
+        if set(self.attestation_weights) - {"uniqueness", "reputation", "eligibility"} or any(
+            not isfinite(v) or v < 0 or v > 100 for v in self.attestation_weights.values()
+        ):
+            raise ValueError("Attestation weights must use supported claims within 0..100.")
         if self.medium_risk_threshold >= self.high_risk_threshold:
             raise ValueError("High-risk threshold must be greater than the medium-risk threshold.")

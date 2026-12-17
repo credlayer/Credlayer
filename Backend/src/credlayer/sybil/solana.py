@@ -270,6 +270,10 @@ class SolanaWalletSignalProvider:
             out.append(item.get("result"))
         return out
 
+    async def rpc(self, method: str, params: list[Any]) -> Any:
+        """Bounded, logged JSON-RPC call for other data sources (e.g. SAS)."""
+        return await self._rpc(method, params)
+
     async def _rpc(self, method: str, params: list[Any]) -> Any:
         payload = await self._post(
             method, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
