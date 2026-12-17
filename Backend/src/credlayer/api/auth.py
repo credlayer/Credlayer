@@ -7,7 +7,8 @@ import hmac
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, Security, status
+from fastapi.security import APIKeyHeader
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,10 +17,19 @@ from credlayer.api.v1.api_keys import ApiKeyDB
 from credlayer.core.config import get_settings
 from credlayer.core.errors import ServiceUnavailableError
 
+# Declares the X-API-Key scheme in OpenAPI so Swagger UI shows an Authorize button.
+# auto_error=False keeps our own 401 bodies and the existing Bearer fallback.
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    scheme_name="ApiKeyAuth",
+    description="API key sent in the X-API-Key header (Authorization: Bearer <key> also works).",
+    auto_error=False,
+)
+
 
 async def require_api_key(
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    x_api_key: Annotated[str | None, Header()] = None,
+    x_api_key: Annotated[str | None, Security(api_key_header)] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> ApiKeyDB:
     """Resolve an active, unexpired API key or reject the request."""
@@ -43,10 +53,13 @@ async def require_api_key(
     return api_key
 
 
-def require_screening_api_key(request: Request) -> bool:
+def require_screening_api_key(
+    request: Request,
+    _scheme: Annotated[str | None, Security(api_key_header)] = None,
+) -> bool:
     """Guard the screening endpoint with the shared SCREENING_API_KEY secret.
 
-    401 when no key is presented, 403 when it is wrong, 503 when the server has no
+    401 when no key is presented or it is wrong, 503 when the server has no
     key configured. The key is never logged or echoed.
     """
     supplied = request.headers.get("x-api-key")
@@ -68,5 +81,9 @@ def require_screening_api_key(request: Request) -> bool:
     if not hmac.compare_digest(
         supplied.encode("utf-8"), configured.get_secret_value().encode("utf-8")
     ):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="API key is invalid.")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="API key is invalid.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return True

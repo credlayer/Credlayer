@@ -51,6 +51,22 @@ if (needsReview) {
 }`,
     },
     {
+      title: "Screen Wallets over REST (server-side)",
+      language: "typescript",
+      code: `// Run this on your server only. Never ship the key to the browser.
+// Missing or invalid key returns 401. Try it in Swagger at <API_URL>/docs (Authorize).
+const res = await fetch(\`\${process.env.CREDLAYER_API_URL}/api/v1/screen\`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-API-Key": process.env.CREDLAYER_API_KEY!,
+  },
+  body: JSON.stringify({ wallets: [walletAddress] }),
+});
+if (res.status === 401) throw new Error("Missing or invalid CredLayer API key");
+const result = await res.json();`,
+    },
+    {
       title: "Fetch Full Score Data",
       language: "typescript",
       code: `// Get available wallet risk data for a launchpad review screen

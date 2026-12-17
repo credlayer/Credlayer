@@ -443,3 +443,21 @@ Use direct connection, not transaction pooler. Or add `?prepared_statement_cache
 ---
 
 **Need Help?** Check the documentation files in `Backend/` or run diagnostic scripts in `Backend/scripts/`.
+
+
+## Authentication
+
+`POST /api/v1/screen` requires the `SCREENING_API_KEY` secret (set it as a Railway
+service variable; never commit it). Send it as `X-API-Key: <key>` (or
+`Authorization: Bearer <key>`). A missing or wrong key returns `401`; an unset
+server variable returns `503`. `/healthz` and `/readyz` stay public.
+
+Campaign endpoints use per-owner keys from `POST /api/v1/api-keys` over the same header.
+
+Swagger: open `/docs`, click **Authorize**, paste the key once into `ApiKeyAuth`, then
+use **Try it out**. cURL:
+
+```bash
+curl -X POST "$API_URL/api/v1/screen" -H "X-API-Key: $KEY" \
+  -H "Content-Type: application/json" -d '{"wallets": ["<solana address>"]}'
+```
