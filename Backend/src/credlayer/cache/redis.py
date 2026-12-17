@@ -5,8 +5,11 @@ from credlayer.core.config import Settings
 _client: Redis | None = None
 
 
-def init_redis(settings: Settings) -> Redis:
+def init_redis(settings: Settings) -> Redis | None:
     global _client
+    if not settings.redis_url:
+        _client = None
+        return None
     _client = Redis.from_url(settings.redis_url, decode_responses=True)
     return _client
 

@@ -1,7 +1,12 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from credlayer.core.config import Settings
 
@@ -11,7 +16,14 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 def init_engine(settings: Settings) -> AsyncEngine:
     global _engine, _session_factory
-    _engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    if not settings.database_url:
+        raise RuntimeError("DATABASE_URL is required to initialize the database.")
+    database_url = settings.database_url
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif database_url.startswith("postgresql://"):
+        database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    _engine = create_async_engine(database_url, pool_pre_ping=True)
     _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
     return _engine
 

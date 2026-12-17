@@ -1,174 +1,107 @@
-# CredLayer | Backend & AI Engineering Specification
+# CredLayer Backend API Specification — Solana Sybil Screening MVP
 
-**AI-powered wallet reputation and risk intelligence for Web3**
+**Status:** Implemented MVP contract; live testnet verification and labeled evaluation remain pending.
 
-- **Document owner:** Zakaria — Founder & CEO, CredLayer
-- **Status:** Draft for engineering review
-- **Version:** 0.2
-- **Last updated:** August 2026
+## Purpose and boundaries
 
-## 1. Overview
+CredLayer's first MVP is an explainable, rule-based Sybil-screening service for Solana launchpads. It fetches a bounded recent history window from a configured Solana JSON-RPC source, normalizes observations, applies in-process rules, and returns wallet assessments and related clusters. It is chain-agnostic below the provider adapter through `WalletSignalProvider` and `WalletSignals`.
 
-CredLayer is a decentralized reputation protocol that analyzes on-chain wallet activity across multiple blockchains and produces AI-driven trust scores for wallets, users, organizations, and autonomous AI agents. This document defines the backend and AI engineering scope required to take CredLayer from prototype to a production-ready platform, and is intended as the shared reference for engineering, infrastructure, and API design decisions.
+The API is advisory. It does not ban, reject, block, or decide eligibility for a wallet. A signal is evidence for a launchpad to evaluate, not proof of shared ownership, fraud, or malicious intent. The MVP does not call an ML service, load models, or claim measured performance.
 
-## 2. Goals & Objectives
+## Runtime components
 
-The initial engineering effort should produce:
+- **FastAPI:** application and OpenAPI docs at `/docs`.
+- **PostgreSQL:** configured by `DATABASE_URL`; also supports the existing API-key-management data model.
+- **Authentication:** screening endpoint compares `X-API-Key` or Bearer token against `SCREENING_API_KEY` using constant-time comparison.
+- **Solana data:** configure `SOLANA_RPC_URL` for a selected cluster or `HELIUS_API_KEY` for Helius mainnet RPC.
+- **Redis:** optional `REDIS_URL` cache for normalized per-wallet signals.
+- **Scoring:** pure in-process Python rules over `WalletSignals`; no chain RPC types enter the scorer.
 
-1. A production-ready backend service (FastAPI) backed by PostgreSQL and Redis
-2. Supabase-based authentication and session management
-3. A multi-chain wallet indexing pipeline covering Solana and EVM-compatible chains
-4. An AI reputation engine that produces explainable, auditable trust scores
-5. A developer platform: API keys, SDKs, usage analytics, and webhooks
-6. An internal analytics and admin dashboard for monitoring score quality and platform health
-7. A foundation for future Solana smart-contract integration (on-chain attestations, SBTs, staking, DAO governance)
+## Required configuration
 
-## 3. Architecture
+| Variable | Required | Purpose |
+|---|---:|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection |
+| `SOLANA_RPC_URL` or `HELIUS_API_KEY` | One | Solana history source; explicit RPC URL takes precedence |
+| `SCREENING_API_KEY` | Yes | Shared secret for screening route authentication |
+| `REDIS_URL` | No | Optional signal cache |
 
-CredLayer follows a layered service architecture: a chain-indexing layer ingests raw wallet activity, a reputation/AI layer transforms that activity into scores and explanations, and an API/developer layer exposes the results to external consumers (developers, protocols, and AI agents).
+Tuning variables: `SOLANA_HISTORY_LIMIT` (default 100, maximum 1000), `SIGNAL_CACHE_TTL_SECONDS`, `RPC_TIMEOUT_SECONDS`, and `RPC_CONCURRENCY`. Values are not credentials. Keep secret variables in Railway's environment settings; never include secret values in logs, reports, source, or Git.
 
-### 3.1 High-level flow
+Startup logs missing configuration names only. `/readyz` checks the database, data source, auth config, and Redis (reported as `disabled` when omitted). Screening configuration/provider failures return HTTP 503 with `SCORING_UNAVAILABLE`. Invalid/missing authentication returns 401.
 
-1. **Indexing layer** — Helius (Solana) and QuickNode (EVM chains) stream wallet and transaction data into the platform
-2. **Data layer** — PostgreSQL stores structured wallet, score, and organization data; Redis handles caching, rate limiting, and job queues
-3. **Reputation engine** — LangChain/LangGraph orchestrates scoring pipelines; OpenAI API generates natural-language explanations of each score
-4. **API layer** — FastAPI exposes authenticated REST endpoints consumed by the dashboard, SDKs, and third-party developers
-5. **Auth layer** — Supabase Auth manages user, organization, and API-key identity
+## Screening endpoint
 
-## 4. Core Technology Stack
+`POST /api/v1/screen`
 
-| Layer | Technology |
-|-------|------------|
-| API framework | FastAPI (Python) |
-| Database | PostgreSQL |
-| Cache / queue | Redis |
-| Auth | Supabase Auth |
-| ORM / migrations | SQLAlchemy, Alembic |
-| Infrastructure | Docker |
-| AI orchestration | LangChain / LangGraph |
-| LLM provider | OpenAI API |
-| Solana data | Helius |
-| EVM data | QuickNode |
-| Chains supported | Solana (primary), Ethereum, Base, Polygon, Arbitrum, Optimism, BNB Chain, Avalanche, Sui |
+- Authentication: `X-API-Key` or `Authorization: Bearer ...`.
+- Request cap: 1–100 wallet addresses, deduplicated before provider calls.
+- Address validation: Base58 decodes to a 32-byte Solana public key; invalid addresses return HTTP 400.
+- Optional `thresholds`: per-request windows/counts, launch/campaign time, and weights for all six signal names.
 
-## 5. Core Modules
+Example request shape:
 
-### 5.1 Authentication
-User, organization, and API-key authentication via Supabase Auth, including session management and role-based access control.
+```json
+{
+  "wallets": ["11111111111111111111111111111111"],
+  "thresholds": {
+    "fundingWindowSeconds": 3600,
+    "syncWindowSeconds": 30,
+    "syncWalletCount": 3,
+    "repeatedBehaviorMin": 3,
+    "fanThreshold": 3,
+    "lowHistoryTransactions": 5,
+    "freshnessWindowSeconds": 86400,
+    "campaignStartedAt": "2026-12-17T00:00:00Z",
+    "mediumRiskThreshold": 30,
+    "highRiskThreshold": 60
+  }
+}
+```
 
-### 5.2 Wallets
-Wallet registration, metadata storage, and activity history across supported chains.
+Response `data` contains:
 
-### 5.3 Reputation Engine
-Core scoring service — see Section 6 for detail.
+- `assessments[]`: `address`, `riskLevel` (`low`, `medium`, `high`), optional `riskScore`, `factors[]`, `confidence`, `dataCoverage`, and `limitations[]`.
+- `factors[]`: `name`, plain-language `description`, numeric configured `weight`, and `evidence[]` references (signature or wallet references).
+- `clusters[]`: cohort `members`, `sharedSignals[]`, and cluster evidence references.
+- `summary`: wallets screened, clusters flagged, and assessment counts by risk level.
 
-### 5.4 AI Analysis
-LLM-driven analysis layer that generates explainable summaries and flags anomalous or high-risk behavior patterns.
+An empty/partial source history may yield an absent score or low confidence; absence of evidence is not evidence of safety. No enforcement instructions appear in the contract.
 
-### 5.5 Developer Platform
-Projects, API keys, SDKs, usage analytics, webhooks, and logs — see Section 7 for detail.
+## Signal definitions
 
-### 5.6 Organizations
-Multi-user organization accounts with shared projects, billing, and role permissions.
+1. **Shared funding source:** cohort members receive transfers from a common source inside `fundingWindowSeconds`.
+2. **Synchronized activity:** at least `syncWalletCount` cohort members transact at the same normalized block index (Solana slot in v1) or in a `syncWindowSeconds` bucket.
+3. **Fresh wallet:** earliest observed activity falls within `freshnessWindowSeconds` of `campaignStartedAt`. This measures first-seen activity, not creation time.
+4. **Repeated identical behavior:** cohort members share repeated program-sequence or amount patterns.
+5. **Fan-in/fan-out:** transfers connect a wallet to several counterparties according to `fanThreshold`.
+6. **Very little history:** available transaction count is at or below `lowHistoryTransactions`.
 
-### 5.7 AI Agents
-A reputation model tailored to autonomous AI agent wallets, distinct from human-user wallets, supporting agent-to-agent trust verification.
+Each rule may be weighted independently (0–100). Rule thresholds, weights, and medium/high risk-score cutoffs are configurable per request; defaults are 30 and 60 on the capped 0–100 weighted rule-point scale. `riskScore` is not a probability. `confidence` is a heuristic based on requested-window coverage and observed transaction count, not a calibrated probability. Rules and weights are a starting heuristic, not validated detection rates.
 
-### 5.8 Credentials
-Verifiable reputation credentials/attestations that can be issued, shared, and independently verified.
+## Provider limits and reliability
 
-### 5.9 Analytics
-Aggregate platform and per-wallet analytics for internal monitoring and customer-facing dashboards.
+The first adapter requests a recent signature window per wallet, batches transaction-detail JSON-RPC requests in small groups (falling back to individual calls when batch payloads are unsupported), and caches normalized observations when Redis is available. RPC concurrency is bounded process-wide; calls have timeouts, one retry, and honor a first 429 `Retry-After`.
+ Cache/provider errors do not expose credential values.
 
-### 5.10 Explorer
-Public-facing wallet and score lookup interface.
+The adapter does not yet paginate arbitrarily old history. Provider retention, archival availability, parsed token and inner-instruction visibility, versioned transaction support, and missing timestamps can all reduce coverage. Assessments include observed coverage and limitations. Live-provider/testnet behavior remains unverified by the automated suite.
 
-### 5.11 Notifications
-Event-driven alerts for score changes, risk flags, and account activity.
+## Benchmarking and evaluation
 
-### 5.12 Admin Dashboard
-Internal tooling for monitoring score quality, managing organizations/API keys, and reviewing flagged wallets.
+`Backend/scripts/benchmark.py` accepts a line-oriented wallet list and optional CSV labels with `address,label`. It writes a timestamped JSON report containing input-file SHA-256 fingerprints, screened count, clusters flagged, flagged share, rule/configuration values, label source and quality, matched/unmatched label coverage, data-coverage gaps, assessments, and clusters.
+ When labels are present it reports precision, recall, and false-positive rate; no label file yields no evaluation metrics. The flag policy is high-risk assessment or cluster membership.
 
-## 6. Reputation Engine
+Synthetic fixtures validate metric calculations only. Do not cite these fixtures as detection results or place headline numbers in project documentation. Real evaluation requires a documented external label source, quality review, provider/coverage statement, and saved reproducible configuration/report.
 
-The reputation engine is the core differentiator of CredLayer. For each wallet, organization, or agent, it produces:
+## Roadmap
 
-1. A trust score on a 0–1000 scale
-2. A categorical trust level (e.g., low / medium / high / verified)
-3. A categorical risk level
-4. A confidence score reflecting data completeness and model certainty
-5. Wallet age and activity history
-6. Protocol diversity (breadth of legitimate protocol interaction)
-7. Governance participation score
-8. AI-agent trust score (for agent-owned wallets)
-9. Organization-level trust score (aggregated across member wallets)
-10. A natural-language, explainable AI summary of how the score was derived
+- [x] In-process scoring and normalized Solana provider boundary
+- [x] Six configurable explainable rules and cluster assessment
+- [x] Advisory API with validation, auth, readiness, and stable unavailable error
+- [x] Optional Redis cache, bounded RPC concurrency, timeout/retry
+- [x] Benchmark harness and synthetic metric tests
+- [ ] Run the deployed testnet configuration against a reviewed, labeled cohort
+- [ ] Design pagination/archive strategy and quantify source coverage
+- [ ] Add EVM provider only after a separate normalized adapter and tests
 
-**Explainability is a hard requirement, not a nice-to-have:** every score must be traceable to the underlying signals that produced it, both for developer trust and for future on-chain attestation use cases.
-
-## 7. Developer Platform
-
-CredLayer exposes reputation data to external developers, protocols, and AI agents through:
-
-1. **Projects** — logical grouping of API keys and usage under an organization
-2. **API keys** — scoped, revocable credentials with per-key rate limits
-3. **SDKs** — TypeScript, JavaScript, Python, Go, and Rust client libraries
-4. **Usage analytics** — per-key and per-project request volume, latency, and error rates
-5. **Webhooks** — event delivery for score changes and risk flags
-6. **Logs** — request/response logging for debugging and audit
-7. **Rate limiting** — enforced at the API-gateway layer via Redis
-8. **Billing-ready architecture** — usage metering designed to support future paid tiers
-
-## 8. Non-Functional Requirements
-
-| Concern | Requirement |
-|---------|-------------|
-| Scalability | Stateless API layer; horizontally scalable behind a load balancer |
-| Latency | Cached score reads should target sub-200ms p95 response time |
-| Reliability | Indexing pipeline must tolerate upstream (Helius/QuickNode) outages via retry/backoff and queuing |
-| Security | Least-privilege API keys, encrypted secrets, audited admin access |
-| Auditability | Every generated score must be reproducible and traceable to its input signals |
-| Observability | Structured logging and metrics across indexing, scoring, and API layers |
-
-## 9. Suggested Delivery Phases
-
-### Phase 1 — Foundation
-1. Core API scaffolding (FastAPI, PostgreSQL, Redis, Alembic)
-2. Supabase Auth integration
-3. Solana wallet indexing via Helius
-
-### Phase 2 — Reputation Engine v1
-1. Baseline scoring model (0–1000 scale) for Solana wallets
-2. Explainable AI summaries via OpenAI API / LangChain
-3. Admin dashboard for score review
-
-### Phase 3 — Developer Platform
-1. API keys, projects, and rate limiting
-2. TypeScript and Python SDKs
-3. Usage analytics and webhooks
-
-### Phase 4 — Multi-chain & Agents
-1. EVM chain indexing via QuickNode
-2. AI agent wallet scoring model
-3. Organization-level trust aggregation
-
-### Phase 5 — On-chain & Credentials
-1. Solana smart contracts for reputation attestations
-2. Soulbound token (SBT) issuance
-3. Staking and DAO governance integration
-
-## 10. Future Work
-
-The following are directionally planned but out of scope for the initial production build:
-
-1. Solana smart contracts for on-chain reputation attestations
-2. Soulbound tokens (SBTs) representing verified reputation credentials
-3. Governance and staking mechanics tied to reputation
-4. DAO integration for community-driven scoring parameters
-
-## 11. Open Questions for the Team
-
-1. What is the target accuracy/validation methodology for the initial scoring model, and against what ground truth?
-2. What data retention policy applies to raw wallet activity vs. derived scores?
-3. What is the fallback behavior when a wallet has insufficient history to produce a confident score?
-4. Which chains beyond Solana are required for the first external-developer release?
+`models/` remains unchanged but is outside this runtime; archive or remove only after separate review of its research assets.
