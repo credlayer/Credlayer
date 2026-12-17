@@ -1,6 +1,7 @@
 "use client";
 
 import { Target, Layers, TrendingUp, Shield, Zap, Database } from "lucide-react";
+import Link from "next/link";
 import { ServiceCard } from "./service-card";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "../ui/scroll-reveal";
 
@@ -91,12 +92,12 @@ export function ServicesSection() {
           <div className="mt-12 text-center">
             <div className="inline-flex flex-col sm:flex-row items-center gap-2 text-sm text-gray-400">
               <span>Looking for custom solutions?</span>
-              <a 
+              <Link
                 href="/contact" 
-                className="text-[#06b6d4] hover:text-[#0891b2] underline underline-offset-4 transition-colors"
+                className="text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
               >
                 Talk to our team
-              </a>
+              </Link>
             </div>
           </div>
         </ScrollReveal>

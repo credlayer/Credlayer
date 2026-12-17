@@ -84,7 +84,7 @@ export function ClientsSection() {
                   </div>
                   
                   {/* Description */}
-                  <div className="text-xs text-muted-foreground/70">
+                  <div className="text-xs text-muted-foreground">
                     {milestone.description}
                   </div>
                 </div>
