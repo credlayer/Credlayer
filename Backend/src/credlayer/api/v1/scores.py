@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import Field
 
@@ -16,6 +17,7 @@ from credlayer.sybil.models import ScreeningCluster, SignalThresholds, WalletAss
 from credlayer.sybil.scorer import Scorer
 from credlayer.sybil.solana import ProviderUnavailable, SolanaWalletSignalProvider
 
+logger = structlog.get_logger(__name__)
 router = APIRouter(tags=["sybil-screening"])
 MAX_WALLETS_PER_REQUEST = 100
 
@@ -89,6 +91,13 @@ async def screen_wallets(
             if close is not None:
                 await close()
     except ProviderUnavailable as exc:
+        logger.error(
+            "screen_provider_failure",
+            reason=exc.reason,
+            rpc_method=exc.method,
+            upstream_status=exc.status,
+            detail=exc.detail,
+        )
         raise ServiceUnavailableError(
             "The configured Solana data source is temporarily unavailable."
         ) from exc
