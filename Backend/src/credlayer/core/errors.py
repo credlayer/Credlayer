@@ -7,8 +7,15 @@ class CredLayerError(Exception):
     code: str = "INTERNAL_ERROR"
     status_code: int = 500
 
-    def __init__(self, message: str, *, details: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
+        self.headers = headers
         self.message = message
         self.details = details
 

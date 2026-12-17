@@ -62,7 +62,9 @@ def require_screening_api_key(request: Request) -> bool:
 
     configured = get_settings().screening_api_key
     if configured is None or not configured.get_secret_value():
-        raise ServiceUnavailableError("Screening is not configured.")
+        raise ServiceUnavailableError(
+            "Screening is not configured.", headers={"Retry-After": "60"}
+        )
     if not hmac.compare_digest(
         supplied.encode("utf-8"), configured.get_secret_value().encode("utf-8")
     ):
