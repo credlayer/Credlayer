@@ -1,398 +1,325 @@
 CredLayer
 
-Explainable Trust and Risk Screening for Solana Applications
+<p align="center">Explainable Trust & Risk Infrastructure for Solana
 
-CredLayer is an open-source trust and risk screening system designed to help Web3 applications identify potentially suspicious wallet activity.
+Identify suspicious wallet relationships. Understand the evidence. Make better participation decisions.
 
-The current MVP focuses on Solana launchpad Sybil screening. It analyzes wallet transaction activity using configurable, explainable rules and returns advisory assessments, connected wallet clusters, and supporting evidence.
+"Website" (https://credlayer1.vercel.app) · "GitHub" (https://github.com/Zakariasisu5/Credlayer) · "API Documentation" (https://credlayer-production-2a8d1c04.up.railway.app/docs) · "Colosseum" (https://colosseum.com/arena/projects/credlayer-1)
 
-CredLayer does not automatically ban wallets or make enforcement decisions. It provides information that launchpads and other applications can use during their review process.
+</p>---
 
----
+What is CredLayer?
 
-Table of Contents
+CredLayer is an open-source trust and risk screening system for Web3 applications.
 
-- "Overview" (#overview)
-- "The Problem" (#the-problem)
-- "Our Approach" (#our-approach)
-- "Architecture" (#architecture)
-- "Screening Workflow" (#screening-workflow)
-- "Risk Detection Rules" (#risk-detection-rules)
-- "Key Features" (#key-features)
-- "API Reference" (#api-reference)
-- "Benchmarking and Evaluation" (#benchmarking-and-evaluation)
-- "Technology Stack" (#technology-stack)
-- "Repository Structure" (#repository-structure)
-- "Getting Started" (#getting-started)
-- "Environment Variables" (#environment-variables)
-- "Limitations" (#limitations)
-- "Roadmap" (#roadmap)
-- "Contributing" (#contributing)
-- "License" (#license)
+Its current MVP focuses on Sybil screening for Solana launchpads. It analyzes observable wallet transaction activity, detects potentially coordinated behavior, and produces explainable risk assessments with supporting evidence.
 
----
+Instead of returning an unexplained risk score, CredLayer helps applications understand:
 
-Overview
+- What activity was detected.
+- Which wallets appear connected.
+- Which screening rules were triggered.
+- What evidence supports an assessment.
+- How much transaction data was available.
 
-Web3 applications often struggle to distinguish genuine participants from coordinated or automated wallet activity.
-
-CredLayer provides an explainable screening layer that evaluates wallet behavior using observable on-chain signals.
-
-The current MVP:
-
-- Retrieves recent Solana transaction activity.
-- Normalizes transaction data into a provider-neutral signal format.
-- Evaluates six configurable risk rules.
-- Identifies potentially connected wallets.
-- Produces evidence-backed wallet assessments.
-- Reports confidence, data coverage, and screening limitations.
-- Provides a benchmark command for evaluating results against labeled wallet data.
-
-Important: CredLayer provides advisory screening results. Final decisions remain with the application using the API.
-
----
+CredLayer is an advisory system. It does not automatically ban wallets, reject participants, or make final enforcement decisions. Applications retain control over those decisions.
 
 The Problem
 
-Wallet-based participation systems can be manipulated through coordinated activity.
+Web3 participation systems often assume that one wallet represents one independent participant.
 
-Examples include:
+That assumption is easy to exploit.
 
-- Multiple wallets funded by the same source.
-- Wallets performing similar actions within short time windows.
-- Newly active wallets appearing around a campaign.
-- Repeated transaction patterns across different wallets.
-- Coordinated transfers between groups of wallets.
+A single operator may coordinate multiple wallets to manipulate token distributions, reward campaigns, airdrops, or launchpad allocations.
 
-When applications rely only on wallet addresses or simple participation limits, these patterns can be difficult to identify.
+Traditional wallet checks often fail to reveal relationships between addresses because they evaluate wallets individually rather than examining patterns across groups.
 
-The result can be unfair token distribution, manipulated campaigns, and reduced trust in Web3 participation systems.
+The result: legitimate participants may lose opportunities while coordinated wallet activity goes undetected.
 
-Our Approach
+The Solution
 
-CredLayer analyzes observable wallet behavior and produces explainable risk signals.
+CredLayer evaluates wallet behavior across a submitted group of addresses.
 
-Instead of returning only a score, it provides supporting evidence that helps an analyst understand why a wallet or group of wallets was flagged.
+It combines observable transaction signals with configurable, explainable rules to identify potential relationships and suspicious patterns.
 
-The system follows four main stages:
+<details>
+<summary><strong>How CredLayer works</strong></summary>1. A launchpad submits a group of Solana wallet addresses.
+2. CredLayer retrieves available transaction history through a configured data provider.
+3. The backend normalizes transaction information into a provider-neutral data structure.
+4. Six screening rules evaluate wallet behavior.
+5. Weighted results are calculated and related wallets are grouped.
+6. The API returns assessments, evidence, confidence, and data coverage.
+7. The launchpad uses the results as an input to its own review process.
 
-1. Data collection: Retrieve available wallet transaction history from a configured Solana data provider.
-2. Signal normalization: Convert retrieved data into a consistent internal format.
-3. Risk analysis: Evaluate wallet activity using configurable screening rules.
-4. Assessment: Return risk indicators, evidence, confidence, and coverage information.
-
----
+</details>---
 
 Architecture
 
-The current MVP uses a modular backend architecture. The screening service retrieves transaction data through a Solana adapter, normalizes it, evaluates the configured rules, and returns advisory results.
+CredLayer separates blockchain data retrieval, signal normalization, risk evaluation, and result generation. This keeps the screening engine independent of a particular RPC provider.
 
-High-Level Architecture
+System Architecture
 
 flowchart TB
-    A["Launchpad / Web3 App"]
-    B["CredLayer API"]
+    A["Launchpad / Web3 Application"]
+    B["CredLayer REST API"]
     C["API Key Authentication"]
     D["Request Validation"]
     E["Screening Orchestrator"]
+
     F["Solana Data Adapter"]
     G["Solana RPC Provider"]
-    H["WalletSignals"]
-    I["Risk Detection Rules"]
-    J["Risk Aggregation"]
-    K["Wallet Assessments"]
-    L["Connected Clusters"]
-    M["Evidence and Coverage"]
-    N["Advisory API Response"]
-    O["Launchpad Review"]
+    H["WalletSignals Contract"]
 
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    G --> H
+    I["Shared Funding"]
+    J["Synchronized Activity"]
+    K["Campaign Freshness"]
+    L["Repeated Behavior"]
+    M["Fan-in / Fan-out"]
+    N["Limited History"]
+
+    O["Weighted Risk Aggregation"]
+    P["Wallet Assessments"]
+    Q["Connected Wallet Clusters"]
+    R["Evidence, Confidence & Coverage"]
+    S["Advisory Screening Response"]
+    T["Application Review"]
+
+    A --> B --> C --> D --> E
+    E --> F --> G --> H
     H --> I
-    I --> J
-    J --> K
-    J --> L
-    J --> M
-    K --> N
-    L --> N
-    M --> N
+    H --> J
+    H --> K
+    H --> L
+    H --> M
+    H --> N
+    I --> O
+    J --> O
+    K --> O
+    L --> O
+    M --> O
     N --> O
+    O --> P
+    O --> Q
+    O --> R
+    P --> S
+    Q --> S
+    R --> S
+    S --> T
 
-Architecture Components
+Architecture Responsibilities
 
-Component| Responsibility
-Launchpad / Web3 App| Submits wallet screening requests.
-CredLayer API| Exposes the screening endpoint.
-Authentication| Protects API access using API keys.
-Request Validation| Checks incoming screening requests.
-Screening Orchestrator| Coordinates the screening process.
-Solana Data Adapter| Retrieves and normalizes blockchain data.
-WalletSignals| Provides a provider-neutral data contract.
-Risk Detection Rules| Evaluates observable wallet behavior.
-Risk Aggregation| Combines weighted rule results.
-API Response| Returns assessments and supporting evidence.
+Layer| Responsibility
+REST API| Receives screening requests and returns results.
+Authentication| Protects access using API keys.
+Screening Orchestrator| Coordinates the screening pipeline.
+Solana Adapter| Retrieves available blockchain activity.
+WalletSignals| Normalizes provider data into a consistent contract.
+Screening Rules| Evaluates observable wallet behavior.
+Risk Aggregation| Combines configured rule results.
+Assessment Engine| Produces wallet assessments and connected clusters.
+Response Layer| Returns evidence, confidence, coverage, and limitations.
 
-Data Architecture
-
-CredLayer separates data retrieval from risk evaluation.
-
-flowchart TB
-    A["Solana JSON-RPC"]
-    B["Transaction History"]
-    C["Solana Adapter"]
-    D["WalletSignals Contract"]
-    E["Screening Rules"]
-    F["Risk Assessment"]
-
-    A --> B --> C --> D --> E --> F
-
-This separation makes it possible to introduce additional data providers without coupling the screening rules to a specific provider's response format.
-
----
-
-Screening Workflow
-
-A screening request moves through the following process:
+Screening Data Flow
 
 flowchart TD
-    A["Receive Wallet List"]
-    B["Validate Request"]
-    C["Authenticate API Key"]
-    D["Fetch Wallet Activity"]
-    E["Normalize Signals"]
-    F["Evaluate Risk Rules"]
-    G["Calculate Weighted Results"]
-    H["Build Wallet Assessments"]
-    I["Identify Connected Clusters"]
-    J["Attach Evidence and Coverage"]
-    K["Return Advisory Results"]
-    L["Application Reviews Results"]
+    A["Wallet Addresses"]
+    B["Transaction Retrieval"]
+    C["Signal Normalization"]
+    D["Rule Evaluation"]
+    E["Weighted Aggregation"]
+    F["Assessment Generation"]
+    G["Evidence and Coverage"]
+    H["API Response"]
 
-    A --> B --> C --> D
-    D --> E --> F --> G
-    G --> H
-    G --> I
-    H --> J
-    I --> J
-    J --> K --> L
+    A --> B --> C --> D --> E --> F --> G --> H
 
-Workflow Explanation
-
-1. A launchpad submits a list of wallet addresses.
-2. The API validates the request and authenticates the caller.
-3. The backend retrieves available transaction history.
-4. Retrieved activity is normalized into "WalletSignals".
-5. The screening engine evaluates the configured rules.
-6. Rule results are combined using their configured weights.
-7. Wallet assessments and connected clusters are generated.
-8. Evidence, confidence, coverage, and limitations are included.
-9. The API returns the results to the requesting application.
-10. The application reviews the results and makes its own decision.
+The "WalletSignals" contract is an important architectural boundary: blockchain-provider-specific responses are normalized before the screening rules evaluate them.
 
 ---
 
-Risk Detection Rules
+Risk Detection Engine
 
-The MVP uses six separately weighted and explainable rules.
+The current MVP implements six separately weighted and explainable screening rules.
 
-Rule| What it examines
-Shared Funding Source| Wallets funded by the same source.
-Synchronized Activity| Similar wallet activity occurring within short time windows.
-Campaign Freshness| Wallet activity that is recent relative to a supplied campaign start.
+Detection rule| What it evaluates
+Shared Funding Source| Wallets receiving funds from a common source.
+Synchronized Activity| Similar wallet activity within short time windows.
+Campaign Freshness| Recent wallet activity relative to a supplied campaign start.
 Repeated Behavior| Repeated program interactions or transaction amounts.
-Fan-in / Fan-out| Transfer patterns involving multiple wallets.
-Limited History| Wallets with insufficient transaction history for reliable assessment.
+Fan-in / Fan-out| Transfers involving multiple wallets.
+Limited History| Insufficient available transaction history.
+
+Understanding the Signals
 
 1. Shared Funding Source
 
-Identifies wallets that receive funds from the same funding source.
-
-A shared funding source may indicate a relationship between wallets, but it does not independently prove coordinated or malicious behavior.
+Identifies wallets that receive funds from the same funding address. This can reveal a possible relationship between wallets, but shared funding alone does not establish common ownership.
 
 2. Synchronized Activity
 
-Examines whether multiple wallets perform similar actions within a short time window.
-
-Closely synchronized activity can be a useful indicator of coordination.
+Identifies similar actions occurring within short time windows across multiple wallets. This can indicate coordinated activity.
 
 3. Campaign Freshness
 
-Evaluates wallet activity relative to the campaign start time supplied in the screening request.
-
-This helps identify wallets whose observed activity is unusually recent in relation to a campaign.
+Evaluates wallet activity relative to the campaign start supplied in the request. It helps identify wallets with unusually recent activity in relation to a campaign.
 
 4. Repeated Behavior
 
-Looks for repeated program interactions and transaction amounts across wallets.
-
-Repeated patterns can help identify similar activity, but legitimate users may also interact with the same programs.
+Looks for repeated program interactions and transaction amounts across wallets. Similar patterns can be meaningful, but common application usage can also produce similarities.
 
 5. Fan-in / Fan-out
 
-Examines transfer patterns where funds move into or out of multiple wallets.
-
-These patterns can provide additional context when evaluating possible wallet relationships.
+Examines transfer patterns where funds move into or out of multiple wallets. This provides additional context for possible wallet relationships.
 
 6. Limited History
 
-Identifies wallets with insufficient available transaction history.
+Identifies wallets with insufficient available transaction history. This is a data limitation, not proof of suspicious behavior.
 
-Limited history should be treated as a coverage limitation, not automatic proof of suspicious behavior.
+Explainability by Design
 
----
+A risk assessment should be more than a number.
 
-Key Features
-
-Explainable Screening
-
-Risk assessments include supporting evidence rather than relying exclusively on an unexplained score.
-
-Wallet Relationship Analysis
-
-Identifies connected wallet clusters based on the evaluated signals.
-
-Configurable Risk Rules
-
-Uses separately weighted rules that can be configured for different screening requirements.
-
-Provider-Neutral Data Contract
-
-Uses a "WalletSignals" contract to separate blockchain data retrieval from risk evaluation.
-
-Coverage and Confidence Reporting
-
-Reports the available data coverage and limitations that affect an assessment.
-
-Benchmarking Support
-
-Includes a benchmark CLI for evaluating screening results against labeled wallet datasets.
-
-Optional Redis Caching
-
-Supports Redis as an optional caching layer.
-
-API-Key Authentication
-
-Protects screening access using API keys.
+CredLayer returns supporting evidence and coverage information so that an application can understand the reasons behind an assessment and account for missing data.
 
 ---
 
-API Reference
+Current MVP Capabilities
 
-The main screening endpoint is:
+Capability| Status
+FastAPI screening endpoint| Implemented
+Solana JSON-RPC adapter| Implemented
+Provider-neutral WalletSignals contract| Implemented
+Six configurable screening rules| Implemented
+Weighted rule evaluation| Implemented
+Wallet assessments| Implemented
+Connected wallet clusters| Implemented
+Evidence references| Implemented
+Confidence and coverage reporting| Implemented
+Optional Redis caching| Supported
+API-key authentication| Implemented
+Benchmark CLI| Implemented
+Standalone ML prototype| Separate from MVP backend
 
-"POST /api/v1/screen"
+Implemented capabilities do not imply independently validated detection performance.
 
-Production API:
+---
+
+API Integration
+
+CredLayer exposes a REST API for applications that want to screen groups of Solana wallets.
+
+Production API
 
 https://credlayer-production-2a8d1c04.up.railway.app
 
-Interactive API documentation:
+Interactive Swagger documentation
 
 https://credlayer-production-2a8d1c04.up.railway.app/docs
 
-Authentication
+Main Endpoint
 
-The screening endpoint requires an API key.
+"POST /api/v1/screen"
 
-Pass the key using the authentication header configured by the backend. Do not include API keys in request bodies or expose them in frontend code.
+The endpoint accepts a wallet screening request and returns advisory assessments.
 
-Example Request
+Example Request Structure
 
-The following illustrates the request structure. Confirm the exact field names and supported thresholds against the deployed Swagger documentation.
+The following is an illustrative request. Use the deployed Swagger documentation for the exact required fields and supported options.
 
 {
   "wallets": [
     "WALLET_ADDRESS_1",
     "WALLET_ADDRESS_2",
     "WALLET_ADDRESS_3"
-  ],
-  "campaign_start": "2026-12-01T00:00:00Z"
+  ]
 }
 
-Response
+Authentication
 
-The screening response provides information such as:
+The endpoint requires an API key.
 
-- Wallet assessments.
+Pass the key using the authentication header defined by the backend. Never place production API keys in frontend source code, public repositories, or request bodies.
+
+Screening Response
+
+The response contains screening information such as:
+
+- Wallet-level assessments.
 - Connected wallet clusters.
-- Risk indicators.
+- Triggered risk indicators.
 - Supporting evidence.
 - Confidence information.
-- Data coverage.
-- Screening limitations.
-- Summary counts.
+- Data coverage and limitations.
+- Aggregate screening counts.
 
-The exact response schema is defined by the deployed API documentation.
+Refer to the live Swagger documentation for the exact response schema.
 
-Important API Behavior
+Error Handling
 
-If the configured Solana data source is unavailable, the screening service may return a "503 SCORING_UNAVAILABLE" response.
+A failed data-provider request must not be interpreted as a successful low-risk assessment.
 
-This is an availability failure, not a successful screening result. Applications should not interpret it as a low-risk assessment.
+For example, "503 SCORING_UNAVAILABLE" indicates that the configured Solana data source is temporarily unavailable. Applications should handle this as a screening failure and retry or defer the review.
 
 ---
 
-Benchmarking and Evaluation
+Benchmarking & Evaluation
 
-CredLayer includes a benchmark CLI for evaluating screening results against labeled wallet data.
+CredLayer includes a benchmark CLI for evaluating screening results against labeled wallet datasets.
 
 The benchmark accepts:
 
-- A wallet list.
-- An optional CSV file containing wallet labels.
+- A list of wallet addresses.
+- An optional CSV containing wallet labels.
 - Screening configuration.
 
-The optional CSV uses this format:
+Example Label File
 
 address,label
 WALLET_ADDRESS_1,suspicious
 WALLET_ADDRESS_2,legitimate
 WALLET_ADDRESS_3,suspicious
 
-The benchmark report can include:
+Benchmark Reporting
 
-- Configuration used.
+The benchmark can produce a JSON report containing:
+
+- Screening configuration.
 - Label provenance and quality.
-- Available data coverage.
+- Data coverage.
 - Coverage gaps.
 - Evaluation metrics.
-- Results in JSON format.
 
-Evaluation Principles
+Evaluation Standards
 
-CredLayer does not currently claim a verified detection accuracy or false-positive rate.
+CredLayer does not currently claim independently verified detection accuracy, precision, recall, or false-positive rates.
 
-Reliable performance measurements require:
+Those claims require a properly labeled evaluation dataset and reproducible testing.
 
-1. A sufficiently sized wallet dataset.
-2. Independently established labels.
-3. A documented labeling methodology.
-4. Reproducible screening runs.
-5. Evaluation against wallets not used to tune the rules.
+The evaluation process should establish:
 
-Performance claims should only be published after those measurements have been completed.
+1. How wallet labels were obtained.
+2. Whether labels were independently verified.
+3. Whether the dataset represents realistic launchpad activity.
+4. How missing transaction data affects results.
+5. Whether the rules generalize to wallets outside the tuning dataset.
+
+The goal is not simply to flag more wallets. It is to identify meaningful patterns while minimizing false positives.
 
 ---
 
 Technology Stack
 
-Layer| Technology
-Backend API| Python, FastAPI
+Area| Technology
+Backend| Python, FastAPI
 Blockchain| Solana
-Data Retrieval| Solana JSON-RPC
-Data Normalization| WalletSignals contract
-Risk Analysis| Configurable rule-based screening
+Transaction Data| Solana JSON-RPC
+Data Normalization| WalletSignals
+Screening| Configurable rule-based engine
 Database| PostgreSQL
 Caching| Redis (optional)
 Frontend| Web application
 Benchmarking| Python CLI
-Deployment| Railway and Vercel
+Deployment| Railway, Vercel
 
 ---
 
@@ -401,7 +328,7 @@ Repository Structure
 CredLayer/
 │
 ├── Backend/
-│   ├── API and screening service
+│   ├── FastAPI screening service
 │   ├── Solana data adapter
 │   ├── WalletSignals contract
 │   ├── Risk detection rules
@@ -422,82 +349,32 @@ CredLayer/
 │
 └── README.md
 
-Note: The "models/" directory contains a separate ML prototype. The current MVP backend does not import or depend on this model.
+The "models/" directory contains a separate ML prototype. It is not imported or used by the current MVP screening backend.
 
 ---
 
-Getting Started
+Local Development
 
-Prerequisites
+Requirements
 
-Before running the backend, ensure you have:
-
-- Python installed.
-- Access to a Solana RPC provider.
-- PostgreSQL configured.
-- An API key for screening access.
-- Redis, if you want to enable optional caching.
+- Python
+- Solana RPC provider access
+- PostgreSQL
+- Screening API key
+- Redis (optional)
 
 1. Clone the Repository
 
 git clone https://github.com/Zakariasisu5/Credlayer.git
-
 cd Credlayer
 
 2. Navigate to the Backend
 
 cd Backend
 
-3. Create a Virtual Environment
+3. Configure the Environment
 
-python -m venv venv
-
-Activate it:
-
-Windows
-
-venv\Scripts\activate
-
-Linux / macOS
-
-source venv/bin/activate
-
-4. Install Dependencies
-
-Use the dependency installation instructions and files provided in "Backend/README.md".
-
-5. Configure Environment Variables
-
-Create a ".env" file using the configuration described below.
-
-6. Start the Backend
-
-Follow the run command documented in "Backend/README.md".
-
-7. Open the API Documentation
-
-Once the backend is running, open:
-
-http://localhost:8000/docs
-
-Use the interactive Swagger documentation to inspect the endpoint schema and test screening requests.
-
----
-
-Environment Variables
-
-The backend uses the following configuration:
-
-Variable| Purpose
-"DATABASE_URL"| PostgreSQL connection string.
-"SOLANA_RPC_URL"| Solana RPC endpoint.
-"HELIUS_API_KEY"| Alternative Solana provider credential.
-"SCREENING_API_KEY"| API authentication secret.
-"REDIS_URL"| Optional Redis connection string.
-
-Configure either "SOLANA_RPC_URL" or "HELIUS_API_KEY" for the Solana data source.
-
-Example:
+Create a ".env" file with the required backend settings.
 
 DATABASE_URL=your_postgresql_connection
 SOLANA_RPC_URL=your_solana_rpc_endpoint
@@ -506,94 +383,96 @@ REDIS_URL=your_redis_connection
 
 Alternatively, configure "HELIUS_API_KEY" instead of "SOLANA_RPC_URL" where supported.
 
-Security: Never commit ".env" files, private credentials, or production API keys to GitHub. Use your deployment platform's secret management.
+4. Install Dependencies and Run
 
-For complete backend-specific configuration, consult "Backend/README.md".
+Follow the backend-specific installation and startup instructions in ""Backend/README.md"" (Backend/README.md).
+
+5. Open the API Documentation
+
+Once the backend is running:
+
+http://localhost:8000/docs
+
+Use Swagger to inspect the endpoint schema and submit test screening requests.
 
 ---
 
-Limitations
+Environment Configuration
 
-CredLayer's current MVP has important limitations.
+Variable| Required| Description
+"DATABASE_URL"| Yes| PostgreSQL connection string.
+"SOLANA_RPC_URL"| One provider option| Solana RPC endpoint.
+"HELIUS_API_KEY"| One provider option| Alternative provider credential.
+"SCREENING_API_KEY"| Yes| API authentication secret.
+"REDIS_URL"| No| Optional Redis connection.
 
-Transaction Data Availability
+Never commit ".env" files, production API keys, or database credentials.
 
-Screening quality depends on the configured RPC provider, available transaction history, and parsed transaction coverage.
+Use deployment secrets for production configuration.
 
-No Guaranteed Detection
+For complete configuration details, see ""Backend/README.md"" (Backend/README.md).
 
-A shared funding source or similar transaction pattern does not automatically prove that wallets are controlled by the same person.
+---
 
-No Automatic Enforcement
+Limitations & Trust Considerations
 
-CredLayer provides advisory results. It does not automatically ban wallets or reject participants.
+CredLayer is designed to support better decisions, not replace human judgment or establish identity.
 
-No Verified Accuracy Claim
+Shared behavior does not prove shared ownership. Multiple legitimate users can interact with the same programs, funding sources, or applications.
 
-The system does not publish an independently verified accuracy, precision, recall, or false-positive rate at this stage.
+Data availability affects results. Screening depends on the configured provider's transaction history and parsed transaction coverage.
 
-Attestation Integration
+Limited history is not guilt. Missing data must be treated as uncertainty rather than proof of malicious activity.
 
-Existing attestation-related code is separate from the core transaction-screening workflow unless explicitly connected and verified. Attestations should only become screening evidence after their issuer, schema, wallet binding, validity, and verification process are established.
+Screening is advisory. CredLayer does not automatically ban or reject wallets.
 
-ML Prototype Separation
+Performance claims require evidence. Detection metrics should only be published after reproducible evaluation against independently labeled data.
 
-The existing ML prototype is not part of the current screening service. The MVP's risk decisions are based on configurable rules.
+Attestations are not automatically screening signals. Existing attestation-related code must be independently evaluated for issuer trust, schema validity, wallet binding, expiry, and verification before it is used as evidence in the screening pipeline.
 
 ---
 
 Roadmap
 
-Current MVP
+Current Focus
 
-- [x] FastAPI screening service.
-- [x] Solana JSON-RPC adapter.
-- [x] Provider-neutral WalletSignals contract.
-- [x] Six explainable screening rules.
-- [x] Weighted risk evaluation.
-- [x] Wallet assessments and connected clusters.
-- [x] Evidence, confidence, and coverage reporting.
-- [x] Optional Redis caching.
-- [x] Benchmark CLI.
-- [x] Standalone ML prototype separated from the MVP backend.
+- Validate the screening pipeline against a configured testnet RPC provider.
+- Build an independently labeled wallet evaluation dataset.
+- Measure detection performance and false-positive behavior.
+- Improve transaction coverage and reliability.
 
-Next Steps
+Future Development
 
-- [ ] Validate screening against a configured testnet RPC provider.
-- [ ] Build an independently labeled wallet evaluation dataset.
-- [ ] Publish reproducible benchmark results.
-- [ ] Improve historical transaction coverage.
-- [ ] Evaluate attestation signals independently.
-- [ ] Expand analyst review and campaign workflows.
-- [ ] Evaluate additional blockchain data adapters.
-- [ ] Improve screening history and auditability.
+- Expanded historical transaction indexing.
+- Additional blockchain data adapters.
+- Campaign-level screening workflows.
+- Analyst review and investigation tools.
+- Screening history and auditability.
+- Independent evaluation of attestation-based signals.
 
 ---
 
 Contributing
 
-Contributions, feedback, and technical discussions are welcome.
+We welcome developers, researchers, and Web3 builders interested in improving transparent trust and risk infrastructure.
 
-If you want to contribute:
+To contribute:
 
 1. Fork the repository.
 2. Create a feature branch.
-3. Make your changes.
-4. Add or update tests where appropriate.
-5. Submit a pull request describing the changes.
+3. Implement your changes.
+4. Add or update relevant tests.
+5. Submit a pull request with a clear explanation.
 
-For major changes, open an issue first to discuss the proposed implementation.
+For major changes, open an issue before implementation.
 
-Repository:
-
-https://github.com/Zakariasisu5/Credlayer
+Repository: https://github.com/Zakariasisu5/Credlayer
 
 ---
 
 Project Links
 
 - Website: https://credlayer1.vercel.app
-- GitHub: https://github.com/Zakariasisu5/Credlayer
 - GitHub Organization: https://github.com/credlayer
 - API Documentation: https://credlayer-production-2a8d1c04.up.railway.app/docs
 - Colosseum Project: https://colosseum.com/arena/projects/credlayer-1
@@ -606,4 +485,8 @@ See the repository's "LICENSE" file for the applicable licensing terms.
 
 ---
 
-CredLayer — Building explainable trust infrastructure for Web3.
+<p align="center">CredLayer
+
+Making on-chain trust more transparent, explainable, and measurable.
+
+</p>
