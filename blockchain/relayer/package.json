@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "ts-node-dev src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "node --require ts-node/register --test tests/attestation-verify.test.ts"
   },
   "dependencies": {
     "@solana/web3.js": "^1.90.0",

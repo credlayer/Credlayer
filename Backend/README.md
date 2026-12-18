@@ -461,3 +461,17 @@ use **Try it out**. cURL:
 curl -X POST "$API_URL/api/v1/screen" -H "X-API-Key: $KEY" \
   -H "Content-Type: application/json" -d '{"wallets": ["<solana address>"]}'
 ```
+
+## SAS attestation evidence in screening
+
+`POST /api/v1/screen` also reads existing Solana Attestation Service attestations through the
+relayer's read-only `GET /api/v1/attestations/:wallet` (no attestations are issued while screening).
+Set `RELAYER_URL` and `RELAYER_API_KEY` on the API service. On the relayer, set `CREDENTIAL_PDA`,
+`SCHEMA_PDA` and an issuer allow-list (`ATTESTATION_ISSUERS`, `ISSUER_PUBLIC_KEY`, or the existing
+`ISSUER_PRIVATE_KEY`); without an issuer the lookup fails closed with 503.
+
+Each assessment carries a separate `attestation` object (`source: sas_attestation`). A missing,
+expired or invalid attestation is never a risk signal. If transaction data is unavailable but at
+least one verified attestation exists, the response has `assessmentMode: "partial_attestation_only"`,
+no clusters, no scores, and `unknown` risk for wallets without a verified attestation. If neither
+source can supply evidence, the endpoint returns the usual 503 `SCORING_UNAVAILABLE`.

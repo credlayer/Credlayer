@@ -49,9 +49,30 @@ class EvidenceFactor(CamelModel):
     evidence: list[str] = Field(default_factory=list)
 
 
+class AttestationEvidence(CamelModel):
+    """Verified on-chain SAS attestation evidence, kept separate from transaction signals.
+
+    `status` is the relayer's verification outcome (verified, not_found, expired,
+    invalid_issuer, invalid_schema, ...) or `unavailable` when the lookup itself failed.
+    Only `verified` carries trust data; every other status is non-evidence, never a risk signal.
+    """
+
+    source: str = "sas_attestation"
+    status: str
+    verified: bool = False
+    trust_score: int | None = None
+    risk_level: str | None = None
+    issuer: str | None = None
+    expires_at: datetime | None = None
+    attestation_pda: str | None = None
+
+
 class WalletAssessment(CamelModel):
     address: str
     risk_level: str
+    # "transaction_analysis" (cohort signals computed) or "attestation_only" (partial).
+    assessment_type: str = "transaction_analysis"
+    attestation: AttestationEvidence | None = None
     risk_score: float | None = None
     factors: list[EvidenceFactor] = Field(default_factory=list)
     confidence: float = Field(ge=0, le=1)

@@ -13,7 +13,18 @@ from credlayer.core.config import get_settings
 from credlayer.core.errors import ServiceUnavailableError
 from credlayer.schemas.common import CamelModel
 from credlayer.sybil.address import is_solana_address
-from credlayer.sybil.models import ScreeningCluster, SignalThresholds, WalletAssessment
+from credlayer.sybil.attestations import (
+    RISK_MAP,
+    RelayerAttestationClient,
+    attestations_configured,
+    fetch_attestations,
+)
+from credlayer.sybil.models import (
+    AttestationEvidence,
+    ScreeningCluster,
+    SignalThresholds,
+    WalletAssessment,
+)
 from credlayer.sybil.scorer import Scorer
 from credlayer.sybil.solana import ProviderUnavailable, SolanaWalletSignalProvider
 
@@ -33,9 +44,22 @@ class ScreenSummary(CamelModel):
     high_risk: int
     medium_risk: int
     low_risk: int
+    unknown_risk: int = 0
+
+
+class ScreenSources(CamelModel):
+    """Availability of each evidence source for this request."""
+
+    transactions: str  # ok | unavailable | not_configured
+    attestations: str  # ok | partial | unavailable | not_configured
 
 
 class ScreenResponse(CamelModel):
+    # "complete": transaction cohort analysis ran. "partial_attestation_only": transaction
+    # data was unavailable; only verified SAS attestations were used and no cohort
+    # analysis (shared funding, synchronized behaviour) was performed.
+    assessment_mode: str = "complete"
+    sources: ScreenSources | None = None
     clusters: list[ScreeningCluster]
     assessments: list[WalletAssessment]
     summary: ScreenSummary
@@ -67,53 +91,103 @@ async def screen_wallets(
             status_code=400, detail="Signal thresholds or weights are invalid."
         ) from exc
     settings = get_settings()
-    if not settings.database_url or not settings.solana_endpoint:
+    tx_configured = bool(settings.solana_endpoint)
+    att_configured = attestations_configured(settings)
+    if not settings.database_url or not (tx_configured or att_configured):
         raise ServiceUnavailableError("Screening is not configured.")
 
-    try:
+    async def load_transactions():
+        if not tx_configured:
+            return None
         try:
-            cache = get_redis() if settings.redis_url else None
-        except RuntimeError:
-            cache = None
-        provider = SolanaWalletSignalProvider(settings, cache=cache)
-        try:
-            results = await asyncio.gather(
-                *(provider.fetch(address) for address in wallets), return_exceptions=True
+            try:
+                cache = get_redis() if settings.redis_url else None
+            except RuntimeError:
+                cache = None
+            provider = SolanaWalletSignalProvider(settings, cache=cache)
+            try:
+                results = await asyncio.gather(
+                    *(provider.fetch(address) for address in wallets), return_exceptions=True
+                )
+                failure = next(
+                    (result for result in results if isinstance(result, BaseException)), None
+                )
+                if failure is not None:
+                    raise failure
+                return results
+            finally:
+                close = getattr(provider, "close", None)
+                if close is not None:
+                    await close()
+        except ProviderUnavailable as exc:
+            logger.error(
+                "screen_provider_failure",
+                reason=exc.reason,
+                rpc_method=exc.method,
+                upstream_status=exc.status,
+                detail=exc.detail,
             )
-            failure = next(
-                (result for result in results if isinstance(result, BaseException)), None
-            )
-            if failure is not None:
-                raise failure
-            normalized = results
-        finally:
-            close = getattr(provider, "close", None)
-            if close is not None:
-                await close()
-    except ProviderUnavailable as exc:
-        logger.error(
-            "screen_provider_failure",
-            reason=exc.reason,
-            rpc_method=exc.method,
-            upstream_status=exc.status,
-            detail=exc.detail,
-        )
-        raise ServiceUnavailableError(
-            "The configured Solana data source is temporarily unavailable."
-        ) from exc
+            return None
 
-    try:
-        assessments, clusters = Scorer().score(normalized, body.thresholds)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=400, detail="Signal thresholds or weights are invalid."
-        ) from exc
+    async def load_attestations() -> dict[str, AttestationEvidence] | None:
+        if not att_configured:
+            return None
+        client = RelayerAttestationClient(settings)
+        try:
+            return await fetch_attestations(client, wallets)
+        finally:
+            await client.close()
+
+    normalized, attestations = await asyncio.gather(load_transactions(), load_attestations())
+    att_state = (
+        "not_configured"
+        if attestations is None
+        else "unavailable"
+        if all(a.status == "unavailable" for a in attestations.values())
+        else "partial"
+        if any(a.status == "unavailable" for a in attestations.values())
+        else "ok"
+    )
+    sources = ScreenSources(
+        transactions="ok"
+        if normalized is not None
+        else ("unavailable" if tx_configured else "not_configured"),
+        attestations=att_state,
+    )
+
+    if normalized is not None:
+        try:
+            assessments, clusters = Scorer().score(normalized, body.thresholds)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400, detail="Signal thresholds or weights are invalid."
+            ) from exc
+        mode = "complete"
+        if attestations is not None:
+            for item in assessments:
+                item.attestation = attestations[item.address]
+                if attestations[item.address].status == "unavailable":
+                    item.limitations.append(
+                        "SAS attestation lookup was unavailable; attestation evidence is missing."
+                    )
+    else:
+        # Transaction data unavailable: only verified attestations can support a partial result.
+        if not attestations or not any(a.verified for a in attestations.values()):
+            raise ServiceUnavailableError(
+                "The configured Solana data source is temporarily unavailable."
+            )
+        mode = "partial_attestation_only"
+        clusters = []
+        assessments = [_attestation_only_assessment(w, attestations[w]) for w in wallets]
+
     counts = {
         level: sum(1 for item in assessments if item.risk_level == level)
-        for level in ("high", "medium", "low")
+        for level in ("high", "medium", "low", "unknown")
     }
     return ok(
         ScreenResponse(
+            assessment_mode=mode,
+            sources=sources,
             clusters=clusters,
             assessments=assessments,
             summary=ScreenSummary(
@@ -122,6 +196,42 @@ async def screen_wallets(
                 high_risk=counts["high"],
                 medium_risk=counts["medium"],
                 low_risk=counts["low"],
+                unknown_risk=counts["unknown"],
             ),
         )
+    )
+
+
+def _attestation_only_assessment(address: str, evidence: AttestationEvidence) -> WalletAssessment:
+    """Partial assessment built only from a verified SAS attestation.
+
+    No transaction signals are produced, so score, coverage and confidence stay empty.
+    A wallet without a verified attestation is "unknown", never "high".
+    """
+    limitations = [
+        "Partial assessment: transaction data was unavailable, so no cohort analysis "
+        "(shared funding, synchronized behaviour) was performed."
+    ]
+    if evidence.verified and evidence.risk_level:
+        level = RISK_MAP[evidence.risk_level]
+    else:
+        level = "unknown"
+        limitations.append(
+            {
+                "not_found": "No SAS attestation exists for this wallet; absence is not a risk signal.",
+                "unavailable": "SAS attestation lookup was unavailable for this wallet.",
+            }.get(
+                evidence.status,
+                f"SAS attestation was not accepted ({evidence.status}); it is not used as evidence.",
+            )
+        )
+    return WalletAssessment(
+        address=address,
+        risk_level=level,
+        assessment_type="attestation_only",
+        attestation=evidence,
+        risk_score=None,
+        confidence=0,
+        data_coverage=0,
+        limitations=limitations,
     )

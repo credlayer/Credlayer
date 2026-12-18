@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     solana_rpc_url: str | None = None
     helius_api_key: SecretStr | None = None
     screening_api_key: SecretStr | None = None
+    # Existing SAS relayer (blockchain/relayer); used read-only to verify attestations.
+    relayer_url: str | None = None
+    relayer_api_key: SecretStr | None = None
+    relayer_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
     solana_history_limit: int = Field(default=100, ge=1, le=1000)
     signal_cache_ttl_seconds: int = Field(default=300, ge=0, le=86400)
     rpc_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
