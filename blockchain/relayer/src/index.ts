@@ -12,10 +12,10 @@ import {
 } from '@solana/web3.js';
 import {
     getCreateAttestationInstruction,
-    deriveAttestationPda,
-    getAttestationDecoder
+    deriveAttestationPda
 } from 'sas-lib';
 import bs58 from 'bs58';
+import { verifyAttestationAccount } from './attestation';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -58,79 +58,40 @@ const connection = new Connection(
 );
 const SAS_PROGRAM_ID = new PublicKey('22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG');
 
-/**
- * Decode and validate a CredLayer trust attestation using official sas-lib decoder.
- * 
- * This uses the official getAttestationDecoder() from sas-lib to ensure compatibility
- * with any SAS account layout changes. The custom data payload is then extracted
- * from the decoded attestation.
- * 
- * Returns decoded trust score and risk level if valid, null otherwise.
- */
 function decodeTrustAttestation(
     accountData: Buffer,
     targetWallet: PublicKey,
     credentialPda: PublicKey,
     schemaPda: PublicKey,
 ): { trustScore: number; riskLevel: string } | null {
-    try {
-        // Use official sas-lib decoder for robust account parsing
-        const decoder = getAttestationDecoder();
-        const attestation = decoder.decode(new Uint8Array(accountData));
-
-        // Verify the attestation matches our expected parameters
-        const targetWalletBase58 = targetWallet.toBase58();
-        const credentialBase58 = credentialPda.toBase58();
-        const schemaBase58 = schemaPda.toBase58();
-
-        if (attestation.nonce !== targetWalletBase58) {
-            console.log('[Decode] Nonce mismatch:', {
-                expected: targetWalletBase58,
-                actual: attestation.nonce,
-            });
-            return null;
-        }
-        if (attestation.credential !== credentialBase58) {
-            console.log('[Decode] Credential mismatch:', {
-                expected: credentialBase58,
-                actual: attestation.credential,
-            });
-            return null;
-        }
-        if (attestation.schema !== schemaBase58) {
-            console.log('[Decode] Schema mismatch:', {
-                expected: schemaBase58,
-                actual: attestation.schema,
-            });
-            return null;
-        }
-
-        // Decode the custom data payload: u16 trust_score + u32 length + UTF-8 risk_level
-        const dataPayload = Buffer.from(attestation.data);
-        if (dataPayload.length < 6) {
-            console.log('[Decode] Data payload too short:', dataPayload.length);
-            return null;
-        }
-
-        const trustScore = dataPayload.readUInt16LE(0);
-        const riskLength = dataPayload.readUInt32LE(2);
-        
-        if (trustScore > 1000 || riskLength !== dataPayload.length - 6) {
-            console.log('[Decode] Invalid trust score or length:', { trustScore, riskLength, payloadLength: dataPayload.length });
-            return null;
-        }
-
-        const riskLevel = dataPayload.toString('utf8', 6);
-        if (!['LOW', 'MEDIUM', 'HIGH', 'MINIMAL'].includes(riskLevel)) {
-            console.log('[Decode] Invalid risk level:', riskLevel);
-            return null;
-        }
-
-        return { trustScore, riskLevel };
-    } catch (error) {
-        console.error('[Decode Error]', error);
+    // Issuance-time idempotency check: owner is verified by callers; issuer and
+    // expiry are deliberately not enforced here (read-side verification does).
+    const result = verifyAttestationAccount(
+        { owner: SAS_PROGRAM_ID, data: accountData },
+        { wallet: targetWallet, credentialPda, schemaPda, programId: SAS_PROGRAM_ID },
+    );
+    if (!result.attestation) {
+        console.log('[Decode] Attestation rejected:', result.status);
         return null;
     }
+    return { trustScore: result.attestation.trustScore, riskLevel: result.attestation.riskLevel };
+}
+
+/** Authorized issuer public keys: ATTESTATION_ISSUERS, ISSUER_PUBLIC_KEY, or derived from ISSUER_PRIVATE_KEY. */
+function getAuthorizedIssuers(): string[] {
+    const explicit = [process.env.ATTESTATION_ISSUERS, process.env.ISSUER_PUBLIC_KEY]
+        .flatMap(value => (value || '').split(','))
+        .map(value => value.trim())
+        .filter(Boolean);
+    if (explicit.length > 0) return explicit;
+    try {
+        if (process.env.ISSUER_PRIVATE_KEY) {
+            return [Keypair.fromSecretKey(bs58.decode(process.env.ISSUER_PRIVATE_KEY)).publicKey.toBase58()];
+        }
+    } catch {
+        /* fall through: unconfigured */
+    }
+    return [];
 }
 
 /**
@@ -194,69 +155,53 @@ app.get('/health', (_req: Request, res: Response) => {
  */
 app.get('/api/v1/attestations/:targetWallet', async (req: Request, res: Response) => {
     const requestId = Date.now() + Math.random().toString(36).substr(2, 9);
-    const targetWalletParam = req.params.targetWallet;
-    
+
+    let targetWallet: PublicKey;
     try {
-        const targetWallet = new PublicKey(targetWalletParam);
-        
+        targetWallet = new PublicKey(req.params.targetWallet);
+    } catch {
+        return res.status(400).json({ success: false, error: 'Invalid wallet address.' });
+    }
+
+    try {
         const credentialPdaStr = process.env.CREDENTIAL_PDA;
         const schemaPdaStr = process.env.SCHEMA_PDA;
-        
-        if (!credentialPdaStr || !schemaPdaStr) {
-            console.error(`[CHECK-${requestId}] ERROR: Missing credential or schema PDA`);
-            return res.status(503).json({ success: false });
+        const authorizedIssuers = getAuthorizedIssuers();
+
+        // Fail closed: without the credential, schema and an issuer allow-list we cannot verify authenticity.
+        if (!credentialPdaStr || !schemaPdaStr || authorizedIssuers.length === 0) {
+            console.error(`[CHECK-${requestId}] ERROR: Missing credential, schema or issuer configuration`);
+            return res.status(503).json({ success: false, error: 'Attestation verification is not configured.' });
         }
 
         const credentialPda = new PublicKey(credentialPdaStr);
         const schemaPda = new PublicKey(schemaPdaStr);
-
-        // Derive attestation PDA using shared helper
         const attestationPda = await getAttestationPda(targetWallet, credentialPda, schemaPda);
-        
-        console.log(`[CHECK-${requestId}] PDA_DEBUG: {
-  wallet: ${targetWallet.toBase58()},
-  credential: ${credentialPda.toBase58()},
-  schema: ${schemaPda.toBase58()},
-  nonce: ${targetWallet.toBase58()},
-  attestationPda: ${attestationPda.toBase58()}
-}`);
-
         const accountInfo = await connection.getAccountInfo(attestationPda);
-        console.log(`[CHECK-${requestId}] ACCOUNT_DEBUG: {
-  exists: ${accountInfo !== null},
-  owner: ${accountInfo?.owner.toBase58() || 'N/A'},
-  dataLength: ${accountInfo?.data.length || 0},
-  lamports: ${accountInfo?.lamports || 0},
-  executable: ${accountInfo?.executable || false}
-}`);
-        
-        const attestation = accountInfo?.owner.equals(SAS_PROGRAM_ID)
-            ? decodeTrustAttestation(
-                accountInfo.data,
-                targetWallet,
-                credentialPda,
-                schemaPda,
-            )
-            : null;
-        
-        if (attestation) {
-            console.log(`[CHECK-${requestId}] ATTESTATION: verified=true, trustScore=${attestation.trustScore}, riskLevel=${attestation.riskLevel}`);
-        } else if (accountInfo) {
-            console.log(`[CHECK-${requestId}] WARNING: Account exists but decode failed. Owner=${accountInfo.owner.toBase58()}, dataLen=${accountInfo.data.length}`);
-        } else {
-            console.log(`[CHECK-${requestId}] INFO: No attestation found (account does not exist)`);
-        }
+
+        const check = verifyAttestationAccount(accountInfo, {
+            wallet: targetWallet,
+            credentialPda,
+            schemaPda,
+            programId: SAS_PROGRAM_ID,
+            authorizedIssuers,
+            nowSeconds: Math.floor(Date.now() / 1000),
+        });
+        console.log(`[CHECK-${requestId}] wallet=${targetWallet.toBase58()} status=${check.status}`);
 
         return res.json({
             success: true,
-            data: { verified: attestation !== null, attestation },
+            data: {
+                verified: check.status === 'verified',
+                status: check.status,
+                attestation: check.attestation,
+                attestationPda: attestationPda.toBase58(),
+            },
         });
     } catch (error) {
+        // An RPC or derivation failure is NOT "no attestation": report it as unavailable.
         console.error(`[CHECK-${requestId}] ERROR:`, error);
-        return res.json({
-            success: true,
-            data: { verified: false, attestation: null },
-        });
+        return res.status(503).json({ success: false, error: 'Attestation lookup unavailable.' });
     }
 });
 
