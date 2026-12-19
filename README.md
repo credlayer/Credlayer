@@ -52,7 +52,7 @@ flowchart LR
     H --> I[Weighted aggregation]
     I --> J[Assessments, clusters,<br/>evidence, coverage]
     J --> A
-```
+
 
 1. A launchpad submits a group of wallet addresses.
 2. The Solana adapter fetches transaction history from the configured RPC provider.
