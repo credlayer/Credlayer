@@ -20,39 +20,58 @@ Find suspicious wallet relationships, see the evidence, and make better particip
 
 ---
 
+## Contents
+
+- [Overview](#overview)
+- [Why it exists](#why-it-exists)
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Screening rules](#screening-rules)
+- [API quick start](#api-quick-start)
+- [Run it locally](#run-it-locally)
+- [Benchmarking](#benchmarking)
+- [Repository layout](#repository-layout)
+- [Status](#status)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
 ## Overview
 
-CredLayer is an open-source screening API for Web3 applications. The current MVP does Sybil screening for Solana launchpads: you submit a group of wallets, and it returns an assessment for each one, the clusters of wallets that look connected, and the evidence behind every flag.
+CredLayer is an open-source screening API for Web3 applications. The current MVP does **Sybil screening for Solana launchpads**: submit a group of wallets and get back an assessment for each one, the clusters of wallets that look connected, and the evidence behind every flag.
 
-It is **advisory**. CredLayer never bans or rejects anyone. Your application makes the final call.
+> **Advisory only.** CredLayer never bans or rejects anyone. Your application makes the final call.
 
 | You get | Meaning |
 | --- | --- |
-| Wallet assessments | A risk level per wallet |
-| Connected clusters | Wallets that appear to act together |
-| Triggered rules | Which screening rules fired |
-| Evidence | The transactions and links that support each flag |
-| Confidence and coverage | How much transaction data was actually available |
+| **Wallet assessments** | A risk level per wallet |
+| **Connected clusters** | Wallets that appear to act together |
+| **Triggered rules** | Which screening rules fired |
+| **Evidence** | The transactions and links behind each flag |
+| **Confidence and coverage** | How much transaction data was actually available |
 
 ## Why it exists
 
-Participation systems assume one wallet equals one participant. One operator can run many wallets to farm airdrops, reward campaigns, or launchpad allocations, while real users lose out. Checking wallets one at a time misses the relationships between them. CredLayer evaluates the group.
+Participation systems assume one wallet equals one participant. A single operator can run many wallets to farm airdrops, reward campaigns, or launchpad allocations, while real users lose out. Checking wallets one at a time misses the relationships between them. CredLayer evaluates the **group**.
 
 ## How it works
 
 ```mermaid
-flowchart LR
-    A[Launchpad] -->|POST /api/v1/screen| B[REST API]
-    B --> C[API key auth]
-    C --> D[Screening orchestrator]
-    D --> E[Solana adapter]
-    E --> F[(Solana RPC)]
-    E --> G[WalletSignals]
-    G --> H[Six screening rules]
-    H --> I[Weighted aggregation]
-    I --> J[Assessments, clusters,<br/>evidence, coverage]
+flowchart TD
+    A["Launchpad"] -->|"POST /api/v1/screen"| B["REST API"]
+    B --> C["API key auth"]
+    C --> D["Screening orchestrator"]
+    D --> E["Solana adapter"]
+    E <--> F[("Solana RPC")]
+    E --> G["WalletSignals"]
+    G --> H["Six screening rules"]
+    H --> I["Weighted aggregation"]
+    I --> J["Assessments, clusters,<br/>evidence, coverage"]
     J --> A
-
+```
 
 1. A launchpad submits a group of wallet addresses.
 2. The Solana adapter fetches transaction history from the configured RPC provider.
@@ -63,20 +82,61 @@ flowchart LR
 
 `WalletSignals` is the architectural boundary: rules never see provider-specific data, so the engine is not tied to one RPC provider.
 
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Clients["Clients"]
+        L["Launchpad backend"]
+        W["Web app<br/>(Next.js)"]
+    end
+
+    subgraph Backend["Backend (FastAPI)"]
+        API["REST API + auth"]
+        ORC["Screening orchestrator"]
+        RULES["Rules engine<br/>(6 rules)"]
+        AGG["Aggregation + clustering"]
+    end
+
+    subgraph Data["Data layer"]
+        ADP["Solana adapter"]
+        SIG["WalletSignals<br/>(provider-neutral)"]
+    end
+
+    subgraph Infra["Infrastructure"]
+        PG[("PostgreSQL")]
+        RD[("Redis<br/>optional cache")]
+        RPC[("Solana RPC")]
+    end
+
+    L --> API
+    W --> API
+    API --> ORC
+    ORC --> ADP
+    ADP --> RPC
+    ADP --> SIG
+    SIG --> RULES
+    RULES --> AGG
+    AGG --> API
+    API --- PG
+    ORC -.-> RD
+```
+
 ## Screening rules
 
 | Rule | What it looks at | Caveat |
 | --- | --- | --- |
-| Shared funding source | Wallets funded by a common address | Shared funding alone does not prove common ownership |
-| Synchronized activity | Similar actions in short time windows | Popular apps can cause the same pattern |
-| Campaign freshness | Activity recency relative to the campaign start you supply | Needs a campaign start in the request |
-| Repeated behavior | Repeated program interactions or amounts | Common usage also looks similar |
-| Fan-in / fan-out | Funds moving into or out of many wallets | Context, not proof |
-| Limited history | Too little transaction history | A data gap, not evidence of wrongdoing |
+| **Shared funding source** | Wallets funded by a common address | Shared funding alone does not prove common ownership |
+| **Synchronized activity** | Similar actions in short time windows | Popular apps can cause the same pattern |
+| **Campaign freshness** | Activity recency relative to the campaign start you supply | Needs a campaign start in the request |
+| **Repeated behavior** | Repeated program interactions or amounts | Common usage also looks similar |
+| **Fan-in / fan-out** | Funds moving into or out of many wallets | Context, not proof |
+| **Limited history** | Too little transaction history | A data gap, not evidence of wrongdoing |
 
 ## API quick start
 
-Base URL: `https://credlayer-production-2a8d1c04.up.railway.app` · Interactive docs: [`/docs`](https://credlayer-production-2a8d1c04.up.railway.app/docs)
+**Base URL:** `https://credlayer-production-2a8d1c04.up.railway.app`
+**Interactive docs:** [`/docs`](https://credlayer-production-2a8d1c04.up.railway.app/docs)
 
 ```bash
 curl -X POST https://credlayer-production-2a8d1c04.up.railway.app/api/v1/screen \
@@ -90,11 +150,11 @@ curl -X POST https://credlayer-production-2a8d1c04.up.railway.app/api/v1/screen 
 - The response includes `summary` counts (wallets screened, clusters flagged, high, medium, low, and unknown risk) plus per-wallet and per-cluster results.
 - Keep API keys on the server. Never put them in frontend code or a public repo.
 
-**A failed data fetch is not a low-risk result.** If the Solana data source is unavailable, the API returns `503 SCORING_UNAVAILABLE`. Treat that as a screening failure: retry or defer the review.
+> **A failed data fetch is not a low-risk result.** If the Solana data source is unavailable, the API returns `503 SCORING_UNAVAILABLE`. Treat that as a screening failure: retry or defer the review.
 
 ## Run it locally
 
-You need Python with [uv](https://docs.astral.sh/uv/), PostgreSQL, a Solana RPC endpoint, and optionally Redis.
+**Requirements:** Python with [uv](https://docs.astral.sh/uv/), PostgreSQL, a Solana RPC endpoint, and optionally Redis.
 
 ```bash
 git clone https://github.com/Zakariasisu5/Credlayer.git
@@ -131,7 +191,7 @@ uv run python scripts/benchmark.py wallets.txt \
 
 The JSON report covers configuration, label provenance and quality, data coverage, coverage gaps, and metrics.
 
-CredLayer does **not** claim verified accuracy, precision, recall, or false-positive rates. Those need an independently labeled dataset and reproducible runs.
+> CredLayer does **not** claim verified accuracy, precision, recall, or false-positive rates. Those need an independently labeled dataset and reproducible runs.
 
 ## Repository layout
 
@@ -146,11 +206,11 @@ docs/         Backend, blockchain, and frontend specifications
 
 | Capability | Status |
 | --- | --- |
-| Screening endpoint, Solana RPC adapter, WalletSignals | Implemented |
-| Six weighted rules, clusters, evidence, confidence and coverage | Implemented |
-| API-key auth, benchmark CLI | Implemented |
-| Redis caching | Optional |
-| Independently validated detection performance | Not yet |
+| Screening endpoint, Solana RPC adapter, WalletSignals | ✅ Implemented |
+| Six weighted rules, clusters, evidence, confidence and coverage | ✅ Implemented |
+| API-key auth, benchmark CLI | ✅ Implemented |
+| Redis caching | 🟡 Optional |
+| Independently validated detection performance | ⬜ Not yet |
 
 ## Limitations
 
