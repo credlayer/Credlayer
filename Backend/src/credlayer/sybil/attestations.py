@@ -80,9 +80,18 @@ def _parse(data: dict) -> AttestationEvidence:
     if status not in _KNOWN_STATUSES:
         raise ValueError("unknown status")
     pda = data.get("attestationPda")
+    network = data.get("network")
+    is_test_data = bool(
+        data.get("isTestData", network in {"devnet", "testnet"} if network else False)
+    )
     attestation = data.get("attestation")
     if status != "verified" or not attestation:
-        return AttestationEvidence(status=status, attestation_pda=pda)
+        return AttestationEvidence(
+            status=status,
+            attestation_pda=pda,
+            network=network,
+            is_test_data=is_test_data,
+        )
     risk = attestation["riskLevel"]
     if risk not in RISK_MAP:
         raise ValueError("unknown risk level")
@@ -95,6 +104,8 @@ def _parse(data: dict) -> AttestationEvidence:
         issuer=attestation.get("issuer"),
         expires_at=datetime.fromtimestamp(expiry, UTC) if expiry else None,
         attestation_pda=pda,
+        network=network,
+        is_test_data=is_test_data,
     )
 
 

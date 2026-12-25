@@ -12,6 +12,7 @@ import {
 } from '@solana/web3.js';
 import {
     getCreateAttestationInstruction,
+    getCloseAttestationInstruction,
     deriveAttestationPda
 } from 'sas-lib';
 import bs58 from 'bs58';
@@ -57,13 +58,27 @@ const connection = new Connection(
     'confirmed'
 );
 const SAS_PROGRAM_ID = new PublicKey('22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG');
+const DEFAULT_ATTESTATION_TTL_DAYS = 30;
+
+function getAttestationNetwork(): string {
+    const configured = (process.env.ATTESTATION_NETWORK || '').trim();
+    if (configured) return configured;
+    const rpcUrl = (process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com').toLowerCase();
+    if (rpcUrl.includes('devnet')) return 'devnet';
+    if (rpcUrl.includes('testnet')) return 'testnet';
+    return 'mainnet-beta';
+}
+
+function isTestNetwork(network: string): boolean {
+    return network !== 'mainnet-beta';
+}
 
 function decodeTrustAttestation(
     accountData: Buffer,
     targetWallet: PublicKey,
     credentialPda: PublicKey,
     schemaPda: PublicKey,
-): { trustScore: number; riskLevel: string } | null {
+): { trustScore: number; riskLevel: string; expiry: number } | null {
     // Issuance-time idempotency check: owner is verified by callers; issuer and
     // expiry are deliberately not enforced here (read-side verification does).
     const result = verifyAttestationAccount(
@@ -74,7 +89,11 @@ function decodeTrustAttestation(
         console.log('[Decode] Attestation rejected:', result.status);
         return null;
     }
-    return { trustScore: result.attestation.trustScore, riskLevel: result.attestation.riskLevel };
+    return {
+        trustScore: result.attestation.trustScore,
+        riskLevel: result.attestation.riskLevel,
+        expiry: result.attestation.expiry,
+    };
 }
 
 /** Authorized issuer public keys: ATTESTATION_ISSUERS, ISSUER_PUBLIC_KEY, or derived from ISSUER_PRIVATE_KEY. */
@@ -134,11 +153,14 @@ function toV1Instruction(ix: any): TransactionInstruction {
 
 // Health check endpoint for FastAPI or monitoring tools
 app.get('/health', (_req: Request, res: Response) => {
+    const network = getAttestationNetwork();
     res.json({
         status: 'ok',
         service: 'credlayer-relayer',
         version: '2.0.0-official-decoder',
         environment: process.env.ENVIRONMENT || 'unknown',
+        network,
+        isTestData: isTestNetwork(network),
         commit: process.env.GIT_COMMIT || 'ceafff1'
     });
 });
@@ -187,6 +209,7 @@ app.get('/api/v1/attestations/:targetWallet', async (req: Request, res: Response
             authorizedIssuers,
             nowSeconds: Math.floor(Date.now() / 1000),
         });
+        const network = getAttestationNetwork();
         console.log(`[CHECK-${requestId}] wallet=${targetWallet.toBase58()} status=${check.status}`);
 
         return res.json({
@@ -196,6 +219,8 @@ app.get('/api/v1/attestations/:targetWallet', async (req: Request, res: Response
                 status: check.status,
                 attestation: check.attestation,
                 attestationPda: attestationPda.toBase58(),
+                network,
+                isTestData: isTestNetwork(network),
             },
         });
     } catch (error) {
@@ -224,7 +249,10 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
     let attestationPda: PublicKey | undefined;
     let targetWalletKey: PublicKey | undefined;
     try {
-        const { targetWallet, trustScore, riskLevel } = req.body;
+        const { targetWallet, trustScore, riskLevel, ttlDays, expiresAt, refresh, forceReissue } = req.body;
+        const shouldRefresh = Boolean(refresh || forceReissue);
+        const network = getAttestationNetwork();
+        const testData = isTestNetwork(network);
 
         if (!targetWallet || trustScore === undefined || !riskLevel) {
             console.log(`[ISSUE-${requestId}] ERROR: Missing required parameters`);
@@ -241,6 +269,24 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
             return res.status(400).json({ success: false, error: "Invalid risk level" });
         }
         const normalizedRiskLevel = String(riskLevel).toUpperCase();
+
+        const nowSeconds = Math.floor(Date.now() / 1000);
+        let expiryBigInt: bigint;
+        if (expiresAt !== undefined && expiresAt !== null) {
+            const parsedExpiresAt = Number(expiresAt);
+            if (!Number.isInteger(parsedExpiresAt) || parsedExpiresAt < 0 || (parsedExpiresAt !== 0 && parsedExpiresAt <= nowSeconds)) {
+                return res.status(400).json({ success: false, error: "Invalid expiresAt timestamp" });
+            }
+            expiryBigInt = BigInt(parsedExpiresAt);
+        } else if (ttlDays !== undefined && ttlDays !== null) {
+            const parsedTtlDays = Number(ttlDays);
+            if (!Number.isFinite(parsedTtlDays) || parsedTtlDays < 0) {
+                return res.status(400).json({ success: false, error: "Invalid ttlDays" });
+            }
+            expiryBigInt = parsedTtlDays === 0 ? 0n : BigInt(nowSeconds + Math.round(parsedTtlDays * 86400));
+        } else {
+            expiryBigInt = BigInt(nowSeconds + DEFAULT_ATTESTATION_TTL_DAYS * 86400);
+        }
 
         const credentialPdaStr = process.env.CREDENTIAL_PDA;
         const schemaPdaStr = process.env.SCHEMA_PDA;
@@ -280,6 +326,7 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
   lamports: ${existingAccount?.lamports || 0}
 }`);
         
+        let needsCloseBeforeCreate = false;
         if (existingAccount) {
             // Verify owner is SAS_PROGRAM_ID
             if (!existingAccount.owner.equals(SAS_PROGRAM_ID)) {
@@ -302,40 +349,51 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
             );
             
             if (existingAttestation) {
-                console.log(`[ISSUE-${requestId}] SUCCESS: Valid attestation already exists`);
-                console.log(`[ISSUE-${requestId}] ATTESTATION: trustScore=${existingAttestation.trustScore}, riskLevel=${existingAttestation.riskLevel}`);
+                const isExpired = existingAttestation.expiry !== 0 && existingAttestation.expiry <= nowSeconds;
+                if (!shouldRefresh && !isExpired) {
+                    console.log(`[ISSUE-${requestId}] SUCCESS: Valid attestation already exists`);
+                    console.log(`[ISSUE-${requestId}] ATTESTATION: trustScore=${existingAttestation.trustScore}, riskLevel=${existingAttestation.riskLevel}`);
+                    
+                    return res.json({
+                        success: true,
+                        alreadyExists: true,
+                        refreshed: false,
+                        txHash: null,
+                        attestationPda: attestationPda.toBase58(),
+                        wallet: targetWallet,
+                        trustScore: existingAttestation.trustScore,
+                        riskLevel: existingAttestation.riskLevel,
+                        expiry: existingAttestation.expiry,
+                        expiresAt: existingAttestation.expiry > 0 ? new Date(existingAttestation.expiry * 1000).toISOString() : null,
+                        network,
+                        isTestData: testData,
+                    });
+                }
+
+                needsCloseBeforeCreate = true;
+                console.log(`[ISSUE-${requestId}] TRACE: Existing attestation will be closed and reissued (refresh=${shouldRefresh}, isExpired=${isExpired})`);
+            } else {
+                // Account exists but cannot be decoded as valid attestation
+                console.error(`[ISSUE-${requestId}] CONFLICT: PDA contains invalid attestation data`);
+                console.error(`[ISSUE-${requestId}] DIAGNOSTIC: accountOwnerIsValid=${existingAccount.owner.equals(SAS_PROGRAM_ID)}, canDecode=false`);
+                console.error(`[ISSUE-${requestId}] DATA_DUMP: first 32 bytes: ${existingAccount.data.subarray(0, 32).toString('hex')}`);
                 
-                return res.json({
-                    success: true,
-                    alreadyExists: true,
-                    txHash: null,
+                return res.status(409).json({
+                    success: false,
+                    error: "Attestation PDA already exists but contains invalid or unrecognized data. Cannot overwrite existing account.",
                     attestationPda: attestationPda.toBase58(),
-                    wallet: targetWallet,
-                    trustScore: existingAttestation.trustScore,
-                    riskLevel: existingAttestation.riskLevel,
+                    details: {
+                        accountExists: true,
+                        validOwner: existingAccount.owner.equals(SAS_PROGRAM_ID),
+                        canDecode: false,
+                        dataLength: existingAccount.data.length,
+                        lamports: existingAccount.lamports
+                    }
                 });
             }
-            
-            // Account exists but cannot be decoded as valid attestation
-            console.error(`[ISSUE-${requestId}] CONFLICT: PDA contains invalid attestation data`);
-            console.error(`[ISSUE-${requestId}] DIAGNOSTIC: accountOwnerIsValid=${existingAccount.owner.equals(SAS_PROGRAM_ID)}, canDecode=false`);
-            console.error(`[ISSUE-${requestId}] DATA_DUMP: first 32 bytes: ${existingAccount.data.subarray(0, 32).toString('hex')}`);
-            
-            return res.status(409).json({
-                success: false,
-                error: "Attestation PDA already exists but contains invalid or unrecognized data. Cannot overwrite existing account.",
-                attestationPda: attestationPda.toBase58(),
-                details: {
-                    accountExists: true,
-                    validOwner: existingAccount.owner.equals(SAS_PROGRAM_ID),
-                    canDecode: false,
-                    dataLength: existingAccount.data.length,
-                    lamports: existingAccount.lamports
-                }
-            });
         }
 
-        console.log(`[ISSUE-${requestId}] TRACE: No existing attestation found, proceeding with creation...`);
+        console.log(`[ISSUE-${requestId}] TRACE: ${needsCloseBeforeCreate ? 'Closing and reissuing attestation' : 'No existing attestation found, proceeding with creation'}...`);
 
         const issuerKey = process.env.ISSUER_PRIVATE_KEY;
         if (!issuerKey) {
@@ -387,9 +445,25 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
         lengthBuffer.writeUInt32LE(riskBytes.length, 0);
         
         const dataPayload = Buffer.concat([scoreBuffer, lengthBuffer, riskBytes]);
-        console.log(`[ISSUE-${requestId}] PAYLOAD_DEBUG: trustScore=${trustScore}, riskLevel=${normalizedRiskLevel}, payloadLen=${dataPayload.length}, payloadHex=${dataPayload.toString('hex')}`);
+        console.log(`[ISSUE-${requestId}] PAYLOAD_DEBUG: trustScore=${trustScore}, riskLevel=${normalizedRiskLevel}, expiry=${expiryBigInt}, payloadLen=${dataPayload.length}, payloadHex=${dataPayload.toString('hex')}`);
 
-        // Build instruction with identical nonce encoding
+        // Build instruction(s) with identical nonce encoding
+        const instructions: TransactionInstruction[] = [
+            ComputeBudgetProgram.setComputeUnitPrice({
+                microLamports: 100000,
+            }),
+        ];
+
+        if (needsCloseBeforeCreate) {
+            const closeIxV2 = getCloseAttestationInstruction({
+                payer: issuer.publicKey.toBase58() as any,
+                authority: issuer.publicKey.toBase58() as any,
+                credential: credentialPda.toBase58() as any,
+                attestation: attestationPda.toBase58() as any,
+            });
+            instructions.push(toV1Instruction(closeIxV2));
+        }
+
         const v2Ix = getCreateAttestationInstruction({
             payer: issuer.publicKey.toBase58() as any,
             authority: issuer.publicKey.toBase58() as any,
@@ -398,15 +472,11 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
             nonce: wallet.toBase58() as any,  // ✅ CONSISTENT: wallet.toBase58()
             attestation: attestationPda.toBase58() as any,
             data: dataPayload as any,
-            expiry: 0n,
+            expiry: expiryBigInt,
         });
 
-        const v1Ix = toV1Instruction(v2Ix);
-        const priorityFeeIx = ComputeBudgetProgram.setComputeUnitPrice({
-            microLamports: 100000,
-        });
-
-        const tx = new Transaction().add(priorityFeeIx, v1Ix);
+        instructions.push(toV1Instruction(v2Ix));
+        const tx = new Transaction().add(...instructions);
 
         const latestBlockhash = await connection.getLatestBlockhash('confirmed');
         tx.recentBlockhash = latestBlockhash.blockhash;
@@ -429,16 +499,22 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
             throw new Error(`Attestation transaction failed: ${JSON.stringify(confirmation.value.err)}`);
         }
 
-        console.log(`[ISSUE-${requestId}] SUCCESS: Attestation created! Tx Hash: ${txId}`);
+        console.log(`[ISSUE-${requestId}] SUCCESS: Attestation ${needsCloseBeforeCreate ? 'refreshed' : 'created'}! Tx Hash: ${txId}`);
 
+        const expiryNumber = Number(expiryBigInt);
         return res.json({
             success: true,
             alreadyExists: false,
+            refreshed: needsCloseBeforeCreate,
             txHash: txId,
             attestationPda: attestationPda.toBase58(),
             wallet: targetWallet,
             trustScore,
             riskLevel: normalizedRiskLevel,
+            expiry: expiryNumber,
+            expiresAt: expiryNumber > 0 ? new Date(expiryNumber * 1000).toISOString() : null,
+            network,
+            isTestData: testData,
         });
 
     } catch (error: any) {
@@ -461,15 +537,21 @@ app.post('/api/v1/attestations/issue', async (req: Request, res: Response) => {
                         : null;
                     
                     if (existingAttestation) {
+                        const network = getAttestationNetwork();
                         console.log(`[ISSUE-${requestId}] RACE_CONDITION: Attestation was created by concurrent request`);
                         return res.json({
                             success: true,
                             alreadyExists: true,
+                            refreshed: false,
                             txHash: null,
                             attestationPda: attestationPda.toBase58(),
                             wallet: targetWalletKey.toBase58(),
                             trustScore: existingAttestation.trustScore,
                             riskLevel: existingAttestation.riskLevel,
+                            expiry: existingAttestation.expiry,
+                            expiresAt: existingAttestation.expiry > 0 ? new Date(existingAttestation.expiry * 1000).toISOString() : null,
+                            network,
+                            isTestData: isTestNetwork(network),
                         });
                     }
                 }
