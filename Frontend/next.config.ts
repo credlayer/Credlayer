@@ -1,12 +1,37 @@
 import type { NextConfig } from "next";
 
-const backendOrigin = (
+const configuredBackendUrl = (
   process.env.BACKEND_URL ||
   process.env.backend_url ||
   process.env.VITE_API_URL ||
   "https://credlayer-production-2a8d1c04.up.railway.app"
 )
   .trim()
+  .replace(/\/+$/, "");
+const backendUrlWithProtocol = /^https?:\/\//i.test(configuredBackendUrl)
+  ? configuredBackendUrl
+  : `https://${configuredBackendUrl}`;
+let parsedBackendUrl: URL;
+try {
+  parsedBackendUrl = new URL(backendUrlWithProtocol);
+} catch {
+  throw new Error(
+    "BACKEND_URL must be a valid backend URL, for example https://api.example.com.",
+  );
+}
+if (
+  (parsedBackendUrl.protocol !== "http:" &&
+    parsedBackendUrl.protocol !== "https:") ||
+  parsedBackendUrl.username ||
+  parsedBackendUrl.password ||
+  parsedBackendUrl.search ||
+  parsedBackendUrl.hash
+) {
+  throw new Error(
+    "BACKEND_URL must use HTTP or HTTPS and must not contain credentials, a query, or a fragment.",
+  );
+}
+const backendOrigin = `${parsedBackendUrl.origin}${parsedBackendUrl.pathname}`
   .replace(/\/+$/, "")
   .replace(/\/api\/v1$/i, "");
 
