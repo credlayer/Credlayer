@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 export interface DialogProps {
   open: boolean;
@@ -14,6 +14,8 @@ export interface DialogProps {
 
 export function Dialog({ open, onOpenChange, title, description, children, className = "" }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -25,6 +27,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
     if (open) {
       document.addEventListener("keydown", handleEscape);
       document.body.style.overflow = "hidden";
+      dialogRef.current?.focus();
     }
 
     return () => {
@@ -46,18 +49,24 @@ export function Dialog({ open, onOpenChange, title, description, children, class
       {/* Dialog */}
       <div
         ref={dialogRef}
-        className={`relative bg-background border border-border rounded-lg shadow-2xl max-w-md w-full mx-4 ${className}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={`relative bg-background border border-border rounded-lg shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto mx-4 focus:outline-none ${className}`}
       >
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-border">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+            <h2 id={titleId} className="text-lg font-semibold text-foreground">{title}</h2>
             {description && (
-              <p className="text-sm text-muted-foreground mt-1">{description}</p>
+              <p id={descriptionId} className="text-sm text-muted-foreground mt-1">{description}</p>
             )}
           </div>
           <button
             onClick={() => onOpenChange(false)}
+            aria-label="Close dialog"
             className="text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="size-5" />
