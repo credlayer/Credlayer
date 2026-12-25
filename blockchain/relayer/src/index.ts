@@ -8,7 +8,8 @@ import {
     PublicKey,
     TransactionInstruction,
     ComputeBudgetProgram,
-    SystemProgram
+    SystemProgram,
+    LAMPORTS_PER_SOL
 } from '@solana/web3.js';
 import {
     getCreateAttestationInstruction,
@@ -151,16 +152,72 @@ function toV1Instruction(ix: any): TransactionInstruction {
     });
 }
 
+function isPlaceholder(value: string | undefined): boolean {
+    if (!value) return true;
+    const trimmed = value.trim();
+    return !trimmed || trimmed.includes('YOUR_') || trimmed.includes('HERE') || trimmed.startsWith('replace_with_');
+}
+
+function getMissingConfig(): string[] {
+    const missing: string[] = [];
+    if (isPlaceholder(process.env.CREDENTIAL_PDA)) missing.push('CREDENTIAL_PDA');
+    if (isPlaceholder(process.env.SCHEMA_PDA)) missing.push('SCHEMA_PDA');
+    if (isPlaceholder(process.env.RELAYER_API_KEY)) missing.push('RELAYER_API_KEY');
+    if (isPlaceholder(process.env.ISSUER_PRIVATE_KEY)) {
+        missing.push('ISSUER_PRIVATE_KEY');
+    } else {
+        try {
+            Keypair.fromSecretKey(bs58.decode(process.env.ISSUER_PRIVATE_KEY!));
+        } catch {
+            missing.push('ISSUER_PRIVATE_KEY (invalid base58)');
+        }
+    }
+    if (getAuthorizedIssuers().length === 0) {
+        missing.push('ATTESTATION_ISSUERS / ISSUER_PUBLIC_KEY');
+    }
+    return missing;
+}
+
 // Health check endpoint for FastAPI or monitoring tools
-app.get('/health', (_req: Request, res: Response) => {
+app.get('/health', async (_req: Request, res: Response) => {
     const network = getAttestationNetwork();
+    const missingConfig = getMissingConfig();
+    const minIssuerSolBalance = Number(process.env.MIN_ISSUER_SOL_BALANCE || 0.05);
+
+    let issuerPublicKey: string | null = null;
+    let issuerBalanceSol: number | null = null;
+    let lowIssuerBalance: boolean | null = null;
+    let issuerBalanceError: string | null = null;
+
+    const authorizedIssuers = getAuthorizedIssuers();
+    if (authorizedIssuers.length > 0) {
+        try {
+            const issuerPubkey = new PublicKey(authorizedIssuers[0]);
+            issuerPublicKey = issuerPubkey.toBase58();
+            const lamports = await connection.getBalance(issuerPubkey, 'confirmed');
+            issuerBalanceSol = lamports / LAMPORTS_PER_SOL;
+            lowIssuerBalance = issuerBalanceSol < minIssuerSolBalance;
+        } catch (error: any) {
+            issuerBalanceError = error?.message || 'Failed to fetch issuer balance';
+        }
+    }
+
+    const healthy = missingConfig.length === 0 && lowIssuerBalance === false && !issuerBalanceError;
+
     res.json({
-        status: 'ok',
+        status: healthy ? 'ok' : 'degraded',
         service: 'credlayer-relayer',
         version: '2.0.0-official-decoder',
         environment: process.env.ENVIRONMENT || 'unknown',
         network,
         isTestData: isTestNetwork(network),
+        configured: missingConfig.length === 0,
+        missingConfig,
+        issuerPublicKey,
+        issuerBalanceSol,
+        minIssuerSolBalance,
+        lowIssuerBalance,
+        ...(issuerBalanceError ? { issuerBalanceError } : {}),
         commit: process.env.GIT_COMMIT || 'ceafff1'
     });
 });
