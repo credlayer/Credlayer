@@ -49,6 +49,10 @@ downloads/
 eggs/
 .eggs/
 lib/
+!Frontend/app/lib/
+Frontend/app/lib/*
+!Frontend/app/lib/console/
+!Frontend/app/lib/console/**
 lib64/
 parts/
 sdist/
