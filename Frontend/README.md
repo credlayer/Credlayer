@@ -66,6 +66,8 @@ Create a `.env.local` file in the root directory:
 # API Configuration
 NEXT_PUBLIC_API_URL=/api/v1
 BACKEND_URL=http://localhost:8000
+SCREENING_API_KEY=your-server-side-screening-key
+OPERATOR_SESSION_SECRET=generate-at-least-32-random-characters
 
 # Solana Configuration
 NEXT_PUBLIC_SOLANA_NETWORK=devnet
@@ -80,6 +82,9 @@ See `.env.example` for all available configuration options.
 
 `BACKEND_URL` sets the backend origin for the Next.js API proxy. `VITE_API_URL`
 is also accepted as a legacy fallback when `BACKEND_URL` is unset.
+`SCREENING_API_KEY` is server-side only. `OPERATOR_SESSION_SECRET` must be a
+stable secret of at least 32 characters; it encrypts the HTTP-only operator
+session cookie and must not be exposed to browser code.
 
 ## 📁 Project Structure
 
@@ -108,33 +113,36 @@ Frontend/
 The frontend integrates with the CredLayer FastAPI backend:
 
 ### Reputation API
+
 ```typescript
-import { analyzeWallet, getWalletReputation } from '@/lib/api';
+import { analyzeWallet, getWalletReputation } from "@/lib/api";
 
 // Analyze a wallet
-const score = await analyzeWallet('WALLET_ADDRESS');
+const score = await analyzeWallet("WALLET_ADDRESS");
 
 // Get cached reputation
-const reputation = await getWalletReputation('WALLET_ADDRESS');
+const reputation = await getWalletReputation("WALLET_ADDRESS");
 ```
 
 ### Credentials API
+
 ```typescript
-import { getCredentials, verifyCredential } from '@/lib/api';
+import { getCredentials, verifyCredential } from "@/lib/api";
 
 // Get wallet credentials
-const creds = await getCredentials({ wallet: 'WALLET_ADDRESS' });
+const creds = await getCredentials({ wallet: "WALLET_ADDRESS" });
 
 // Verify a credential
-const verification = await verifyCredential('CREDENTIAL_ID');
+const verification = await verifyCredential("CREDENTIAL_ID");
 ```
 
 ### Developer API
+
 ```typescript
-import { createApiKey, getApiUsage } from '@/lib/api';
+import { createApiKey, getApiUsage } from "@/lib/api";
 
 // Create API key
-const key = await createApiKey({ name: 'My Project' });
+const key = await createApiKey({ name: "My Project" });
 
 // Get usage stats
 const usage = await getApiUsage();
@@ -183,6 +191,7 @@ npm run start
 ## 📊 Features Status
 
 ### ✅ Implemented
+
 - Wallet connection (Solana)
 - Network switching
 - Responsive layout
@@ -192,6 +201,7 @@ npm run start
 - API client layer
 
 ### 🔄 Integration Ready
+
 - Reputation analysis (API ready)
 - Credentials system (API ready)
 - AI agent trust (API ready)
@@ -199,6 +209,7 @@ npm run start
 - Activity tracking (API ready)
 
 ### 🚧 Coming Soon
+
 - Blockchain attestation verification
 - Multi-chain support
 - Advanced analytics dashboard

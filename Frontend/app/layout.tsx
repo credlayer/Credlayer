@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./lib/polyfills";
 import "./globals.css";
 import { Providers } from "./components/providers";
@@ -14,7 +14,10 @@ const geistMono = {
 };
 
 export const metadata: Metadata = {
-  title: "CredLayer — Solana Wallet Risk Intelligence",
+  title: {
+    default: "CredLayer — Solana Wallet Risk Intelligence",
+    template: "%s · CredLayer",
+  },
   description:
     "CredLayer helps launchpads assess Solana wallet risk, investigate suspicious wallet relationships, and protect token allocations.",
   icons: {
@@ -22,6 +25,12 @@ export const metadata: Metadata = {
     shortcut: "/assets/icon.jpeg",
     apple: "/assets/icon.jpeg",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0a0a0a",
 };
 
 export default function RootLayout({
