@@ -65,6 +65,8 @@ class AttestationEvidence(CamelModel):
     issuer: str | None = None
     expires_at: datetime | None = None
     attestation_pda: str | None = None
+    network: str | None = None
+    is_test_data: bool = False
 
 
 class WalletAssessment(CamelModel):

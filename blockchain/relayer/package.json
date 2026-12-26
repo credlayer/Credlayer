@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "ts-node-dev src/index.ts",
     "build": "tsc",
+    "prestart": "npm run build",
     "start": "node dist/index.js",
     "test": "node --require ts-node/register --test tests/attestation-verify.test.ts"
   },
@@ -15,7 +16,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "sas-lib": "*"
+    "sas-lib": "1.0.10"
   },
   "devDependencies": {
     "@types/bs58": "^4.0.4",
