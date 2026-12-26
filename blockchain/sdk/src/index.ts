@@ -1,12 +1,18 @@
 import { Connection, PublicKey } from '@solana/web3.js';
-import { deriveAttestationPda } from 'sas-lib';
+import { deriveAttestationPda, getAttestationDecoder } from 'sas-lib';
 
 const SAS_PROGRAM_ID = new PublicKey('22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG');
+
+export const DEFAULT_CREDENTIAL_PDA = 'HqbQLD9XKhT8rWi3MehEEEJq58airnSBCRC2pV6jjcnf';
+export const DEFAULT_SCHEMA_PDA = 'SZiSwcQBLUQcmfhqzuczN55aWvD9LwfTtEZYZhib5H2';
+export const DEFAULT_ISSUER_PUBLIC_KEY = 'CnEdG5B2bNiaWLWB7vop3oyR37DThiic8QepJca1ZNJr';
 
 export interface CredLayerScore {
     trustScore: number;
     riskLevel: string;
     isValid: boolean;
+    expiry: number;
+    isExpired: boolean;
 }
 
 export class CredLayerClient {
@@ -17,8 +23,8 @@ export class CredLayerClient {
 
     constructor(
         rpcUrl: string = 'https://api.devnet.solana.com',
-        credentialPdaStr: string = 'YOUR_CREDENTIAL_PDA_HERE',
-        schemaPdaStr: string = 'YOUR_SCHEMA_PDA_HERE'
+        credentialPdaStr: string = DEFAULT_CREDENTIAL_PDA,
+        schemaPdaStr: string = DEFAULT_SCHEMA_PDA
     ) {
         // We stick to the standard v1 Connection that your project already has installed
         this.connection = new Connection(rpcUrl, 'confirmed');
@@ -60,25 +66,19 @@ export class CredLayerClient {
                 throw new Error('Attestation account is owned by an unexpected program');
             }
 
-            const data = accountInfo.data;
-            const dataLengthOffset = 97;
-            const payloadOffset = dataLengthOffset + 4;
-            if (data.length < payloadOffset + 6 || data.readUInt8(0) !== 0) {
-                throw new Error('Attestation account data is invalid');
-            }
+            const decoded = getAttestationDecoder().decode(new Uint8Array(accountInfo.data));
             if (
-                !new PublicKey(data.subarray(1, 33)).equals(new PublicKey(targetWalletStr)) ||
-                !new PublicKey(data.subarray(33, 65)).equals(new PublicKey(this.CREDENTIAL_PDA)) ||
-                !new PublicKey(data.subarray(65, 97)).equals(new PublicKey(this.SCHEMA_PDA))
+                decoded.nonce !== targetWalletStr ||
+                decoded.credential !== this.CREDENTIAL_PDA ||
+                decoded.schema !== this.SCHEMA_PDA
             ) {
                 throw new Error('Attestation account identity does not match the request');
             }
 
-            const encodedDataLength = data.readUInt32LE(dataLengthOffset);
-            if (encodedDataLength < 6 || payloadOffset + encodedDataLength > data.length) {
+            const payload = Buffer.from(decoded.data);
+            if (payload.length < 6) {
                 throw new Error('Attestation score payload is invalid');
             }
-            const payload = data.subarray(payloadOffset, payloadOffset + encodedDataLength);
             const trustScore = payload.readUInt16LE(0);
             const riskLength = payload.readUInt32LE(2);
             if (trustScore > 1000 || riskLength !== payload.length - 6) {
@@ -89,10 +89,16 @@ export class CredLayerClient {
                 throw new Error('Attestation risk payload is invalid');
             }
 
+            const expiry = Number(decoded.expiry);
+            const nowSeconds = Math.floor(Date.now() / 1000);
+            const isExpired = expiry !== 0 && expiry <= nowSeconds;
+
             return {
                 trustScore,
                 riskLevel,
-                isValid: true
+                isValid: !isExpired,
+                expiry,
+                isExpired,
             };
 
         } catch (error) {
@@ -105,7 +111,7 @@ export class CredLayerClient {
      */
     async isApproved(walletAddress: string, minimumScore: number = 800): Promise<boolean> {
         const scoreData = await this.getScore(walletAddress);
-        if (!scoreData || !scoreData.isValid) return false;
+        if (!scoreData || !scoreData.isValid || scoreData.isExpired) return false;
 
         return scoreData.trustScore >= minimumScore;
     }
