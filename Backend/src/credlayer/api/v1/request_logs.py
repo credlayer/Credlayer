@@ -2,21 +2,20 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-import structlog
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import Column, DateTime, Integer, String, Text, select
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from credlayer.api.auth import ConsolePrincipal, require_console_session, require_session_owner
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.db.base import Base
 from credlayer.schemas.common import CamelModel
-
-logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/developer", tags=["developer"])
 stats_router = APIRouter(prefix="/request-logs", tags=["request-logs"])
@@ -93,8 +92,10 @@ class RequestLogStats(CamelModel):
 )
 async def get_request_log_stats(
     owner_wallet: str,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[RequestLogStats]:
+    require_session_owner(principal, owner_wallet)
     result = await db.execute(
         select(RequestLogDB.status_code).where(RequestLogDB.owner_wallet == owner_wallet)
     )
@@ -118,17 +119,19 @@ async def get_request_log_stats(
     description="Real API call log including 401/429/invalid key errors",
 )
 async def get_request_logs(
-    owner_wallet: str,
-    limit: int = 100,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    owner_wallet: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=1000),
 ) -> Envelope[list[RequestLog]]:
     """Get API request logs with real error responses."""
 
-    logger.info("get_request_logs", owner=owner_wallet, limit=limit)
+    if owner_wallet is not None:
+        require_session_owner(principal, owner_wallet)
 
     result = await db.execute(
         select(RequestLogDB)
-        .where(RequestLogDB.owner_wallet == owner_wallet)
+        .where(RequestLogDB.owner_wallet == principal.wallet_address)
         .order_by(RequestLogDB.created_at.desc())
         .limit(limit)
     )

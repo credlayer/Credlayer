@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import time
 from collections.abc import AsyncGenerator
@@ -35,11 +34,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
     def _is_excluded(self, request: Request) -> bool:
         path = request.url.path.rstrip("/") or "/"
-        # The screening route authenticates against SCREENING_API_KEY, not the api_keys table.
-        screen_path = f"{get_settings().api_v1_prefix.rstrip('/')}/screen"
         return (
             path in self._excluded_paths
-            or path == screen_path
             or path.startswith(("/static/", "/assets/"))
         )
 
@@ -63,26 +59,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 result = await db.execute(select(ApiKeyDB).where(ApiKeyDB.key_hash == key_hash))
                 return result.scalar_one_or_none()
         except Exception as exc:
-            logger.warning("api_key_lookup_failed", error=repr(exc))
+            logger.warning("api_key_lookup_failed", error_type=type(exc).__name__)
             return None
-
-    @staticmethod
-    def _owner_from_path(request: Request) -> str | None:
-        for name in ("wallet", "wallet_address", "owner_wallet", "address"):
-            value = request.path_params.get(name)
-            if value:
-                return str(value)
-        return None
-
-    async def _resolve_owner(
-        self, request: Request, api_key: ApiKeyDB | None
-    ) -> tuple[str | None, object | None]:
-        owner = request.query_params.get("owner_wallet")
-        if owner:
-            return owner, api_key.id if api_key else None
-        if api_key:
-            return api_key.owner_wallet, api_key.id
-        return self._owner_from_path(request), None
 
     async def _write_log(self, values: dict) -> None:
         try:
@@ -90,7 +68,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 db.add(RequestLogDB(**values))
                 await db.commit()
         except Exception as exc:
-            logger.warning("request_log_write_failed", error=repr(exc))
+            logger.warning("request_log_write_failed", error_type=type(exc).__name__)
 
     @staticmethod
     def _unauthorized(message: str) -> JSONResponse:
@@ -117,11 +95,14 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
         try:
             presented = self._presented_key(request)
-            if presented and api_key is None:
-                response = self._unauthorized("Invalid API key")
-            elif presented and not api_key.is_active:
+            if presented and api_key is not None and not api_key.is_active:
                 response = self._unauthorized("API key has been revoked")
-            elif presented and api_key.expires_at and api_key.expires_at <= datetime.now(UTC):
+            elif (
+                presented
+                and api_key is not None
+                and api_key.expires_at
+                and api_key.expires_at <= datetime.now(UTC)
+            ):
                 response = self._unauthorized("API key has expired")
             else:
                 response = await call_next(request)
@@ -139,37 +120,32 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 )
                 is_portal_request = request.url.path.startswith(portal_prefixes)
                 # Only log presented API-key traffic; portal polling is not business usage.
-                if self._presented_key(request) is not None and not is_portal_request:
-                    owner_wallet, api_key_id = await self._resolve_owner(request, api_key)
-                    if owner_wallet:
-                        status_code = response.status_code if response is not None else 500
-                        asyncio.create_task(
-                            self._write_log(
-                                {
-                                    "api_key_id": api_key_id,
-                                    "owner_wallet": owner_wallet,
-                                    "method": request.method,
-                                    "endpoint": request.url.path,
-                                    "status_code": status_code,
-                                    "error_message": (
-                                        repr(exception)
-                                        if exception
-                                        else (f"HTTP {status_code}" if status_code >= 500 else None)
-                                    ),
-                                    "duration_ms": max(
-                                        0, round((time.perf_counter() - started) * 1000)
-                                    ),
-                                    "ip_address": (
-                                        request.headers.get("x-forwarded-for", "")
-                                        .split(",")[0]
-                                        .strip()
-                                        or (request.client.host if request.client else None)
-                                    ),
-                                }
-                            )
-                        )
+                if (
+                    self._presented_key(request) is not None
+                    and api_key is not None
+                    and not is_portal_request
+                ):
+                    status_code = response.status_code if response is not None else 500
+                    await self._write_log(
+                        {
+                            "api_key_id": api_key.id,
+                            "owner_wallet": api_key.owner_wallet,
+                            "method": request.method,
+                            "endpoint": request.url.path,
+                            "status_code": status_code,
+                            "error_message": (
+                                type(exception).__name__
+                                if exception
+                                else (f"HTTP {status_code}" if status_code >= 500 else None)
+                            ),
+                            "duration_ms": max(
+                                0, round((time.perf_counter() - started) * 1000)
+                            ),
+                            "ip_address": request.client.host if request.client else None,
+                        }
+                    )
             except Exception as exc:
-                logger.warning("request_log_prepare_failed", error=repr(exc))
+                logger.warning("request_log_prepare_failed", error_type=type(exc).__name__)
 
 
 logger = structlog.get_logger(__name__)

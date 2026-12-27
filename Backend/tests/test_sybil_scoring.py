@@ -106,8 +106,18 @@ def test_fan_out_signal():
 
 
 def test_little_history_signal():
-    sparse = wallet("sparse", txs=[])
+    sparse = wallet("sparse", txs=[WalletTransaction(signature="one")])
     assert "very_little_history" in names(Scorer().score([sparse], SignalThresholds()))
+
+
+def test_empty_history_is_unknown_not_low_risk():
+    empty = wallet("empty", txs=[])
+    assessments, clusters = Scorer().score([empty], SignalThresholds())
+    assert not clusters
+    assert assessments[0].risk_level == "unknown"
+    assert assessments[0].risk_score is None
+    assert assessments[0].factors == []
+    assert assessments[0].confidence == 0
 
 
 def test_weights_must_be_valid():
@@ -116,7 +126,7 @@ def test_weights_must_be_valid():
 
 
 def test_risk_thresholds_are_configurable_and_ordered():
-    sparse = wallet("sparse", txs=[])
+    sparse = wallet("sparse", txs=[WalletTransaction(signature="one")])
     thresholds = SignalThresholds(
         weights={"very_little_history": 40},
         medium_risk_threshold=20,

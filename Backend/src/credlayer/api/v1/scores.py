@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
+from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import Field
 
-from credlayer.api.auth import require_screening_api_key
+from credlayer.api.auth import require_api_key
 from credlayer.api.envelope import Envelope, ok
+from credlayer.api.v1.api_keys import ApiKeyDB
 from credlayer.cache.redis import get_redis
 from credlayer.core.config import get_settings
 from credlayer.core.errors import ServiceUnavailableError
@@ -59,6 +62,7 @@ class ScreenResponse(CamelModel):
     # data was unavailable; only verified SAS attestations were used and no cohort
     # analysis (shared funding, synchronized behaviour) was performed.
     assessment_mode: str = "complete"
+    screened_at: datetime
     sources: ScreenSources | None = None
     clusters: list[ScreeningCluster]
     assessments: list[WalletAssessment]
@@ -75,7 +79,7 @@ class ScreenResponse(CamelModel):
 )
 async def screen_wallets(
     body: ScreenRequest,
-    _api_key=Depends(require_screening_api_key),
+    _api_key: Annotated[ApiKeyDB, Depends(require_api_key)],
 ) -> Envelope[ScreenResponse]:
     wallets = list(dict.fromkeys(body.wallets))
     invalid = [address for address in wallets if not is_solana_address(address)]
@@ -187,6 +191,7 @@ async def screen_wallets(
     return ok(
         ScreenResponse(
             assessment_mode=mode,
+            screened_at=datetime.now(UTC),
             sources=sources,
             clusters=clusters,
             assessments=assessments,
@@ -218,11 +223,15 @@ def _attestation_only_assessment(address: str, evidence: AttestationEvidence) ->
         level = "unknown"
         limitations.append(
             {
-                "not_found": "No SAS attestation exists for this wallet; absence is not a risk signal.",
+                "not_found": (
+                    "No SAS attestation exists for this wallet; "
+                    "absence is not a risk signal."
+                ),
                 "unavailable": "SAS attestation lookup was unavailable for this wallet.",
             }.get(
                 evidence.status,
-                f"SAS attestation was not accepted ({evidence.status}); it is not used as evidence.",
+                f"SAS attestation was not accepted ({evidence.status}); "
+                "it is not used as evidence.",
             )
         )
     return WalletAssessment(

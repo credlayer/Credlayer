@@ -6,7 +6,7 @@ The backend is a FastAPI service with PostgreSQL and optional Redis caching. Exp
 
 ### Data flow
 
-1. `POST /api/v1/screen` validates up to 100 Solana addresses and requires `SCREENING_API_KEY` through `X-API-Key` or Bearer authentication.
+1. `POST /api/v1/screen` validates up to 100 Solana addresses and requires an active owner-scoped API key through `X-API-Key` or Bearer authentication.
 2. `SolanaWalletSignalProvider` queries a bounded recent history window through the configured JSON-RPC source, batches transaction-detail requests (falling back to individual calls when batch payloads are unsupported), limits process-wide concurrency, uses timeouts and one retry, and optionally caches normalized wallets in Redis.
 3. Provider responses are mapped to normalized `WalletSignals` and transaction/transfer records.
 4. The chain-neutral `Scorer` evaluates six weighted rules and returns explainable factors with transaction/address evidence.
@@ -29,14 +29,16 @@ Required in Railway/runtime configuration:
 
 - `DATABASE_URL` — PostgreSQL URL; `postgres://` and `postgresql://` are normalized for asyncpg.
 - One of `SOLANA_RPC_URL` (explicit cluster endpoint) or `HELIUS_API_KEY` (Helius mainnet RPC).
-- `SCREENING_API_KEY` — secret expected in `X-API-Key` or Bearer authorization.
+- `CORS_ORIGINS` — exact browser origins allowed to obtain and use wallet sessions.
 
 Optional:
 
 - `REDIS_URL` — caching only; screening remains available without Redis.
 - `SOLANA_HISTORY_LIMIT`, `SIGNAL_CACHE_TTL_SECONDS`, `RPC_TIMEOUT_SECONDS`, `RPC_CONCURRENCY` — behavior/performance tuning.
 
-Startup logs missing configuration names only. `/readyz` reports database/source/auth readiness and reports Redis as `disabled` if omitted. Unconfigured or unavailable screening returns HTTP 503 with stable `SCORING_UNAVAILABLE` code.
+Startup logs missing configuration names only. `/readyz` reports database/source/auth readiness and reports Redis as `disabled` if omitted. API-key creation and legacy console data routes require a wallet session. Nonces expire and
+are single-use; session cookies are short-lived and HttpOnly. Unconfigured or unavailable
+screening returns HTTP 503 with stable `SCORING_UNAVAILABLE` code.
 
 ## API contract
 

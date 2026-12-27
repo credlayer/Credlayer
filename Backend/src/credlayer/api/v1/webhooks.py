@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 from datetime import datetime, UTC
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from credlayer.api.auth import ConsolePrincipal, require_console_session, require_session_owner
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.schemas.common import CamelModel
@@ -56,7 +57,7 @@ class Webhook(CamelModel):
     url: str
     event_types: list[str]
     is_active: bool
-    secret: str | None = None
+    secret_configured: bool
     metadata: dict | None = None
     created_at: datetime
     updated_at: datetime
@@ -84,14 +85,15 @@ class RegisterWebhookRequest(CamelModel):
 )
 async def register_webhook(
     body: RegisterWebhookRequest,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Webhook]:
     """Register a new webhook."""
     
-    logger.info("register_webhook", owner=body.owner_wallet, url=body.url)
+    require_session_owner(principal, body.owner_wallet)
     
     webhook = WebhookDB(
-        owner_wallet=body.owner_wallet,
+        owner_wallet=principal.wallet_address,
         url=body.url,
         event_types=body.event_types,
         is_active=True,
@@ -102,9 +104,9 @@ async def register_webhook(
     await db.commit()
     await db.refresh(webhook)
     
-    logger.info("webhook_registered", id=str(webhook.id), owner=body.owner_wallet)
+    logger.info("webhook_registered", id=str(webhook.id))
     
-    return ok(Webhook.model_validate(webhook, from_attributes=True))
+    return ok(_webhook_response(webhook))
 
 
 @router.get(
@@ -114,21 +116,23 @@ async def register_webhook(
     description="List all webhooks for authenticated user",
 )
 async def list_webhooks(
-    owner_wallet: str,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    owner_wallet: str | None = Query(default=None),
 ) -> Envelope[list[Webhook]]:
     """List all webhooks for a wallet."""
     
-    logger.info("list_webhooks", owner=owner_wallet)
+    if owner_wallet is not None:
+        require_session_owner(principal, owner_wallet)
     
     result = await db.execute(
         select(WebhookDB)
-        .where(WebhookDB.owner_wallet == owner_wallet)
+        .where(WebhookDB.owner_wallet == principal.wallet_address)
         .order_by(WebhookDB.created_at.desc())
     )
     webhooks = result.scalars().all()
     
-    return ok([Webhook.model_validate(w, from_attributes=True) for w in webhooks])
+    return ok([_webhook_response(webhook) for webhook in webhooks])
 
 
 @router.delete(
@@ -139,21 +143,25 @@ async def list_webhooks(
 )
 async def delete_webhook(
     webhook_id: UUID,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[dict]:
     """Delete a webhook."""
     
     logger.info("delete_webhook", webhook_id=str(webhook_id))
     
     result = await db.execute(
-        select(WebhookDB).where(WebhookDB.id == webhook_id)
+        select(WebhookDB).where(
+            WebhookDB.id == webhook_id,
+            WebhookDB.owner_wallet == principal.wallet_address,
+        )
     )
     webhook = result.scalar_one_or_none()
     
     if not webhook:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Webhook {webhook_id} not found"
+            detail="Webhook not found.",
         )
     
     await db.delete(webhook)
@@ -162,3 +170,17 @@ async def delete_webhook(
     logger.info("webhook_deleted", webhook_id=str(webhook_id))
     
     return ok({"deleted": True, "webhook_id": str(webhook_id)})
+
+
+def _webhook_response(webhook: WebhookDB) -> Webhook:
+    return Webhook(
+        id=webhook.id,
+        owner_wallet=webhook.owner_wallet,
+        url=webhook.url,
+        event_types=webhook.event_types,
+        is_active=webhook.is_active,
+        secret_configured=bool(webhook.secret),
+        metadata=webhook.webhook_metadata,
+        created_at=webhook.created_at,
+        updated_at=webhook.updated_at,
+    )

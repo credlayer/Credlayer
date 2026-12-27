@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import structlog
@@ -11,6 +11,7 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from credlayer.api.auth import ConsolePrincipal, require_console_session, require_session_owner
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.schemas.common import CamelModel
@@ -83,11 +84,12 @@ class TriggerVerificationRequest(CamelModel):
 )
 async def list_credentials(
     wallet: str,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[list[Credential]]:
     """List all credentials for a given wallet with their verification status."""
     
-    logger.info("list_credentials", wallet=wallet)
+    require_session_owner(principal, wallet)
     
     result = await db.execute(
         select(CredentialDB)
@@ -107,21 +109,25 @@ async def list_credentials(
 )
 async def trigger_verification(
     body: TriggerVerificationRequest,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Credential]:
     """Trigger verification/re-verification of a credential."""
     
     logger.info("trigger_verification", credential_id=str(body.credential_id))
     
     result = await db.execute(
-        select(CredentialDB).where(CredentialDB.id == body.credential_id)
+        select(CredentialDB).where(
+            CredentialDB.id == body.credential_id,
+            CredentialDB.wallet_address == principal.wallet_address,
+        )
     )
     credential = result.scalar_one_or_none()
     
     if not credential:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Credential {body.credential_id} not found"
+            detail="Credential not found.",
         )
     
     # Update verification status to pending

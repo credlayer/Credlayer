@@ -138,19 +138,26 @@ flowchart TD
 **Base URL:** `https://credlayer-production-2a8d1c04.up.railway.app`
 **Interactive docs:** [`/docs`](https://credlayer-production-2a8d1c04.up.railway.app/docs)
 
+Create an API key from the authenticated console, then use that owner-scoped key for
+screening and campaign integration requests:
+
 ```bash
 curl -X POST https://credlayer-production-2a8d1c04.up.railway.app/api/v1/screen \
-  -H "X-API-Key: $SCREENING_API_KEY" \
+  -H "X-API-Key: $CREDLAYER_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "wallets": ["WALLET_ADDRESS_1", "WALLET_ADDRESS_2", "WALLET_ADDRESS_3"] }'
+  -d '{ "wallets": ["WALLET_ADDRESS_1", "WALLET_ADDRESS_2"] }'
 ```
 
-- Authenticate with the `X-API-Key` header. `Authorization: Bearer <key>` also works.
+- Console sign-in uses a one-time wallet-signature challenge at `/api/v1/auth/nonce` and
+  `/api/v1/auth/verify`; the backend sets a short-lived HttpOnly session cookie.
+- Create, list, and revoke API keys through session-authenticated `/api/v1/api-keys`
+  endpoints. The key owner is derived from the verified wallet session.
+- Send integration keys as `X-API-Key` or `Authorization: Bearer <key>`.
 - The request takes a `wallets` list and optional `thresholds`. The Swagger docs list the exact fields.
 - The response includes `summary` counts (wallets screened, clusters flagged, high, medium, low, and unknown risk) plus per-wallet and per-cluster results.
 - Keep API keys on the server. Never put them in frontend code or a public repo.
 
-> **A failed data fetch is not a low-risk result.** If the Solana data source is unavailable, the API returns `503 SCORING_UNAVAILABLE`. Treat that as a screening failure: retry or defer the review.
+> **A failed data fetch is not a low-risk result.** If no configured evidence source can produce a result, the API returns `503 SCORING_UNAVAILABLE`. Verified SAS attestations can support an explicitly partial attestation-only response; missing transaction history never becomes a low-risk result.
 
 ## Run it locally
 
@@ -169,9 +176,10 @@ Open <http://localhost:8000/docs>. Run the tests with `uv run pytest`.
 | Variable | Required | Description |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `SCREENING_API_KEY` | Yes | Shared secret for `POST /api/v1/screen` |
+| `CORS_ORIGINS` | Console | Exact allowed browser origins for wallet-session authentication |
 | `SOLANA_RPC_URL` | One of these | Solana RPC endpoint |
 | `HELIUS_API_KEY` | One of these | Use Helius mainnet RPC instead |
+| `RELAYER_URL`, `RELAYER_API_KEY` | No | Read-only SAS attestation verification |
 | `REDIS_URL` | No | Optional cache; screening works without it |
 
 Never commit `.env` files or keys. Full configuration is in [Backend/README.md](Backend/README.md). The web app lives in [Frontend/](Frontend/README.md) (Next.js).

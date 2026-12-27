@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from credlayer.api.auth_sessions import router as auth_sessions_router
 from credlayer.api.v1.activity import router as activity_router
 from credlayer.api.v1.agents import router as agents_router
 from credlayer.api.v1.api_keys import router as api_keys_router
@@ -14,6 +15,7 @@ from credlayer.api.v1.webhooks import router as webhooks_router
 
 # v1 endpoint modules register themselves here as they're built.
 api_router = APIRouter()
+api_router.include_router(auth_sessions_router)
 api_router.include_router(scores_router)
 api_router.include_router(credentials_router)
 api_router.include_router(connections_router)

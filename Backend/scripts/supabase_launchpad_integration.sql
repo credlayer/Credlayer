@@ -148,7 +148,7 @@ CREATE INDEX IF NOT EXISTS ix_request_logs_created_at ON request_logs(created_at
 
 CREATE TABLE IF NOT EXISTS idempotency_keys (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
+    idempotency_key VARCHAR(255) NOT NULL,
     endpoint VARCHAR(255) NOT NULL,
     request_hash VARCHAR(64) NOT NULL,
     status_code VARCHAR(32) NOT NULL,
@@ -156,7 +156,8 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX IF NOT EXISTS ix_idempotency_keys_idempotency_key ON idempotency_keys(idempotency_key);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_idempotency_keys_idempotency_key
+    ON idempotency_keys(idempotency_key);
 CREATE INDEX IF NOT EXISTS ix_idempotency_keys_request_hash ON idempotency_keys(request_hash);
 
 CREATE TABLE IF NOT EXISTS campaigns (
@@ -164,6 +165,7 @@ CREATE TABLE IF NOT EXISTS campaigns (
     owner_wallet VARCHAR(64) NOT NULL,
     name VARCHAR(256) NOT NULL,
     description TEXT,
+    campaign_started_at TIMESTAMPTZ,
     screening_status VARCHAR(32) NOT NULL DEFAULT 'not_started',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -189,6 +191,56 @@ CREATE INDEX IF NOT EXISTS ix_campaign_wallets_address
     ON campaign_wallets(address);
 ALTER TABLE campaign_wallets
     ADD COLUMN IF NOT EXISTS review_decision JSONB;
+ALTER TABLE campaign_wallets
+    ADD COLUMN IF NOT EXISTS screened_at TIMESTAMPTZ;
+ALTER TABLE campaigns
+    ADD COLUMN IF NOT EXISTS campaign_started_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS auth_nonces (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    wallet_address VARCHAR(44) NOT NULL,
+    nonce VARCHAR(64) NOT NULL UNIQUE,
+    origin VARCHAR(512) NOT NULL,
+    issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    consumed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ix_auth_nonces_wallet_issued
+    ON auth_nonces(wallet_address, issued_at);
+CREATE INDEX IF NOT EXISTS ix_auth_nonces_expires_at ON auth_nonces(expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    wallet_address VARCHAR(44) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    origin VARCHAR(512) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ix_auth_sessions_wallet ON auth_sessions(wallet_address);
+CREATE INDEX IF NOT EXISTS ix_auth_sessions_expires_at ON auth_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS screening_runs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    status VARCHAR(32) NOT NULL,
+    result JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_screening_runs_campaign_created
+    ON screening_runs(campaign_id, created_at);
+
+CREATE TABLE IF NOT EXISTS campaign_wallet_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    campaign_wallet_id UUID NOT NULL REFERENCES campaign_wallets(id) ON DELETE CASCADE,
+    decision VARCHAR(32) NOT NULL,
+    reviewer_wallet VARCHAR(44) NOT NULL,
+    rationale TEXT NOT NULL,
+    reviewed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_campaign_wallet_reviews_wallet_reviewed
+    ON campaign_wallet_reviews(campaign_wallet_id, reviewed_at);
 
 -- The backend authenticates API keys in FastAPI. Prevent direct browser/anon
 -- access to these tables through Supabase's PostgREST API unless policies are
@@ -205,6 +257,10 @@ ALTER TABLE request_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE idempotency_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaign_wallets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth_nonces ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE screening_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE campaign_wallet_reviews ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN

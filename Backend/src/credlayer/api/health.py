@@ -5,6 +5,7 @@ from sqlalchemy import text
 from credlayer.cache.redis import get_redis
 from credlayer.core.config import get_settings
 from credlayer.db.session import get_engine
+from credlayer.sybil.attestations import attestations_configured
 
 logger = structlog.get_logger(__name__)
 
@@ -40,14 +41,10 @@ async def readyz(response: Response) -> dict[str, object]:
 
     if settings.solana_endpoint:
         checks["solana_data_source"] = "configured"
+    elif attestations_configured(settings):
+        checks["solana_data_source"] = "attestation_only"
     else:
         checks["solana_data_source"] = "unconfigured"
-        healthy = False
-
-    if settings.screening_api_key:
-        checks["screening_auth"] = "configured"
-    else:
-        checks["screening_auth"] = "unconfigured"
         healthy = False
 
     if not settings.redis_url:

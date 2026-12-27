@@ -12,7 +12,7 @@ The API is advisory. It does not ban, reject, block, or decide eligibility for a
 
 - **FastAPI:** application and OpenAPI docs at `/docs`.
 - **PostgreSQL:** configured by `DATABASE_URL`; also supports the existing API-key-management data model.
-- **Authentication:** screening endpoint compares `X-API-Key` or Bearer token against `SCREENING_API_KEY` using constant-time comparison.
+- **Authentication:** console operations use wallet-signature sessions; screening and campaign integration routes use owner-scoped API keys.
 - **Solana data:** configure `SOLANA_RPC_URL` for a selected cluster or `HELIUS_API_KEY` for Helius mainnet RPC.
 - **Redis:** optional `REDIS_URL` cache for normalized per-wallet signals.
 - **Scoring:** pure in-process Python rules over `WalletSignals`; no chain RPC types enter the scorer.
@@ -23,18 +23,25 @@ The API is advisory. It does not ban, reject, block, or decide eligibility for a
 |---|---:|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection |
 | `SOLANA_RPC_URL` or `HELIUS_API_KEY` | One | Solana history source; explicit RPC URL takes precedence |
-| `SCREENING_API_KEY` | Yes | Shared secret for screening route authentication |
+| `CORS_ORIGINS` | Console | Exact allowlist for browser wallet-session authentication |
 | `REDIS_URL` | No | Optional signal cache |
 
 Tuning variables: `SOLANA_HISTORY_LIMIT` (default 100, maximum 1000), `SIGNAL_CACHE_TTL_SECONDS`, `RPC_TIMEOUT_SECONDS`, and `RPC_CONCURRENCY`. Values are not credentials. Keep secret variables in Railway's environment settings; never include secret values in logs, reports, source, or Git.
 
-Startup logs missing configuration names only. `/readyz` checks the database, data source, auth config, and Redis (reported as `disabled` when omitted). Screening configuration/provider failures return HTTP 503 with `SCORING_UNAVAILABLE`. Invalid/missing authentication returns 401.
+Startup logs missing configuration names only. `/readyz` checks the database, data source, and Redis (reported as `disabled` when omitted). Screening configuration/provider failures return HTTP 503 with `SCORING_UNAVAILABLE`. Invalid/missing authentication returns 401.
+
+Console sign-in obtains a five-minute, single-use challenge from `POST /api/v1/auth/nonce`.
+The wallet signs the exact returned message; `POST /api/v1/auth/verify` accepts the wallet,
+nonce, message, and base64 signature, then sets a 15-minute HttpOnly session cookie. Key
+creation/list/revocation and legacy console data routes require this session. API key
+ownership is derived from the verified wallet session.
 
 ## Screening endpoint
 
 `POST /api/v1/screen`
 
-- Authentication: `X-API-Key` or `Authorization: Bearer ...`.
+- Authentication: an active, unexpired owner-scoped API key in `X-API-Key` or
+  `Authorization: Bearer ...`.
 - Request cap: 1–100 wallet addresses, deduplicated before provider calls.
 - Address validation: Base58 decodes to a 32-byte Solana public key; invalid addresses return HTTP 400.
 - Optional `thresholds`: per-request windows/counts, launch/campaign time, and weights for all six signal names.
@@ -61,12 +68,14 @@ Example request shape:
 
 Response `data` contains:
 
-- `assessments[]`: `address`, `riskLevel` (`low`, `medium`, `high`), optional `riskScore`, `factors[]`, `confidence`, `dataCoverage`, and `limitations[]`.
+- `assessments[]`: `address`, `riskLevel` (`unknown`, `low`, `medium`, `high`), optional `riskScore`, `factors[]`, `confidence`, `dataCoverage`, and `limitations[]`.
 - `factors[]`: `name`, plain-language `description`, numeric configured `weight`, and `evidence[]` references (signature or wallet references).
 - `clusters[]`: cohort `members`, `sharedSignals[]`, and cluster evidence references.
 - `summary`: wallets screened, clusters flagged, and assessment counts by risk level.
 
-An empty/partial source history may yield an absent score or low confidence; absence of evidence is not evidence of safety. No enforcement instructions appear in the contract.
+An empty transaction history remains `unknown` with no score or inferred factors. Partial
+source history may yield low confidence; absence of evidence is not evidence of safety.
+No enforcement instructions appear in the contract.
 
 ## Signal definitions
 

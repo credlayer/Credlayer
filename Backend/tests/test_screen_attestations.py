@@ -35,7 +35,6 @@ def make_settings(**kw):
     base = dict(
         database_url="postgresql+asyncpg://x",
         solana_rpc_url="https://rpc.example",
-        screening_api_key="k",
         relayer_url="https://relayer.example",
         relayer_api_key="rk",
     )
@@ -63,11 +62,10 @@ class DownProvider(OkProvider):
 
 def run(monkeypatch, settings, provider, relayer, wallets):
     """relayer: dict wallet -> relayer JSON body | int status | Exception"""
-    from credlayer.api import auth
+    from credlayer.api.auth import require_api_key
     from credlayer.api.v1 import scores
 
     monkeypatch.setattr(scores, "get_settings", lambda: settings)
-    monkeypatch.setattr(auth, "get_settings", lambda: settings)
     monkeypatch.setattr(scores, "SolanaWalletSignalProvider", provider)
 
     def handler(request: httpx.Request):
@@ -87,7 +85,9 @@ def run(monkeypatch, settings, provider, relayer, wallets):
         "credlayer.sybil.attestations.httpx.AsyncClient",
         lambda **kw: real(transport=transport, **kw),
     )
-    with TestClient(create_app()) as client:
+    app = create_app()
+    app.dependency_overrides[require_api_key] = lambda: object()
+    with TestClient(app) as client:
         return client.post("/api/v1/screen", json={"wallets": wallets}, headers={"X-API-Key": "k"})
 
 
@@ -112,7 +112,7 @@ def test_missing_attestation_is_not_a_risk_signal(monkeypatch):
     a = r.json()["data"]["assessments"][0]
     assert a["attestation"]["status"] == "not_found"
     assert a["attestation"]["verified"] is False
-    assert a["riskLevel"] == "low"  # unchanged by missing attestation
+    assert a["riskLevel"] == "unknown"
 
 
 @pytest.mark.parametrize("status", ["expired", "invalid_issuer", "invalid_schema"])

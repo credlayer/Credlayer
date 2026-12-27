@@ -16,22 +16,30 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Index,
     String,
     Text,
     UniqueConstraint,
+    func,
     select,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from credlayer.api.auth import require_api_key
+from credlayer.api.auth import ConsolePrincipal, require_api_key, require_console_session
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.api.v1.api_keys import ApiKeyDB
+from credlayer.api.v1.scores import ScreenRequest, screen_wallets
+from credlayer.core.config import get_settings
+from credlayer.core.errors import ServiceUnavailableError
 from credlayer.db.base import Base
 from credlayer.schemas.common import CamelModel
 from credlayer.services.sybil import is_solana_wallet_address
+from credlayer.sybil.attestations import attestations_configured
+from credlayer.sybil.models import SignalThresholds
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -44,6 +52,7 @@ class CampaignDB(Base):
     owner_wallet = Column(String(64), nullable=False, index=True)
     name = Column(String(256), nullable=False)
     description = Column(Text, nullable=True)
+    campaign_started_at = Column(DateTime(timezone=True), nullable=True)
     screening_status = Column(String(32), nullable=False, default="not_started")
     created_at = Column(DateTime(timezone=True), nullable=False, server_default="now()")
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default="now()")
@@ -63,16 +72,65 @@ class CampaignWalletDB(Base):
     screening_status = Column(String(32), nullable=False, default="not_assessed")
     assessment = Column(JSONB, nullable=False, default=dict)
     review_decision = Column(JSONB, nullable=True)
+    screened_at = Column(DateTime(timezone=True), nullable=True)
     submitted_at = Column(DateTime(timezone=True), nullable=False, server_default="now()")
+
+
+class ScreeningRunDB(Base):
+    __tablename__ = "screening_runs"
+    __table_args__ = (
+        Index("ix_screening_runs_campaign_created", "campaign_id", "created_at"),
+    )
+
+    id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
+    campaign_id = Column(
+        PGUUID, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False
+    )
+    status = Column(String(32), nullable=False)
+    result = Column(JSONB, nullable=False, default=dict)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default="now()")
+
+
+class CampaignWalletReviewDB(Base):
+    __tablename__ = "campaign_wallet_reviews"
+    __table_args__ = (
+        Index("ix_campaign_wallet_reviews_wallet_reviewed", "campaign_wallet_id", "reviewed_at"),
+    )
+
+    id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
+    campaign_wallet_id = Column(
+        PGUUID, ForeignKey("campaign_wallets.id", ondelete="CASCADE"), nullable=False
+    )
+    decision = Column(String(32), nullable=False)
+    reviewer_wallet = Column(String(44), nullable=False)
+    rationale = Column(Text, nullable=False)
+    reviewed_at = Column(DateTime(timezone=True), nullable=False, server_default="now()")
 
 
 class CreateCampaignRequest(CamelModel):
     name: str = Field(min_length=1, max_length=256)
     description: str | None = Field(default=None, max_length=4000)
+    campaign_started_at: datetime | None = None
 
     @field_validator("name")
     @classmethod
     def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Campaign name cannot be blank.")
+        return value
+
+
+class UpdateCampaignRequest(CamelModel):
+    name: str | None = Field(default=None, min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=4000)
+    campaign_started_at: datetime | None = None
+
+    @field_validator("name")
+    @classmethod
+    def update_name_must_not_be_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
         value = value.strip()
         if not value:
             raise ValueError("Campaign name cannot be blank.")
@@ -95,7 +153,9 @@ class Campaign(CamelModel):
     id: UUID
     name: str
     description: str | None
+    campaign_started_at: datetime | None = None
     screening_status: str
+    latest_screening: dict | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -106,6 +166,7 @@ class CampaignWallet(CamelModel):
     address: str
     screening_status: str
     assessment: dict
+    screened_at: datetime | None = None
     submitted_at: datetime
     review_decision: dict | None = None
 
@@ -120,7 +181,6 @@ class ImportWalletsResult(CamelModel):
 
 class ReviewDecisionRequest(CamelModel):
     decision: str = Field(pattern=r"^(approve|flag|exclude_pending_review|unknown)$")
-    reviewer: str = Field(min_length=1, max_length=256)
     rationale: str = Field(min_length=1, max_length=4000)
 
 
@@ -137,6 +197,17 @@ async def _campaign_for_owner(db: AsyncSession, campaign_id: UUID, owner_wallet:
     return campaign
 
 
+async def _latest_screening(db: AsyncSession, campaign_id: UUID) -> dict | None:
+    result = await db.execute(
+        select(ScreeningRunDB)
+        .where(ScreeningRunDB.campaign_id == campaign_id)
+        .order_by(ScreeningRunDB.created_at.desc())
+        .limit(1)
+    )
+    run = result.scalar_one_or_none()
+    return run.result if run else None
+
+
 @router.post("", response_model=Envelope[Campaign], status_code=status.HTTP_201_CREATED)
 async def create_campaign(
     body: CreateCampaignRequest,
@@ -147,6 +218,7 @@ async def create_campaign(
         owner_wallet=api_key.owner_wallet,
         name=body.name,
         description=body.description,
+        campaign_started_at=body.campaign_started_at,
     )
     db.add(campaign)
     await db.commit()
@@ -179,7 +251,30 @@ async def get_campaign(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Campaign]:
     campaign = await _campaign_for_owner(db, campaign_id, api_key.owner_wallet)
-    return ok(Campaign.model_validate(campaign, from_attributes=True))
+    response = Campaign.model_validate(campaign, from_attributes=True)
+    response.latest_screening = await _latest_screening(db, campaign_id)
+    return ok(response)
+
+
+@router.patch("/{campaign_id}", response_model=Envelope[Campaign])
+async def update_campaign(
+    campaign_id: UUID,
+    body: UpdateCampaignRequest,
+    api_key: Annotated[ApiKeyDB, Depends(require_api_key)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> Envelope[Campaign]:
+    campaign = await _campaign_for_owner(db, campaign_id, api_key.owner_wallet)
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=400, detail="At least one campaign field is required.")
+    for field, value in changes.items():
+        setattr(campaign, field, value)
+    campaign.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(campaign)
+    response = Campaign.model_validate(campaign, from_attributes=True)
+    response.latest_screening = await _latest_screening(db, campaign_id)
+    return ok(response)
 
 
 @router.post(
@@ -203,28 +298,40 @@ async def import_wallets(
     )
     existing = set(result.scalars())
     added_addresses = [address for address in unique_addresses if address not in existing]
-    db.add_all(
-        [
-            CampaignWalletDB(
-                campaign_id=campaign_id,
-                address=address,
-                screening_status="not_assessed",
-                assessment={
-                    "status": "unknown",
-                    "observed_facts": [],
-                    "derived_signals": [],
-                    "risk_assessment": None,
-                    "limitations": ["Real Solana activity has not been collected."],
-                },
+    if added_addresses:
+        statement = (
+            pg_insert(CampaignWalletDB)
+            .values(
+                [
+                    {
+                        "campaign_id": campaign_id,
+                        "address": address,
+                        "screening_status": "not_assessed",
+                        "assessment": {
+                            "address": address,
+                            "riskLevel": "unknown",
+                            "assessmentType": "not_assessed",
+                            "attestation": None,
+                            "riskScore": None,
+                            "factors": [],
+                            "confidence": 0,
+                            "dataCoverage": 0,
+                            "limitations": ["Solana activity has not been screened."],
+                        },
+                    }
+                    for address in added_addresses
+                ]
             )
-            for address in added_addresses
-        ]
-    )
+            .on_conflict_do_nothing(constraint="uq_campaign_wallet_address")
+        )
+        await db.execute(statement)
     await db.commit()
     total_result = await db.execute(
-        select(CampaignWalletDB.id).where(CampaignWalletDB.campaign_id == campaign_id)
+        select(func.count())
+        .select_from(CampaignWalletDB)
+        .where(CampaignWalletDB.campaign_id == campaign_id)
     )
-    total_wallets = len(total_result.scalars().all())
+    total_wallets = total_result.scalar_one()
     duplicates = len(body.addresses) - len(added_addresses)
     logger.info(
         "campaign_wallets_imported",
@@ -272,31 +379,97 @@ async def run_campaign_screening(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Campaign]:
     campaign = await _campaign_for_owner(db, campaign_id, api_key.owner_wallet)
-    campaign.screening_status = "unavailable"
-    campaign.updated_at = datetime.now(UTC)
     result = await db.execute(
-        select(CampaignWalletDB).where(CampaignWalletDB.campaign_id == campaign_id)
+        select(CampaignWalletDB)
+        .where(CampaignWalletDB.campaign_id == campaign_id)
+        .order_by(CampaignWalletDB.address)
     )
-    for wallet in result.scalars():
-        wallet.screening_status = "unknown"
-        wallet.assessment = {
-            "status": "unknown",
-            "observed_facts": [],
-            "derived_signals": [],
-            "risk_assessment": None,
+    wallets = list(result.scalars())
+    if not wallets:
+        raise HTTPException(status_code=409, detail="Add wallets before screening this campaign.")
+
+    try:
+        screening = await screen_wallets(
+            ScreenRequest(
+                wallets=[wallet.address for wallet in wallets],
+                thresholds=SignalThresholds(campaign_started_at=campaign.campaign_started_at),
+            ),
+            _api_key=api_key,
+        )
+    except ServiceUnavailableError:
+        screened_at = datetime.now(UTC)
+        unknown_assessment = {
+            "address": None,
+            "riskLevel": "unknown",
+            "assessmentType": "transaction_analysis",
+            "riskScore": None,
+            "factors": [],
+            "confidence": 0,
+            "dataCoverage": 0,
             "limitations": [
-                "No real Solana RPC transaction data was collected.",
-                "This result is not a legitimacy or fraud determination.",
+                "No configured evidence source returned usable screening data.",
+                "Unknown is not a legitimacy or fraud determination.",
             ],
         }
+        assessments = []
+        for wallet in wallets:
+            assessment = {**unknown_assessment, "address": wallet.address}
+            wallet.screening_status = "unknown"
+            wallet.assessment = assessment
+            wallet.screened_at = screened_at
+            assessments.append(assessment)
+        unavailable_result = {
+            "assessmentMode": "unavailable",
+            "screenedAt": screened_at.isoformat(),
+            "sources": {
+                "transactions": (
+                    "unavailable" if get_settings().solana_endpoint else "not_configured"
+                ),
+                "attestations": (
+                    "unavailable"
+                    if attestations_configured(get_settings())
+                    else "not_configured"
+                ),
+            },
+            "clusters": [],
+            "assessments": assessments,
+            "limitations": ["The configured Solana data sources were unavailable."],
+        }
+        campaign.screening_status = "unavailable"
+        campaign.updated_at = screened_at
+        db.add(
+            ScreeningRunDB(
+                campaign_id=campaign_id,
+                status="unavailable",
+                result=unavailable_result,
+            )
+        )
+        await db.commit()
+        raise
+
+    screened_at = screening.data.screened_at
+    result_data = screening.data.model_dump(mode="json", by_alias=True)
+    assessments_by_address = {item.address: item for item in screening.data.assessments}
+    for wallet in wallets:
+        assessment = assessments_by_address[wallet.address]
+        wallet.screening_status = assessment.risk_level
+        wallet.assessment = assessment.model_dump(mode="json", by_alias=True)
+        wallet.screened_at = screened_at
+    campaign.screening_status = screening.data.assessment_mode
+    campaign.updated_at = datetime.now(UTC)
+    db.add(
+        ScreeningRunDB(
+            campaign_id=campaign_id,
+            status=screening.data.assessment_mode,
+            result=result_data,
+        )
+    )
     await db.commit()
     await db.refresh(campaign)
-    logger.info(
-        "campaign_screening_unavailable",
-        campaign_id=str(campaign_id),
-        reason="real_solana_data_not_configured",
-    )
-    return ok(Campaign.model_validate(campaign, from_attributes=True))
+    response = Campaign.model_validate(campaign, from_attributes=True)
+    response.latest_screening = result_data
+    logger.info("campaign_screening_completed", campaign_id=str(campaign_id))
+    return ok(response)
 
 
 @router.patch(
@@ -307,10 +480,10 @@ async def review_campaign_wallet(
     campaign_id: UUID,
     wallet_id: UUID,
     body: ReviewDecisionRequest,
-    api_key: Annotated[ApiKeyDB, Depends(require_api_key)],
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[CampaignWallet]:
-    await _campaign_for_owner(db, campaign_id, api_key.owner_wallet)
+    await _campaign_for_owner(db, campaign_id, principal.wallet_address)
     result = await db.execute(
         select(CampaignWalletDB).where(
             CampaignWalletDB.id == wallet_id,
@@ -322,10 +495,18 @@ async def review_campaign_wallet(
         raise HTTPException(status_code=404, detail="Campaign wallet not found.")
     wallet.review_decision = {
         "decision": body.decision,
-        "reviewer": body.reviewer,
+        "reviewer": principal.wallet_address,
         "rationale": body.rationale,
         "recorded_at": datetime.now(UTC).isoformat(),
     }
+    db.add(
+        CampaignWalletReviewDB(
+            campaign_wallet_id=wallet_id,
+            decision=body.decision,
+            reviewer_wallet=principal.wallet_address,
+            rationale=body.rationale,
+        )
+    )
     await db.commit()
     await db.refresh(wallet)
     logger.info(
@@ -350,11 +531,53 @@ async def export_campaign(
         .order_by(CampaignWalletDB.address)
     )
     wallets = [CampaignWallet.model_validate(row, from_attributes=True) for row in result.scalars()]
+    wallet_ids = [wallet.id for wallet in wallets]
+    screening_result = await db.execute(
+        select(ScreeningRunDB)
+        .where(ScreeningRunDB.campaign_id == campaign_id)
+        .order_by(ScreeningRunDB.created_at.desc())
+    )
+    screening_runs = screening_result.scalars().all()
+    review_result = (
+        await db.execute(
+            select(CampaignWalletReviewDB)
+            .where(CampaignWalletReviewDB.campaign_wallet_id.in_(wallet_ids))
+            .order_by(CampaignWalletReviewDB.reviewed_at)
+        )
+        if wallet_ids
+        else None
+    )
+    reviews_by_wallet: dict[UUID, list[dict]] = {}
+    if review_result is not None:
+        for review in review_result.scalars():
+            reviews_by_wallet.setdefault(review.campaign_wallet_id, []).append(
+                {
+                    "decision": review.decision,
+                    "reviewerWallet": review.reviewer_wallet,
+                    "rationale": review.rationale,
+                    "reviewedAt": review.reviewed_at.isoformat(),
+                }
+            )
+    campaign_response = Campaign.model_validate(campaign, from_attributes=True)
+    if screening_runs:
+        campaign_response.latest_screening = screening_runs[0].result
     return ok(
         {
-            "campaign": Campaign.model_validate(campaign, from_attributes=True),
+            "campaign": campaign_response,
             "wallets": wallets,
-            "assessment_notice": ("Unassessed wallets are unknown, not legitimate or fraudulent."),
+            "screeningRuns": [
+                {
+                    "id": run.id,
+                    "status": run.status,
+                    "result": run.result,
+                    "createdAt": run.created_at,
+                }
+                for run in screening_runs
+            ],
+            "reviewHistory": reviews_by_wallet,
+            "assessmentNotice": (
+                "Unknown or unassessed wallets are not deemed legitimate or fraudulent."
+            ),
         }
     )
 
@@ -378,13 +601,14 @@ async def export_campaign_csv(
     )
     for wallet in result.scalars():
         assessment = wallet.assessment or {}
+        limitations = assessment.get("limitations", [])
         writer.writerow(
             [
                 wallet.address,
                 wallet.screening_status,
-                assessment.get("status", "unknown"),
+                assessment.get("riskLevel", assessment.get("status", "unknown")),
                 (wallet.review_decision or {}).get("decision", ""),
-                "No real Solana RPC transaction data was collected.",
+                "; ".join(limitations) if limitations else "",
             ]
         )
     output.seek(0)

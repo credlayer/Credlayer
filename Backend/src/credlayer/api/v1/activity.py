@@ -2,20 +2,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-import structlog
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from credlayer.api.auth import ConsolePrincipal, require_console_session, require_session_owner
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.schemas.common import CamelModel
-
-logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/activity", tags=["activity"])
 
@@ -78,12 +76,13 @@ class ActivityEvent(CamelModel):
 )
 async def get_activity(
     wallet: str,
-    limit: int = 100,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    limit: int = Query(default=100, ge=1, le=1000),
 ) -> Envelope[list[ActivityEvent]]:
     """Get unified activity feed for a wallet with real error states."""
     
-    logger.info("get_activity", wallet=wallet, limit=limit)
+    require_session_owner(principal, wallet)
     
     result = await db.execute(
         select(ActivityDB)

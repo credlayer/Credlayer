@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from credlayer.api.auth import ConsolePrincipal, require_console_session, require_session_owner
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.schemas.common import CamelModel
@@ -119,11 +120,13 @@ class RegisterAgentRequest(CamelModel):
 )
 async def register_agent(
     body: RegisterAgentRequest,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Agent]:
     """Register a new agent."""
     
-    logger.info("register_agent", agent_id=body.agent_id, owner=body.owner_wallet)
+    require_session_owner(principal, body.owner_wallet)
+    logger.info("register_agent", agent_id=body.agent_id)
     
     # Check if agent_id already exists
     existing = await db.execute(
@@ -161,21 +164,25 @@ async def register_agent(
 )
 async def get_agent(
     agent_id: str,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Agent]:
     """Get agent details."""
     
     logger.info("get_agent", agent_id=agent_id)
     
     result = await db.execute(
-        select(AgentDB).where(AgentDB.agent_id == agent_id)
+        select(AgentDB).where(
+            AgentDB.agent_id == agent_id,
+            AgentDB.owner_wallet == principal.wallet_address,
+        )
     )
     agent = result.scalar_one_or_none()
     
     if not agent:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Agent '{agent_id}' not found"
+            detail="Agent not found.",
         )
     
     return ok(Agent.model_validate(agent, from_attributes=True))
@@ -189,8 +196,9 @@ async def get_agent(
 )
 async def get_agent_activity(
     agent_id: str,
-    limit: int = 100,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    limit: int = Query(default=100, ge=1, le=1000),
 ) -> Envelope[list[AgentActivity]]:
     """Get agent activity log with real request/response data."""
     
@@ -198,12 +206,15 @@ async def get_agent_activity(
     
     # Verify agent exists
     agent_result = await db.execute(
-        select(AgentDB).where(AgentDB.agent_id == agent_id)
+        select(AgentDB).where(
+            AgentDB.agent_id == agent_id,
+            AgentDB.owner_wallet == principal.wallet_address,
+        )
     )
     if not agent_result.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Agent '{agent_id}' not found"
+            detail="Agent not found.",
         )
     
     # Get activity log

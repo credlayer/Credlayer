@@ -3,17 +3,21 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import UTC, datetime
+from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import Field
 from sqlalchemy import Boolean, Column, DateTime, String, select
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
+from credlayer.api.session_auth import ConsolePrincipal, require_console_session
 from credlayer.db.base import Base
 from credlayer.schemas.common import CamelModel
 
@@ -62,8 +66,7 @@ class ApiKeyWithSecret(CamelModel):
 
 
 class CreateApiKeyRequest(CamelModel):
-    owner_wallet: str
-    name: str
+    name: str = Field(min_length=1, max_length=256)
     permissions: dict | None = None
 
 
@@ -76,10 +79,9 @@ class CreateApiKeyRequest(CamelModel):
 )
 async def create_api_key(
     body: CreateApiKeyRequest,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[ApiKeyWithSecret]:
-    logger.info("create_api_key", owner=body.owner_wallet, name=body.name)
-
     api_key = f"sk_{secrets.token_urlsafe(32)}"
     key_prefix = api_key[:10]
     # Store a one-way hash of the actual secret so revocation and validation
@@ -89,7 +91,7 @@ async def create_api_key(
     api_key_db = ApiKeyDB(
         key_hash=key_hash,
         key_prefix=key_prefix,
-        owner_wallet=body.owner_wallet,
+        owner_wallet=principal.wallet_address,
         name=body.name,
         is_active=True,
         permissions=body.permissions or {},
@@ -98,7 +100,7 @@ async def create_api_key(
     await db.commit()
     await db.refresh(api_key_db)
 
-    logger.info("api_key_created", id=str(api_key_db.id), owner=body.owner_wallet)
+    logger.info("api_key_created", id=str(api_key_db.id))
     return ok(
         ApiKeyWithSecret(
             id=api_key_db.id,
@@ -116,12 +118,15 @@ async def create_api_key(
 
 @router.get("", response_model=Envelope[list[ApiKey]])
 async def list_api_keys(
-    owner_wallet: str,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    owner_wallet: str | None = Query(default=None),
 ) -> Envelope[list[ApiKey]]:
+    if owner_wallet is not None and owner_wallet != principal.wallet_address:
+        raise HTTPException(status_code=404, detail="API keys not found.")
     result = await db.execute(
         select(ApiKeyDB)
-        .where(ApiKeyDB.owner_wallet == owner_wallet)
+        .where(ApiKeyDB.owner_wallet == principal.wallet_address)
         .order_by(ApiKeyDB.created_at.desc())
     )
     return ok([ApiKey.model_validate(key, from_attributes=True) for key in result.scalars().all()])
@@ -130,12 +135,18 @@ async def list_api_keys(
 @router.delete("/{key_id}", response_model=Envelope[dict])
 async def revoke_api_key(
     key_id: UUID,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[dict]:
-    result = await db.execute(select(ApiKeyDB).where(ApiKeyDB.id == key_id))
+    result = await db.execute(
+        select(ApiKeyDB).where(
+            ApiKeyDB.id == key_id,
+            ApiKeyDB.owner_wallet == principal.wallet_address,
+        )
+    )
     api_key = result.scalar_one_or_none()
     if api_key is None:
-        raise HTTPException(status_code=404, detail=f"API key {key_id} not found")
+        raise HTTPException(status_code=404, detail="API key not found.")
 
     api_key.is_active = False
     await db.commit()

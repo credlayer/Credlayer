@@ -41,8 +41,11 @@ class Scorer:
             factors = factors_by_wallet[signals.address]
             score = min(100.0, sum(f.weight for f in factors))
             coverage = self._coverage(signals)
+            has_transactions = bool(signals.transactions)
             level = (
-                "high"
+                "unknown"
+                if not has_transactions
+                else "high"
                 if score >= thresholds.high_risk_threshold
                 else "medium"
                 if score >= thresholds.medium_risk_threshold
@@ -55,9 +58,13 @@ class Scorer:
                 WalletAssessment(
                     address=signals.address,
                     risk_level=level,
-                    risk_score=round(score, 2) if coverage > 0 else None,
-                    factors=factors,
-                    confidence=round(coverage * min(1.0, len(signals.transactions) / 10), 3),
+                    risk_score=round(score, 2) if coverage > 0 and has_transactions else None,
+                    factors=factors if has_transactions else [],
+                    confidence=(
+                        round(coverage * min(1.0, len(signals.transactions) / 10), 3)
+                        if has_transactions
+                        else 0
+                    ),
                     data_coverage=round(coverage, 3),
                     limitations=list(dict.fromkeys(limitations)),
                 )
@@ -248,7 +255,7 @@ class Scorer:
 
     def _history(self, wallets, t, factors) -> None:
         for wallet in wallets:
-            if len(wallet.transactions) <= t.low_history_transactions:
+            if wallet.transactions and len(wallet.transactions) <= t.low_history_transactions:
                 factors[wallet.address].append(
                     EvidenceFactor(
                         name="very_little_history",

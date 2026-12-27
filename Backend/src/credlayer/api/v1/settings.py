@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, UTC
+from typing import Annotated
 from uuid import UUID
 
 import structlog
@@ -9,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from credlayer.api.auth import ConsolePrincipal, require_console_session, require_session_owner
 from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.schemas.common import CamelModel
@@ -74,11 +76,12 @@ class UpdateSettingsRequest(CamelModel):
 )
 async def get_settings(
     wallet: str,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Settings]:
     """Get user settings from database."""
     
-    logger.info("get_settings", wallet=wallet)
+    require_session_owner(principal, wallet)
     
     result = await db.execute(
         select(SettingsDB).where(SettingsDB.wallet_address == wallet)
@@ -110,11 +113,12 @@ async def get_settings(
 async def update_settings(
     wallet: str,
     body: UpdateSettingsRequest,
-    db: AsyncSession = Depends(get_db_session),
+    principal: Annotated[ConsolePrincipal, Depends(require_console_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Settings]:
     """Update and persist user settings."""
     
-    logger.info("update_settings", wallet=wallet)
+    require_session_owner(principal, wallet)
     
     result = await db.execute(
         select(SettingsDB).where(SettingsDB.wallet_address == wallet)

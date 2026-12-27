@@ -22,11 +22,12 @@ uv sync
    - Copy the **Direct Connection** string (port 5432, NOT the pooler)
    - Important: Use direct connection for Railway/long-running containers
 
-3. **Run the setup SQL:**
-   - Open Supabase SQL Editor
-   - Copy entire `Backend/supabase_setup.sql` file
-   - Paste and run in SQL Editor
-   - This creates all 10 tables with correct schema
+3. **Create the schema:**
+   - For a fresh project or an existing database, run the additive
+     `Backend/scripts/supabase_launchpad_integration.sql` in the Supabase SQL Editor.
+   - For a database already managed by Alembic, use `uv run alembic upgrade head`.
+   - `Backend/supabase_setup.sql` drops and recreates the entire `public` schema; never
+     run it on a database with data to preserve.
 
 4. **Configure `.env`:**
    ```bash
@@ -51,8 +52,9 @@ uv sync
 **Important Notes:**
 - ✅ **Direct connection (port 5432)** - for Railway, Docker, local dev
 - ❌ **Transaction pooler (port 6543)** - only for serverless functions
-- The `supabase_setup.sql` includes all tables from migrations 001-007
-- After initial setup, migrations run automatically on Railway deploys
+- The additive SQL creates the current backend tables without removing existing data.
+- Apply future schema changes with reviewed Alembic migrations; do not assume production
+  deployment automatically migrates the database.
 
 #### Option B: Local PostgreSQL with Docker
 ```bash
@@ -67,24 +69,14 @@ uv run uvicorn credlayer.main:app --port 8000 --reload
 
 ---
 
-## 2. Microservice Integration (`models/` Service)
-
-The Backend acts as an API gateway for the standalone ML service (`models/`).
-
-Configure `ML_SERVICE_URL` to the deployed ML service URL in production. For local development only, set it to `http://127.0.0.1:8001`.
-```env
-ML_SERVICE_URL=https://<deployed-ml-service-host>
-```
-
-*Make sure the `models/` service is running in a separate terminal:*
-```bash
-cd ../models
-uv run uvicorn credlayer_ml.main:app --port 8001 --reload
-```
+The screening engine runs in-process over the provider-neutral Solana data adapter. The
+separate `models/` directory is not imported or required by this API.
 
 ---
 
-Startup logs missing required configuration names without values. `/readyz` reports database, Solana source, screening auth, and Redis status; Redis may be `disabled`. Scoring returns HTTP 503 with stable code `SCORING_UNAVAILABLE` when configuration or the RPC source is unavailable.
+Startup logs missing required configuration names without values. `/readyz` reports database,
+Solana evidence-source, and Redis status; Redis may be `disabled`. Screening returns HTTP 503
+with stable code `SCORING_UNAVAILABLE` when no configured evidence source can produce a result.
 
 ### Liveness & Readiness Probes
 ```bash
@@ -104,12 +96,6 @@ Expected response:
     "redis": "not_configured"
   }
 }
-```
-
-### Single Wallet Reputation Score (GET)
-Queries the GNN model through the gateway:
-```bash
-curl -s http://localhost:8000/api/v1/scores/FfetZ9oHhYmHQq7n7K37UQAMCu3pf4Bx5TKyKQpTSQYs | python3 -m json.tool
 ```
 
 ```json
@@ -191,27 +177,26 @@ uv run alembic downgrade -1
 
 ### Supabase SQL Integration
 
-For a fresh Supabase project, open the SQL Editor and run:
+For a fresh Supabase project or an existing database, open the SQL Editor and run:
 
 ```text
 Backend/scripts/supabase_launchpad_integration.sql
 ```
 
 The script is additive and does not drop the public schema or existing data. It creates
-the existing CredLayer tables and the launchpad campaign tables. It also enables RLS
-on backend-managed tables; the FastAPI service should use the Supabase direct
-PostgreSQL connection (not browser-side Supabase access) and an API key for protected
-business routes.
+the current auth, campaign, screening-history, and idempotency tables and enables RLS on
+backend-managed tables. Use the FastAPI service with the Supabase PostgreSQL connection,
+not browser-side Supabase access.
 
-For an existing database already managed by Alembic, prefer migration `008_launchpad_campaigns`
-instead of the complete SQL script:
+For an existing database already managed by Alembic, apply the migrations:
 
 ```bash
 cd Backend
 uv run alembic upgrade head
 ```
 
-The Developer Dashboard and API Keys pages require only:
+`supabase_setup.sql` is a destructive schema reset script. Do not run it where existing
+data must be preserved. The Developer Dashboard and API Keys pages require only:
 
 ```text
 Backend/scripts/supabase_developer_page.sql
@@ -251,7 +236,7 @@ If you see "column does not exist" errors:
    ENVIRONMENT=production
    CORS_ORIGINS=["https://your-frontend.vercel.app"]
    ```
-3. **Deploy** - migrations run automatically via Dockerfile
+3. **Deploy** - follow the reviewed migration process for your environment before deploying.
 
 ### Important: Use Direct Connection
 
@@ -323,7 +308,7 @@ Backend/
 ├── docker-compose.yml   # Local services
 ├── Dockerfile           # Production container
 ├── pyproject.toml       # Python dependencies
-├── supabase_setup.sql   # Complete database setup
+├── supabase_setup.sql   # Destructive local/reset setup; never use on retained data
 └── README.md            # This file
 ```
 
@@ -331,7 +316,8 @@ Backend/
 
 ## 9. Database Schema
 
-All tables from migrations 001-007:
+The schema includes the original application tables plus API keys, SIWS nonce/session
+records, campaign wallets, screening runs, review history, and idempotency records.
 
 | Table | Description |
 |-------|-------------|
@@ -344,6 +330,10 @@ All tables from migrations 001-007:
 | `api_keys` | Developer API keys |
 | `webhooks` | Webhook subscriptions |
 | `request_logs` | API request logs |
+| `auth_nonces`, `auth_sessions` | One-time wallet challenges and short-lived sessions |
+| `campaigns`, `campaign_wallets` | Owner-scoped launchpad campaigns and submissions |
+| `screening_runs`, `campaign_wallet_reviews` | Automated screening history and human review audit |
+| `idempotency_keys` | Stored idempotency responses |
 | `alembic_version` | Migration tracking |
 
 ---
@@ -354,9 +344,7 @@ All tables from migrations 001-007:
 ```env
 DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/db
 ENVIRONMENT=development|production
-# Shared secret for POST /api/v1/screen (X-API-Key header). Set a strong random value.
-SCREENING_API_KEY=
-# Plus one of: SOLANA_RPC_URL or HELIUS_API_KEY
+# Configure one of SOLANA_RPC_URL or HELIUS_API_KEY for transaction evidence.
 ```
 
 ### Optional
@@ -364,18 +352,14 @@ SCREENING_API_KEY=
 # Redis (optional - app works without it)
 REDIS_URL=redis://localhost:6379/0
 
-# ML Service
-# Local development only; production must use the deployed ML service URL.
-ML_SERVICE_URL=https://<deployed-ml-service-host>
-
 # API Configuration
 API_V1_PREFIX=/api/v1
 LOG_LEVEL=INFO
 CORS_ORIGINS=["http://localhost:3000"]
 
-# Supabase (for future auth integration)
-SUPABASE_URL=https://xxx.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=xxx
+# Optional read-only SAS attestation verification
+RELAYER_URL=https://<relayer-host>
+RELAYER_API_KEY=<server-side-secret>
 ```
 
 ---
@@ -414,11 +398,11 @@ Campaign APIs are tenant-scoped through the existing API-key owner wallet:
 - `PATCH /api/v1/campaigns/{campaign_id}/wallets/{wallet_id}/review`
 - `GET /api/v1/campaigns/{campaign_id}/export`
 - `GET /api/v1/campaigns/{campaign_id}/export.csv`
+- `PATCH /api/v1/campaigns/{campaign_id}/wallets/{wallet_id}/review` (wallet session; append-only review history)
 
-Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. The screening run
-does not fabricate results: if real Solana transaction coverage is unavailable, it records
-`unknown` and requires human review. The optional ML score endpoint remains isolated and is
-not a verified fraud finding.
+Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. The screening run does not fabricate results: if configured evidence sources are unavailable,
+it records an unavailable run and leaves wallet assessments unknown. A review is an operator
+decision stored separately from automated screening evidence.
 
 Apply the campaign migration with:
 
@@ -447,18 +431,22 @@ Use direct connection, not transaction pooler. Or add `?prepared_statement_cache
 
 ## Authentication
 
-`POST /api/v1/screen` requires the `SCREENING_API_KEY` secret (set it as a Railway
-service variable; never commit it). Send it as `X-API-Key: <key>` (or
-`Authorization: Bearer <key>`). A missing or wrong key returns `401`; an unset
-server variable returns `503`. `/healthz` and `/readyz` stay public.
+The console obtains a one-time challenge from `POST /api/v1/auth/nonce`, signs the exact
+returned message with the connected Solana wallet, and submits the wallet, nonce, message,
+and base64 signature to `POST /api/v1/auth/verify`. The backend validates the allowlisted
+Origin and signature, consumes the nonce once, and sets a short-lived HttpOnly session
+cookie. `GET /api/v1/auth/me` reports the session; `DELETE /api/v1/auth/session` revokes it.
 
-Campaign endpoints use per-owner keys from `POST /api/v1/api-keys` over the same header.
+API-key creation, listing, and revocation require that session. The key owner is taken from
+the authenticated wallet, not supplied by the caller. The full API key is returned only
+once. Use the resulting key in `X-API-Key` or `Authorization: Bearer <key>` for integration
+screening and campaign APIs. `/healthz` and `/readyz` remain public.
 
 Swagger: open `/docs`, click **Authorize**, paste the key once into `ApiKeyAuth`, then
 use **Try it out**. cURL:
 
 ```bash
-curl -X POST "$API_URL/api/v1/screen" -H "X-API-Key: $KEY" \
+curl -X POST "$API_URL/api/v1/screen" -H "X-API-Key: $CREDLAYER_API_KEY" \
   -H "Content-Type: application/json" -d '{"wallets": ["<solana address>"]}'
 ```
 

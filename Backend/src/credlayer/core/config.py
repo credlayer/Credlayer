@@ -47,10 +47,10 @@ class Settings(BaseSettings):
     redis_url: str | None = None
     solana_rpc_url: str | None = None
     helius_api_key: SecretStr | None = None
-    screening_api_key: SecretStr | None = None
     # Existing SAS relayer (blockchain/relayer); used read-only to verify attestations.
     relayer_url: str | None = None
     relayer_api_key: SecretStr | None = None
+    siws_chain_id: str = "solana:mainnet"
     relayer_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
     solana_history_limit: int = Field(default=100, ge=1, le=1000)
     signal_cache_ttl_seconds: int = Field(default=300, ge=0, le=86400)
@@ -76,10 +76,8 @@ class Settings(BaseSettings):
         errors = []
         if not self.database_url:
             errors.append("DATABASE_URL is not configured")
-        if not self.solana_endpoint:
-            errors.append("Set SOLANA_RPC_URL or HELIUS_API_KEY")
-        if not self.screening_api_key:
-            errors.append("SCREENING_API_KEY is not configured")
+        if not self.solana_endpoint and not (self.relayer_url and self.relayer_api_key):
+            errors.append("Configure SOLANA_RPC_URL, HELIUS_API_KEY, or the SAS relayer")
         return errors
 
 
