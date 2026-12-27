@@ -107,12 +107,12 @@ function buildItems(
             : "Optional cache is unreachable.",
     },
     {
-      label: "Console screening key",
+      label: "Selected integration API key",
       value: status.screening.configured ? "configured" : "not configured",
       tone: status.screening.configured ? "primary" : "warning",
       detail: status.screening.configured
-        ? "This deployment can call the backend screening endpoint server-side."
-        : "Set the server-side SCREENING_API_KEY so this console can request screening.",
+        ? "Owner-scoped API key is available for screening and campaign integration calls."
+        : "Create or connect an active API key owned by your signed-in wallet.",
     },
     {
       label: "Attestation lookups",

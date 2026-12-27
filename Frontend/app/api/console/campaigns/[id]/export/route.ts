@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
-import { backendRequestText } from "@/app/lib/console/server/backend";
 import { ConsoleError } from "@/app/lib/console/server/errors";
 import {
-  mapBackendFailure,
   okResponse,
   requireUuid,
   runRoute,
 } from "@/app/lib/console/server/http";
 import {
   operatorBackendRequest,
-  requireOperatorSession,
+  operatorBackendRequestText,
 } from "@/app/lib/console/server/operator";
 
 export const dynamic = "force-dynamic";
@@ -24,16 +22,10 @@ export async function GET(
     const format = new URL(request.url).searchParams.get("format") ?? "json";
 
     if (format === "csv") {
-      const session = await requireOperatorSession();
-      let csv: string;
-      try {
-        csv = await backendRequestText(
-          `/api/v1/campaigns/${campaignId}/export.csv`,
-          { headers: { "X-API-Key": session.key } },
-        );
-      } catch (error) {
-        throw await mapBackendFailure(error);
-      }
+      const csv = await operatorBackendRequestText(
+        request,
+        `/api/v1/campaigns/${campaignId}/export.csv`,
+      );
       return new NextResponse(csv, {
         status: 200,
         headers: {
@@ -53,6 +45,7 @@ export async function GET(
     }
 
     const data = await operatorBackendRequest<Record<string, unknown>>(
+      request,
       `/api/v1/campaigns/${campaignId}/export`,
     );
     return okResponse(data);

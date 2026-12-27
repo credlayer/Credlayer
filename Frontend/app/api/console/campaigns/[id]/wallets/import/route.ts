@@ -48,6 +48,7 @@ export async function POST(
     );
 
     const result = await operatorBackendRequest<ImportWalletsResult>(
+      request,
       `/api/v1/campaigns/${campaignId}/wallets/import`,
       { method: "POST", body: { addresses }, timeoutMs: 30_000 },
     );

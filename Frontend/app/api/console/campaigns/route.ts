@@ -21,9 +21,10 @@ export async function GET(request: Request) {
     const limit = parseIntParam(url.searchParams.get("limit"), 50, 1, 100);
     const offset = parseIntParam(url.searchParams.get("offset"), 0, 0, 100_000);
     const campaigns = await operatorBackendRequest<Campaign[]>(
+      request,
       `/api/v1/campaigns?limit=${limit}&offset=${offset}`,
     );
-    const session = await requireOperatorSession();
+    const session = await requireOperatorSession(request);
     return okResponse({ campaigns, operator: session.meta });
   });
 }
@@ -36,10 +37,11 @@ export async function POST(request: Request) {
     const description = requireOptionalString(body.description, "description", {
       max: 4000,
     });
-    const campaign = await operatorBackendRequest<Campaign>("/api/v1/campaigns", {
-      method: "POST",
-      body: { name, description },
-    });
+    const campaign = await operatorBackendRequest<Campaign>(
+      request,
+      "/api/v1/campaigns",
+      { method: "POST", body: { name, description } },
+    );
     return okResponse(campaign, 201);
   });
 }

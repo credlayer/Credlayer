@@ -42,6 +42,7 @@ import type {
   ImportWalletsResult,
   ReviewDecisionValue,
 } from "../../lib/console/types";
+import { useConsoleAuth } from "../../lib/console/auth-context";
 import {
   CampaignStatusBadge,
   CopyButton,
@@ -53,10 +54,9 @@ import {
   inputClassName,
   textareaClassName,
 } from "./ui";
-import { useConnectedWalletAddress } from "./use-connected-wallet";
 
 export function CampaignDetailView({ campaignId }: { campaignId: string }) {
-  const connectedWallet = useConnectedWalletAddress();
+  const { session } = useConsoleAuth();
   const campaignQuery = useCampaign(campaignId);
   const walletsQuery = useCampaignWallets(campaignId);
   const campaign = campaignQuery.data;
@@ -72,7 +72,6 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
 
   const [reviewTarget, setReviewTarget] = useState<CampaignWallet | null>(null);
   const [decision, setDecision] = useState<ReviewDecisionValue>("approve");
-  const [reviewer, setReviewer] = useState("");
   const [rationale, setRationale] = useState("");
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [savingReview, setSavingReview] = useState(false);
@@ -146,9 +145,6 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
       (wallet.reviewDecision?.decision as ReviewDecisionValue | undefined) ??
         "approve",
     );
-    setReviewer(
-      wallet.reviewDecision?.reviewer ?? connectedWallet ?? "",
-    );
     setRationale(wallet.reviewDecision?.rationale ?? "");
     setReviewError(null);
   };
@@ -161,10 +157,6 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
   const handleReviewSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!reviewTarget) return;
-    if (!reviewer.trim()) {
-      setReviewError("Reviewer is required.");
-      return;
-    }
     if (!rationale.trim()) {
       setReviewError("Add a rationale so the decision is explainable later.");
       return;
@@ -174,7 +166,6 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
     try {
       await reviewCampaignWallet(campaignId, reviewTarget.id, {
         decision,
-        reviewer: reviewer.trim(),
         rationale: rationale.trim(),
       });
       toast.success("Review decision recorded");
@@ -541,7 +532,7 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
         title="Reviewer decision"
         description={
           reviewTarget
-            ? `Wallet ${shortAddress(reviewTarget.address, 8, 8)}`
+            ? `Wallet ${shortAddress(reviewTarget.address, 8, 8)} · reviewer ${shortAddress(session?.walletAddress ?? "", 6, 6)}`
             : undefined
         }
         className="max-w-lg"
@@ -593,17 +584,6 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label="Reviewer" htmlFor="review-reviewer">
-              <input
-                id="review-reviewer"
-                value={reviewer}
-                onChange={(event) => setReviewer(event.target.value)}
-                maxLength={256}
-                placeholder="Name or wallet of the reviewer"
-                required
-                className={inputClassName}
-              />
             </Field>
             <Field
               label="Rationale"

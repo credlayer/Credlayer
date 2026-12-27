@@ -8,7 +8,12 @@ import {
 } from "node:crypto";
 import { cookies } from "next/headers";
 import { ConsoleError } from "./errors";
-import { backendRequest, type BackendRequestOptions } from "./backend";
+import {
+  backendRequest,
+  backendRequestText,
+  type BackendRequestOptions,
+} from "./backend";
+import { requireConsoleSession } from "./session";
 
 const COOKIE_NAME = "credlayer_operator_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
@@ -87,7 +92,8 @@ function decodeSession(value: string): OperatorSession | null {
       return null;
     }
     return session as OperatorSession;
-  } catch {
+  } catch (error) {
+    if (error instanceof ConsoleError) throw error;
     return null;
   }
 }
@@ -120,24 +126,71 @@ export async function clearOperatorSession(): Promise<void> {
   (await cookies()).delete(COOKIE_NAME);
 }
 
-export async function requireOperatorSession(): Promise<OperatorSession> {
+export async function requireOperatorSession(
+  request: Request,
+): Promise<OperatorSession> {
+  const consoleSession = await requireConsoleSession(request);
   const session = await readOperatorSession();
   if (!session) {
     throw new ConsoleError(
-      "OPERATOR_NOT_CONNECTED",
-      401,
-      "Connect an active operator API key to continue."
+      "INTEGRATION_KEY_REQUIRED",
+      409,
+      "Connect an active integration API key to continue."
+    );
+  }
+  if (session.meta.ownerWallet !== consoleSession.walletAddress) {
+    await clearOperatorSession();
+    throw new ConsoleError(
+      "INTEGRATION_KEY_OWNER_MISMATCH",
+      403,
+      "The selected integration key does not belong to the signed-in wallet.",
     );
   }
   return session;
 }
 
 export async function operatorBackendRequest<T>(
+  request: Request,
   path: string,
   options: BackendRequestOptions = {}
 ): Promise<T> {
-  const session = await requireOperatorSession();
+  const session = await requireOperatorSession(request);
   const headers = new Headers(options.headers);
   headers.set("X-API-Key", session.key);
-  return backendRequest<T>(path, { ...options, headers });
+  try {
+    return await backendRequest<T>(path, { ...options, headers });
+  } catch (error) {
+    if (error instanceof ConsoleError && error.status === 401) {
+      await clearOperatorSession();
+      throw new ConsoleError(
+        "INTEGRATION_KEY_REVOKED",
+        403,
+        "The selected integration API key is invalid, revoked, or expired.",
+      );
+    }
+    throw error;
+  }
+}
+
+export async function operatorBackendRequestText(
+  request: Request,
+  path: string,
+  options: BackendRequestOptions = {},
+): Promise<string> {
+  const session = await requireOperatorSession(request);
+  const headers = new Headers(options.headers);
+  headers.set("X-API-Key", session.key);
+  try {
+    return await backendRequestText(path, { ...options, headers });
+  } catch (error) {
+    if (error instanceof ConsoleError && error.status === 401) {
+      await clearOperatorSession();
+      throw new ConsoleError(
+        "INTEGRATION_KEY_REVOKED",
+        403,
+        "The selected integration API key is invalid, revoked, or expired.",
+      );
+    }
+    throw error;
+  }
 }

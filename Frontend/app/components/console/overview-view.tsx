@@ -25,6 +25,7 @@ import {
   sourceStateLabel,
 } from "../../lib/console/format";
 import { useScreeningSession } from "../../lib/console/screening-context";
+import { useConsoleAuth } from "../../lib/console/auth-context";
 import { BackendStatusPanel } from "./backend-status-panel";
 import { RequestLogTable } from "./request-log-table";
 import { RiskDistribution } from "./risk-distribution";
@@ -36,17 +37,16 @@ import {
   Panel,
   TonePill,
 } from "./ui";
-import { useConnectedWalletAddress } from "./use-connected-wallet";
 
 export function OverviewView() {
+  const { session } = useConsoleAuth();
   const statusQuery = useConsoleStatus();
   const status = statusQuery.data;
-  const walletAddress = useConnectedWalletAddress();
-  const ownerWallet = status?.operator.ownerWallet ?? walletAddress ?? null;
+  const ownerWallet = session?.walletAddress ?? null;
   const operatorConnected = Boolean(status?.operator.connected);
 
   const campaignsQuery = useCampaigns(operatorConnected);
-  const usageQuery = useUsage(ownerWallet);
+  const usageQuery = useUsage(Boolean(ownerWallet));
   const { runs, latestRun } = useScreeningSession();
 
   const campaigns = campaignsQuery.data?.campaigns ?? null;

@@ -1,7 +1,7 @@
 import { backendRequest } from "@/app/lib/console/server/backend";
+import { ConsoleError } from "@/app/lib/console/server/errors";
 import {
   assertSameOrigin,
-  mapBackendFailure,
   okResponse,
   requireUuid,
   runRoute,
@@ -10,6 +10,11 @@ import {
   clearOperatorSession,
   readOperatorSession,
 } from "@/app/lib/console/server/operator";
+import {
+  createSessionBackendHeaders,
+  requireConsoleSession,
+  sessionBackendRequest,
+} from "@/app/lib/console/server/session";
 import type { ApiKeyRecord } from "@/app/lib/console/types";
 
 export const dynamic = "force-dynamic";
@@ -23,33 +28,33 @@ export async function DELETE(
     const { id } = await context.params;
     const keyId = requireUuid(id, "key id");
 
-    const session = await readOperatorSession();
-    let revokedPrefix: string | null = null;
-    if (session?.meta.ownerWallet) {
-      try {
-        const keys = await backendRequest<ApiKeyRecord[]>(
-          `/api/v1/api-keys?owner_wallet=${encodeURIComponent(session.meta.ownerWallet)}`,
-        );
-        revokedPrefix = keys.find((key) => key.id === keyId)?.keyPrefix ?? null;
-      } catch {
-        // Best effort: revocation still proceeds if the key list cannot be read.
-      }
+    const consoleSession = await requireConsoleSession(request);
+    const keys = await sessionBackendRequest<ApiKeyRecord[]>(
+      request,
+      "/api/v1/api-keys",
+    );
+    const key = keys.find((candidate) => candidate.id === keyId);
+    if (!key) {
+      throw new ConsoleError("API_KEY_NOT_FOUND", 404, "API key not found.");
     }
 
-    try {
-      await backendRequest<{ revoked: boolean; key_id: string }>(
-        `/api/v1/api-keys/${keyId}`,
-        { method: "DELETE" },
-      );
-    } catch (error) {
-      throw await mapBackendFailure(error);
-    }
+    await backendRequest<{ revoked: boolean; key_id: string }>(
+      `/api/v1/api-keys/${keyId}`,
+      {
+        method: "DELETE",
+        headers: createSessionBackendHeaders(
+          consoleSession.token,
+          consoleSession.origin,
+        ),
+      },
+    );
 
     let disconnected = false;
+    const operatorSession = await readOperatorSession();
     if (
-      revokedPrefix &&
-      session &&
-      revokedPrefix === session.meta.prefix
+      operatorSession &&
+      key.keyPrefix === operatorSession.meta.prefix &&
+      operatorSession.meta.ownerWallet === consoleSession.walletAddress
     ) {
       await clearOperatorSession();
       disconnected = true;

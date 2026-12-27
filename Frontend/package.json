@@ -27,6 +27,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint",
     "start": "next start",
+    "test": "vitest run",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

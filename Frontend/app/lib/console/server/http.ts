@@ -3,7 +3,10 @@ import { isSolanaAddress } from "../validation";
 import { ConsoleError } from "./errors";
 
 export function okResponse<T>(data: T, status = 200): NextResponse {
-  return NextResponse.json({ success: true, data }, { status });
+  return NextResponse.json(
+    { success: true, data, timestamp: new Date().toISOString() },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function runRoute(
@@ -29,9 +32,12 @@ export async function runRoute(
         error: {
           code: issue.code,
           message: issue.message,
+          details: issue.details ?? null,
+          statusCode: issue.status,
         },
+        timestamp: new Date().toISOString(),
       },
-      { status: issue.status }
+      { status: issue.status, headers: { "Cache-Control": "no-store" } }
     );
   }
 }
@@ -179,13 +185,6 @@ export function parseIntParam(
 
 export async function mapBackendFailure(error: unknown): Promise<ConsoleError> {
   if (error instanceof ConsoleError) {
-    if (error.status === 401 || error.status === 403) {
-      return new ConsoleError(
-        "BACKEND_AUTH_FAILED",
-        502,
-        "The backend rejected the supplied credentials."
-      );
-    }
     return error;
   }
   return new ConsoleError(

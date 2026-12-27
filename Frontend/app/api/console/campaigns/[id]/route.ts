@@ -5,13 +5,14 @@ import type { Campaign } from "@/app/lib/console/types";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   return runRoute(async () => {
     const { id } = await context.params;
     const campaignId = requireUuid(id, "campaign id");
     const campaign = await operatorBackendRequest<Campaign>(
+      request,
       `/api/v1/campaigns/${campaignId}`,
     );
     return okResponse(campaign);

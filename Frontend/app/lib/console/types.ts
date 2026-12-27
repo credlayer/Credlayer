@@ -9,6 +9,11 @@ export interface ApiIssue {
   status?: number;
 }
 
+export interface ConsoleSession {
+  walletAddress: string;
+  expiresAt: string;
+}
+
 export interface EvidenceFactor {
   name: string;
   description: string;

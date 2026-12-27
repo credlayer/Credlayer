@@ -17,6 +17,7 @@ import {
   useConsoleStatus,
   useUsage,
 } from "../../lib/console/client";
+import { useConsoleAuth } from "../../lib/console/auth-context";
 import {
   formatDateTime,
   shortAddress,
@@ -30,16 +31,15 @@ import {
   Panel,
   TonePill,
 } from "./ui";
-import { useConnectedWalletAddress } from "./use-connected-wallet";
 
 export function DeveloperOverviewView() {
+  const { session } = useConsoleAuth();
   const statusQuery = useConsoleStatus();
   const status = statusQuery.data;
-  const walletAddress = useConnectedWalletAddress();
-  const ownerWallet = status?.operator.ownerWallet ?? walletAddress ?? null;
+  const ownerWallet = session?.walletAddress ?? null;
 
-  const keysQuery = useApiKeys(ownerWallet);
-  const usageQuery = useUsage(ownerWallet);
+  const keysQuery = useApiKeys(Boolean(ownerWallet));
+  const usageQuery = useUsage(Boolean(ownerWallet));
 
   const keys = keysQuery.data ?? null;
   const keysIssue = keysQuery.error ? toClientIssue(keysQuery.error) : null;

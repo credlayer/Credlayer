@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Brand } from "../layout/brand";
 import { ThemeToggle } from "../ui/theme-toggle";
-import { WalletButton } from "../wallet-button";
+import { ConsoleAccountButton } from "./console-account-button";
 import { useConsoleStatus } from "../../lib/console/client";
 import { TONE_DOT_CLASSES } from "../../lib/console/format";
 import type { BackendStatusSnapshot, Tone } from "../../lib/console/types";
@@ -209,7 +209,7 @@ function SidebarBody({
             }
           />
           <StatusRow
-            label="Screening key"
+              label="Integration key"
             value={screeningState}
             tone={
               screeningState === "configured"
@@ -269,7 +269,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 <BackendStatusPill status={status} />
               </span>
               <ThemeToggle />
-              <WalletButton />
+              <ConsoleAccountButton />
             </div>
           </div>
         </header>

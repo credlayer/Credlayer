@@ -18,6 +18,7 @@ export async function POST(
     const { id } = await context.params;
     const campaignId = requireUuid(id, "campaign id");
     const campaign = await operatorBackendRequest<Campaign>(
+      request,
       `/api/v1/campaigns/${campaignId}/screening/run`,
       { method: "POST", timeoutMs: 60_000 },
     );

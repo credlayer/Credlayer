@@ -9,6 +9,7 @@ import type {
   Campaign,
   CampaignWallet,
   ConsoleUsageResponse,
+  ConsoleSession,
   ImportWalletsResult,
   RequestLog,
   ScreenRequest,
@@ -16,6 +17,7 @@ import type {
 } from "./types";
 
 export const consoleKeys = {
+  session: "/api/console/auth/me",
   status: "/api/console/status",
   campaigns: "/api/console/campaigns",
   apiKeys: "/api/console/keys",
@@ -47,6 +49,7 @@ export async function consoleFetch<T>(
   const response = await fetch(path, {
     ...init,
     headers,
+    credentials: "same-origin",
     cache: "no-store",
   });
 
@@ -70,6 +73,22 @@ export async function consoleFetch<T>(
       typeof record.error === "object" && record.error !== null
         ? (record.error as Record<string, unknown>)
         : record;
+    if (
+      response.status === 401 &&
+      path.startsWith("/api/console/") &&
+      !path.startsWith("/api/console/auth/") &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event("credlayer:session-expired"));
+    }
+    if (
+      response.status === 403 &&
+      typeof error.code === "string" &&
+      error.code.startsWith("INTEGRATION_KEY") &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event("credlayer:integration-key-invalid"));
+    }
     throw new ConsoleClientError(
       typeof error.message === "string"
         ? error.message
@@ -97,6 +116,40 @@ export async function consoleFetch<T>(
   }
 
   return payload as T;
+}
+
+export async function requestAuthNonce(
+  walletAddress: string,
+): Promise<{
+  walletAddress: string;
+  nonce: string;
+  message: string;
+  expiresAt: string;
+}> {
+  return consoleFetch("/api/console/auth/nonce", {
+    method: "POST",
+    body: JSON.stringify({ walletAddress }),
+  });
+}
+
+export async function verifyWalletSignature(input: {
+  walletAddress: string;
+  nonce: string;
+  message: string;
+  signature: string;
+}): Promise<ConsoleSession> {
+  return consoleFetch("/api/console/auth/verify", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function fetchConsoleSession(): Promise<ConsoleSession> {
+  return consoleFetch(consoleKeys.session);
+}
+
+export async function endConsoleSession(): Promise<{ signedOut: boolean }> {
+  return consoleFetch("/api/console/auth/session", { method: "DELETE" });
 }
 
 export function toClientIssue(error: unknown): ApiIssue {
@@ -142,18 +195,18 @@ export function useCampaignWallets(campaignId: string) {
   );
 }
 
-export function useApiKeys(ownerWallet: string | null) {
-  const key = ownerWallet
-    ? `${consoleKeys.apiKeys}?ownerWallet=${encodeURIComponent(ownerWallet)}`
-    : null;
-  return useSWR<ApiKeyRecord[]>(key, consoleFetch);
+export function useApiKeys(enabled = true) {
+  return useSWR<ApiKeyRecord[]>(
+    enabled ? consoleKeys.apiKeys : null,
+    consoleFetch,
+  );
 }
 
-export function useUsage(ownerWallet: string | null) {
-  const key = ownerWallet
-    ? `${consoleKeys.usage}?ownerWallet=${encodeURIComponent(ownerWallet)}`
-    : null;
-  return useSWR<ConsoleUsageResponse>(key, consoleFetch);
+export function useUsage(enabled = true) {
+  return useSWR<ConsoleUsageResponse>(
+    enabled ? consoleKeys.usage : null,
+    consoleFetch,
+  );
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
@@ -181,7 +234,6 @@ export async function createCampaign(input: {
 }
 
 export async function createApiKey(input: {
-  ownerWallet: string;
   name: string;
 }): Promise<ApiKeyWithSecret> {
   const result = await post<ApiKeyWithSecret>(consoleKeys.apiKeys, input);
@@ -193,7 +245,6 @@ export async function createApiKey(input: {
 
 export async function connectOperatorKey(input: {
   key: string;
-  ownerWallet: string;
 }): Promise<{ prefix: string; ownerWallet: string }> {
   const result = await post<{ prefix: string; ownerWallet: string }>(
     `${consoleKeys.apiKeys}/connect`,
@@ -264,7 +315,7 @@ export async function runCampaignScreening(
 export async function reviewCampaignWallet(
   campaignId: string,
   walletId: string,
-  input: { decision: string; reviewer: string; rationale: string }
+  input: { decision: string; rationale: string }
 ): Promise<CampaignWallet> {
   const result = await post<CampaignWallet>(
     `${consoleKeys.campaigns}/${encodeURIComponent(campaignId)}/wallets/${encodeURIComponent(walletId)}/review`,

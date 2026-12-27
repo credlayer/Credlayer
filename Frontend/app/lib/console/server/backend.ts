@@ -73,6 +73,10 @@ async function request(
 }
 
 async function parseBackendResponse<T>(response: Response): Promise<T> {
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   let payload: unknown;
   try {
     payload = await response.json();
@@ -96,18 +100,27 @@ async function parseBackendResponse<T>(response: Response): Promise<T> {
       typeof payload === "object" && payload !== null
         ? (payload as Record<string, unknown>)
         : {};
-    const detail = envelope.detail;
+    const backendError =
+      typeof envelope.error === "object" && envelope.error !== null
+        ? (envelope.error as Record<string, unknown>)
+        : {};
+    const message =
+      typeof backendError.message === "string"
+        ? backendError.message
+        : typeof envelope.detail === "string"
+          ? envelope.detail
+          : `The backend returned status ${response.status}.`;
     throw new ConsoleError(
-      response.status === 401
-        ? "BACKEND_UNAUTHORIZED"
-        : response.status === 429
-          ? "BACKEND_RATE_LIMITED"
-          : "BACKEND_ERROR",
+      typeof backendError.code === "string"
+        ? backendError.code
+        : response.status === 401
+          ? "BACKEND_UNAUTHORIZED"
+          : response.status === 429
+            ? "BACKEND_RATE_LIMITED"
+            : "BACKEND_ERROR",
       response.status,
-      typeof detail === "string"
-        ? detail
-        : `The backend returned status ${response.status}.`,
-      detail
+      message,
+      backendError.details
     );
   }
 
@@ -136,12 +149,21 @@ async function parseBackendResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
+export async function backendRequestWithResponse<T>(
+  path: string,
+  options: BackendRequestOptions = {}
+): Promise<{ data: T; response: Response }> {
+  const response = await request(path, options);
+  const data = await parseBackendResponse<T>(response);
+  return { data, response };
+}
+
 export async function backendRequest<T>(
   path: string,
   options: BackendRequestOptions = {}
 ): Promise<T> {
-  const response = await request(path, options);
-  return parseBackendResponse<T>(response);
+  const result = await backendRequestWithResponse<T>(path, options);
+  return result.data;
 }
 
 export async function backendRequestText(
@@ -151,10 +173,29 @@ export async function backendRequestText(
   const response = await request(path, options);
   const text = await response.text();
   if (!response.ok) {
+    let message = `The backend returned status ${response.status}.`;
+    try {
+      const payload: unknown = JSON.parse(text);
+      if (typeof payload === "object" && payload !== null) {
+        const backendError =
+          "error" in payload &&
+          typeof payload.error === "object" &&
+          payload.error !== null
+            ? (payload.error as Record<string, unknown>)
+            : {};
+        if (typeof backendError.message === "string") {
+          message = backendError.message;
+        } else if ("detail" in payload && typeof payload.detail === "string") {
+          message = payload.detail;
+        }
+      }
+    } catch {
+      // Do not surface arbitrary upstream text in a console error.
+    }
     throw new ConsoleError(
       response.status === 401 ? "BACKEND_UNAUTHORIZED" : "BACKEND_ERROR",
       response.status,
-      text || `The backend returned status ${response.status}.`
+      message
     );
   }
   return text;

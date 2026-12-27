@@ -3,11 +3,10 @@ import {
   assertSameOrigin,
   okResponse,
   readJsonBody,
-  requireString,
   requireUuid,
   runRoute,
 } from "@/app/lib/console/server/http";
-import { operatorBackendRequest } from "@/app/lib/console/server/operator";
+import { sessionBackendRequest } from "@/app/lib/console/server/session";
 import { REVIEW_DECISIONS } from "@/app/lib/console/validation";
 import type { CampaignWallet } from "@/app/lib/console/types";
 
@@ -36,20 +35,28 @@ export async function PATCH(
         "decision must be approve, flag, exclude_pending_review, or unknown.",
       );
     }
-    const reviewer = requireString(body.reviewer, "reviewer", {
-      min: 1,
-      max: 256,
-    });
-    const rationale = requireString(body.rationale, "rationale", {
-      min: 1,
-      max: 4000,
-    });
+    if (typeof body.rationale !== "string") {
+      throw new ConsoleError(
+        "VALIDATION_ERROR",
+        400,
+        "rationale must be a string.",
+      );
+    }
+    const rationale = body.rationale.trim();
+    if (rationale.length < 1 || rationale.length > 4000) {
+      throw new ConsoleError(
+        "VALIDATION_ERROR",
+        400,
+        "rationale must contain between 1 and 4000 characters.",
+      );
+    }
 
-    const wallet = await operatorBackendRequest<CampaignWallet>(
+    const wallet = await sessionBackendRequest<CampaignWallet>(
+      request,
       `/api/v1/campaigns/${campaignId}/wallets/${recordId}/review`,
       {
         method: "PATCH",
-        body: { decision: body.decision, reviewer, rationale },
+        body: { decision: body.decision, rationale },
       },
     );
     return okResponse(wallet);

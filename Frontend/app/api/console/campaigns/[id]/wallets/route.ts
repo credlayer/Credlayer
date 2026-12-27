@@ -20,6 +20,7 @@ export async function GET(
     const limit = parseIntParam(url.searchParams.get("limit"), 1000, 1, 1000);
     const offset = parseIntParam(url.searchParams.get("offset"), 0, 0, 100_000);
     const wallets = await operatorBackendRequest<CampaignWallet[]>(
+      request,
       `/api/v1/campaigns/${campaignId}/wallets?limit=${limit}&offset=${offset}`,
     );
     return okResponse(wallets);

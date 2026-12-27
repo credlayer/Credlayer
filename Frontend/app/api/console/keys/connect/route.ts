@@ -2,13 +2,16 @@ import { backendRequest } from "@/app/lib/console/server/backend";
 import { ConsoleError } from "@/app/lib/console/server/errors";
 import {
   assertSameOrigin,
-  mapBackendFailure,
   okResponse,
   readJsonBody,
-  requireSolanaAddress,
   runRoute,
 } from "@/app/lib/console/server/http";
 import { setOperatorSession } from "@/app/lib/console/server/operator";
+import {
+  createSessionBackendHeaders,
+  requireConsoleSession,
+} from "@/app/lib/console/server/session";
+import { findOwnedActiveApiKey } from "@/app/lib/console/key-ownership";
 import type { ApiKeyRecord } from "@/app/lib/console/types";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +22,7 @@ export async function POST(request: Request) {
   return runRoute(async () => {
     assertSameOrigin(request);
     const body = await readJsonBody(request);
+    const consoleSession = await requireConsoleSession(request);
     if (typeof body.key !== "string" || !API_KEY_PATTERN.test(body.key.trim())) {
       throw new ConsoleError(
         "VALIDATION_ERROR",
@@ -27,7 +31,6 @@ export async function POST(request: Request) {
       );
     }
     const key = body.key.trim();
-    const ownerWallet = requireSolanaAddress(body.ownerWallet, "ownerWallet");
     const prefix = key.slice(0, 10);
 
     try {
@@ -35,43 +38,44 @@ export async function POST(request: Request) {
         headers: { "X-API-Key": key },
       });
     } catch (error) {
-      const mapped =
-        error instanceof ConsoleError && error.status === 401
-          ? new ConsoleError(
-              "OPERATOR_KEY_REJECTED",
-              401,
-              "The API key was rejected by the backend. Check that it is active and not expired.",
-            )
-          : error;
-      throw await mapBackendFailure(mapped);
-    }
-
-    let keys: ApiKeyRecord[];
-    try {
-      keys = await backendRequest<ApiKeyRecord[]>(
-        `/api/v1/api-keys?owner_wallet=${encodeURIComponent(ownerWallet)}`,
+      if (error instanceof ConsoleError && error.status === 401) {
+      throw new ConsoleError(
+        "INTEGRATION_KEY_REJECTED",
+        400,
+        "The integration API key was rejected. Check that it is active and not expired.",
       );
-    } catch (error) {
-      throw await mapBackendFailure(error);
+      }
+      throw error;
     }
 
-    const match = keys.find(
-      (candidate) => candidate.keyPrefix === prefix && candidate.isActive,
+    const keys = await backendRequest<ApiKeyRecord[]>("/api/v1/api-keys", {
+      headers: createSessionBackendHeaders(
+      consoleSession.token,
+      consoleSession.origin,
+      ),
+    });
+    const match = findOwnedActiveApiKey(
+      keys,
+      prefix,
+      consoleSession.walletAddress,
     );
     if (!match) {
       throw new ConsoleError(
-        "OPERATOR_KEY_OWNER_MISMATCH",
-        401,
-        "No active API key with this prefix belongs to the supplied owner wallet.",
+      "INTEGRATION_KEY_OWNER_MISMATCH",
+      403,
+      "No active API key with this prefix belongs to the signed-in wallet.",
       );
     }
 
     await setOperatorSession(key, {
       prefix,
-      ownerWallet: match.ownerWallet,
+      ownerWallet: consoleSession.walletAddress,
       connectedAt: new Date().toISOString(),
     });
 
-    return okResponse({ prefix, ownerWallet: match.ownerWallet });
+    return okResponse({
+      prefix,
+      ownerWallet: consoleSession.walletAddress,
+    });
   });
 }

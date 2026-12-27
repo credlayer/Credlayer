@@ -16,9 +16,9 @@ const sections = [
   { id: "errors", title: "Errors and limits" },
 ];
 
-const screeningCurl = `# Server-side only. Never expose the shared screening key to a browser.
+const screeningCurl = `# Server-side only. Use an owner-scoped integration key.
 curl -X POST "$CREDLAYER_API_URL/api/v1/screen" \\
-  -H "X-API-Key: $SCREENING_API_KEY" \\
+  -H "X-API-Key: $CREDLAYER_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "wallets": ["<SOLANA_ADDRESS_1>", "<SOLANA_ADDRESS_2>"],
@@ -87,15 +87,30 @@ const campaignImport = `curl -X POST "$CREDLAYER_API_URL/api/v1/campaigns/$CAMPA
   -d '{ "addresses": ["<SOLANA_ADDRESS_1>", "<SOLANA_ADDRESS_2>"] }'`;
 
 const campaignReview = `curl -X PATCH "$CREDLAYER_API_URL/api/v1/campaigns/$CAMPAIGN_ID/wallets/$WALLET_ID/review" \\
-  -H "X-API-Key: $CREDLAYER_API_KEY" \\
+  -H "Cookie: credlayer_session=$CREDLAYER_SESSION" \\
+  -H "Origin: $CREDLAYER_APP_ORIGIN" \\
   -H "Content-Type: application/json" \\
-  -d '{ "decision": "flag", "reviewer": "analyst@example.com", "rationale": "Review shared funding evidence" }'`;
+  -d '{ "decision": "flag", "rationale": "Review shared funding evidence" }'`;
 
 const apiKeyCreate = `curl -X POST "$CREDLAYER_API_URL/api/v1/api-keys" \\
+  -H "Cookie: credlayer_session=$CREDLAYER_SESSION" \\
+  -H "Origin: $CREDLAYER_APP_ORIGIN" \\
   -H "Content-Type: application/json" \\
-  -d '{ "ownerWallet": "<SOLANA_WALLET>", "name": "production-backend" }'`;
+  -d '{ "name": "production-backend" }'`;
 
-const apiKeyList = `curl "$CREDLAYER_API_URL/api/v1/api-keys?owner_wallet=<SOLANA_WALLET>"`;
+const apiKeyList = `curl "$CREDLAYER_API_URL/api/v1/api-keys" \\
+  -H "Cookie: credlayer_session=$CREDLAYER_SESSION" \\
+  -H "Origin: $CREDLAYER_APP_ORIGIN"`;
+
+const authNonce = `curl -X POST "$CREDLAYER_API_URL/api/v1/auth/nonce" \\
+  -H "Origin: $CREDLAYER_APP_ORIGIN" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "walletAddress": "<CONNECTED_SOLANA_WALLET>" }'`;
+
+const authVerify = `curl -i -X POST "$CREDLAYER_API_URL/api/v1/auth/verify" \\
+  -H "Origin: $CREDLAYER_APP_ORIGIN" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "walletAddress": "<CONNECTED_SOLANA_WALLET>", "nonce": "<ONE_TIME_NONCE>", "message": "<EXACT_SERVER_MESSAGE>", "signature": "<BASE64_SIGNATURE>" }'`;
 
 function EndpointRow({
   method,
@@ -208,10 +223,10 @@ export function DocsView() {
                   <p className="mt-1">
                     The console routes requests through{" "}
                     <code className="font-mono">/api/console/*</code> on the
-                    Next.js server. Screening uses the server-side{" "}
-                    <code className="font-mono">SCREENING_API_KEY</code>.
-                    Campaign calls use your per-owner API key, which is kept in
-                    an HttpOnly cookie and never exposed to page scripts.
+                    Next.js server. Dashboard operations use a short-lived,
+                    HttpOnly wallet session. Screening and campaign integration
+                    requests use a separate owner-scoped API key stored only by
+                    the server.
                   </p>
                 </div>
               </div>
@@ -222,10 +237,11 @@ export function DocsView() {
             <Panel title="Authentication">
               <div className="flex flex-col gap-4 text-xs leading-6 text-muted-foreground">
                 <p>
-                  Send credentials in the{" "}
-                  <code className="font-mono">X-API-Key</code> header.{" "}
-                  <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>{" "}
-                  is also accepted. There are two credential types:
+                  Console operations use a wallet-authenticated session.
+                  External screening and campaign integration requests use{" "}
+                  <code className="font-mono">X-API-Key</code> (or{" "}
+                  <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>
+                  ). Never use the dashboard session as an integration key.
                 </p>
                 <TableShell>
                   <thead>
@@ -237,22 +253,22 @@ export function DocsView() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     <tr className="align-top">
-                      <td className="px-3 py-2.5 font-mono text-[11px]">SCREENING_API_KEY</td>
-                      <td className="px-3 py-2.5 text-[11px]">POST /api/v1/screen</td>
+                      <td className="px-3 py-2.5 font-mono text-[11px]">credlayer_session</td>
+                      <td className="px-3 py-2.5 text-[11px]">Console, key management, reviews, logs</td>
                       <td className="px-3 py-2.5 text-[11px] leading-4">
-                        Shared server secret configured on the backend. Send it
-                        only from server-side code.
+                        Established by SIWS signature verification. HttpOnly,
+                        15-minute expiry, and bound to the approved Origin.
                       </td>
                     </tr>
                     <tr className="align-top">
                       <td className="px-3 py-2.5 font-mono text-[11px]">sk_… owner keys</td>
                       <td className="px-3 py-2.5 text-[11px]">
-                        Campaigns, exports, and request logging
+                        Screening and campaign integration requests
                       </td>
                       <td className="px-3 py-2.5 text-[11px] leading-4">
-                        Created via POST /api/v1/api-keys. The backend stores a
-                        SHA-256 hash and shows the secret once. Requests are
-                        scoped to the key owner wallet.
+                        Created from a signed-in console session. The backend
+                        derives the owner, stores a SHA-256 hash, and shows the
+                        secret once. Requests are scoped to that wallet.
                       </td>
                     </tr>
                   </tbody>
@@ -263,6 +279,43 @@ export function DocsView() {
                   no atomic rotate endpoint: create a replacement, deploy it,
                   verify, then revoke the old key.
                 </InlineAlert>
+                <p>
+                  Request a one-time challenge from{" "}
+                  <code className="font-mono">POST /api/v1/auth/nonce</code>{" "}
+                  with <code className="font-mono">walletAddress</code>. The
+                  response contains the exact SIWS <code className="font-mono">message</code>,
+                  <code className="font-mono">nonce</code>, and{" "}
+                  <code className="font-mono">expiresAt</code>. Sign that exact
+                  message, then submit <code className="font-mono">walletAddress</code>,
+                  <code className="font-mono">nonce</code>,{" "}
+                  <code className="font-mono">message</code>, and base64{" "}
+                  <code className="font-mono">signature</code> to{" "}
+                  <code className="font-mono">POST /api/v1/auth/verify</code>.
+                  It sets the HttpOnly session cookie;{" "}
+                  <code className="font-mono">GET /api/v1/auth/me</code>{" "}
+                  validates it and{" "}
+                  <code className="font-mono">DELETE /api/v1/auth/session</code>{" "}
+                  revokes it.
+                </p>
+                <p>
+                  Nonce responses contain{" "}
+                  <code className="font-mono">
+                    data: {"{ walletAddress, nonce, message, expiresAt }"}
+                  </code>
+                  . Signature verification returns{" "}
+                  <code className="font-mono">
+                    data: {"{ walletAddress, expiresAt }"}
+                  </code>{" "}
+                  and sets <code className="font-mono">credlayer_session</code>:
+                  HttpOnly, 900 seconds, <code className="font-mono">Path=/api/v1</code>,
+                  Secure in production, and SameSite=None in production/Lax in
+                  development. The console BFF bridges the opaque value to a
+                  same-origin HttpOnly cookie; browser code cannot read it.
+                </p>
+                <div className="grid gap-3 lg:grid-cols-2">
+                  <CodeBlock code={authNonce} title="Request nonce" />
+                  <CodeBlock code={authVerify} title="Verify signature" />
+                </div>
               </div>
             </Panel>
           </section>
@@ -417,7 +470,7 @@ export function DocsView() {
                     <EndpointRow method="POST" path="/api/v1/campaigns/{campaign_id}/wallets/import" auth="Owner key" description="Import 1–1000 valid Solana addresses. Returns { submitted, added, duplicates, totalWallets }." />
                     <EndpointRow method="GET" path="/api/v1/campaigns/{campaign_id}/wallets?limit=1000" auth="Owner key" description="List imported campaign wallets with screeningStatus, assessment, and reviewDecision." />
                     <EndpointRow method="POST" path="/api/v1/campaigns/{campaign_id}/screening/run" auth="Owner key" description="Run campaign screening. The current backend records unknown when real transaction data is unavailable." />
-                    <EndpointRow method="PATCH" path="/api/v1/campaigns/{campaign_id}/wallets/{wallet_id}/review" auth="Owner key" description="Record a reviewer decision: { decision, reviewer, rationale }." />
+                    <EndpointRow method="PATCH" path="/api/v1/campaigns/{campaign_id}/wallets/{wallet_id}/review" auth="Wallet session" description="Record { decision, rationale }; the reviewer wallet and timestamp are derived by the backend." />
                     <EndpointRow method="GET" path="/api/v1/campaigns/{campaign_id}/export" auth="Owner key" description="JSON export of the campaign, wallets, and an assessment notice." />
                     <EndpointRow method="GET" path="/api/v1/campaigns/{campaign_id}/export.csv" auth="Owner key" description="CSV download of wallet status, assessment status, decision, and limitation." />
                   </tbody>
@@ -456,9 +509,9 @@ export function DocsView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    <EndpointRow method="POST" path="/api/v1/api-keys" auth="None (bootstrap)" description="Create an owner key: { ownerWallet, name, permissions? }. The secret is returned once." />
-                    <EndpointRow method="GET" path="/api/v1/api-keys?owner_wallet={wallet}" auth="None" description="List key metadata (prefix, name, active, timestamps) for an owner wallet. Secrets are never listed." />
-                    <EndpointRow method="DELETE" path="/api/v1/api-keys/{key_id}" auth="None" description="Revoke a key (is_active=false). Existing requests using it are rejected immediately." />
+                    <EndpointRow method="POST" path="/api/v1/api-keys" auth="Wallet session" description="Create { name, permissions? }. Owner is derived from the session; secret is returned once." />
+                    <EndpointRow method="GET" path="/api/v1/api-keys" auth="Wallet session" description="List only the signed-in wallet's key metadata. Secrets are never listed." />
+                    <EndpointRow method="DELETE" path="/api/v1/api-keys/{key_id}" auth="Wallet session" description="Revoke a key owned by the signed-in wallet. Existing requests using it are rejected immediately." />
                   </tbody>
                 </TableShell>
                 <CodeBlock code={apiKeyCreate} title="Create key" />

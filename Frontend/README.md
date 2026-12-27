@@ -66,7 +66,6 @@ Create a `.env.local` file in the root directory:
 # API Configuration
 NEXT_PUBLIC_API_URL=/api/v1
 BACKEND_URL=http://localhost:8000
-SCREENING_API_KEY=your-server-side-screening-key
 OPERATOR_SESSION_SECRET=generate-at-least-32-random-characters
 
 # Solana Configuration
@@ -82,9 +81,12 @@ See `.env.example` for all available configuration options.
 
 `BACKEND_URL` sets the backend origin for the Next.js API proxy. `VITE_API_URL`
 is also accepted as a legacy fallback when `BACKEND_URL` is unset.
-`SCREENING_API_KEY` is server-side only. `OPERATOR_SESSION_SECRET` must be a
-stable secret of at least 32 characters; it encrypts the HTTP-only operator
-session cookie and must not be exposed to browser code.
+Console sign-in uses the backend's SIWS nonce/signature flow and an HttpOnly,
+15-minute session cookie. The Next.js console BFF bridges that opaque cookie to
+the backend; browser code never reads it. `OPERATOR_SESSION_SECRET` must be a
+stable secret of at least 32 characters; it encrypts the separate, optional
+owner-scoped integration API-key cookie. Do not define API keys in
+`NEXT_PUBLIC_*` variables or expose them to browser code.
 
 ## 📁 Project Structure
 

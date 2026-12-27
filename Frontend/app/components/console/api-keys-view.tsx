@@ -29,7 +29,7 @@ import {
   formatDateTime,
   shortAddress,
 } from "../../lib/console/format";
-import { isSolanaAddress } from "../../lib/console/validation";
+import { useConsoleAuth } from "../../lib/console/auth-context";
 import {
   CopyButton,
   Field,
@@ -39,25 +39,22 @@ import {
   TonePill,
   inputClassName,
 } from "./ui";
-import { useConnectedWalletAddress } from "./use-connected-wallet";
 
 export function ApiKeysView() {
+  const { session } = useConsoleAuth();
   const statusQuery = useConsoleStatus();
   const status = statusQuery.data;
-  const walletAddress = useConnectedWalletAddress();
-  const ownerWallet = status?.operator.ownerWallet ?? walletAddress ?? null;
+  const ownerWallet = session?.walletAddress ?? null;
 
-  const keysQuery = useApiKeys(ownerWallet);
+  const keysQuery = useApiKeys(Boolean(ownerWallet));
   const keys = keysQuery.data ?? null;
   const keysIssue = keysQuery.error ? toClientIssue(keysQuery.error) : null;
 
   const [createName, setCreateName] = useState("");
-  const [createOwner, setCreateOwner] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [connectKey, setConnectKey] = useState("");
-  const [connectOwner, setConnectOwner] = useState("");
   const [showConnectKey, setShowConnectKey] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -85,19 +82,14 @@ export function ApiKeysView() {
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault();
     setCreateError(null);
-    const owner = createOwner.trim();
     const name = createName.trim();
-    if (!isSolanaAddress(owner)) {
-      setCreateError("Enter a valid Solana owner wallet address.");
-      return;
-    }
     if (!name) {
       setCreateError("Key name is required.");
       return;
     }
     setCreating(true);
     try {
-      const created = await createApiKey({ ownerWallet: owner, name });
+      const created = await createApiKey({ name });
       setNewKey({
         key: created.key,
         prefix: created.keyPrefix,
@@ -105,8 +97,7 @@ export function ApiKeysView() {
         ownerWallet: created.ownerWallet,
       });
       setCreateName("");
-      setCreateOwner("");
-      toast.success("API key created and connected as the operator key");
+      toast.success("Integration API key created");
       await refreshSession();
     } catch (error) {
       setCreateError(toClientIssue(error).message);
@@ -119,22 +110,16 @@ export function ApiKeysView() {
     event.preventDefault();
     setConnectError(null);
     const key = connectKey.trim();
-    const owner = connectOwner.trim();
     if (!key) {
       setConnectError("Paste the API key you want to connect.");
       return;
     }
-    if (!isSolanaAddress(owner)) {
-      setConnectError("Enter the owner wallet the key was created for.");
-      return;
-    }
     setConnecting(true);
     try {
-      await connectOperatorKey({ key, ownerWallet: owner });
+      await connectOperatorKey({ key });
       setConnectKey("");
-      setConnectOwner("");
       setShowConnectKey(false);
-      toast.success("Operator API key connected");
+      toast.success("Integration API key connected to the signed-in wallet");
       await refreshSession();
     } catch (error) {
       setConnectError(toClientIssue(error).message);
@@ -165,7 +150,7 @@ export function ApiKeysView() {
       const result = await revokeApiKey(keyId);
       toast.success(
         result.disconnected
-          ? "API key revoked. The console operator session was disconnected."
+          ? "API key revoked and disconnected from campaign integrations."
           : "API key revoked",
       );
       await refreshSession();
@@ -182,7 +167,7 @@ export function ApiKeysView() {
       <PageHeader
         eyebrow="Developer console"
         title="API keys"
-        description="Create and revoke per-owner API keys. The secret is shown once at creation; the console keeps the active operator key in an HttpOnly cookie and forwards it server-side."
+        description="Manage integration credentials owned by your signed-in wallet. Dashboard access uses a separate short-lived wallet session."
         actions={
           <Button
             variant="outline"
@@ -207,15 +192,38 @@ export function ApiKeysView() {
                   Store this API key now — {newKey.name}
                 </h2>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  This is the only time the secret is shown. The console has
-                  stored it in an HttpOnly cookie for this browser and will not
-                  display it again. Copy it to your server-side secret manager
-                  for production integrations.
+                  This is the only time the secret is shown. Copy it to your
+                  server-side secret manager for external integrations. The
+                  dashboard session is separate from this key.
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => setNewKey(null)}>
-                Dismiss
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                {!status?.operator.connected && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={connecting}
+                    onClick={async () => {
+                      setConnecting(true);
+                      setConnectError(null);
+                      try {
+                        await connectOperatorKey({ key: newKey.key });
+                        toast.success("Integration API key connected");
+                        await refreshSession();
+                      } catch (error) {
+                        setConnectError(toClientIssue(error).message);
+                      } finally {
+                        setConnecting(false);
+                      }
+                    }}
+                  >
+                    {connecting ? "Connecting…" : "Use for console integrations"}
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => setNewKey(null)}>
+                  Dismiss
+                </Button>
+              </div>
             </div>
             <div className="flex items-center gap-2 rounded-lg border border-border bg-background/70 p-3">
               <code className="flex-1 break-all font-mono text-xs">
@@ -226,13 +234,18 @@ export function ApiKeysView() {
             <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               Prefix {newKey.prefix}… · owner {shortAddress(newKey.ownerWallet, 8, 8)}
             </p>
+            {connectError && (
+              <InlineAlert tone="danger" title="Integration key was not connected">
+                {connectError}
+              </InlineAlert>
+            )}
           </div>
         </Panel>
       )}
 
       <Panel
-        title="Operator session"
-        description="The connected key is used only by server routes in this console to call campaign and export endpoints."
+        title="Selected integration API key"
+        description="This owner-scoped API key authenticates screening and campaign integration calls. It does not replace your dashboard wallet session."
       >
         {status?.operator.connected ? (
           <div className="flex flex-col gap-4">
@@ -263,10 +276,9 @@ export function ApiKeysView() {
             </div>
           </div>
         ) : (
-          <InlineAlert tone="neutral" title="No operator key connected">
-            Create a new key below, or connect an existing key, to manage
-            campaigns. Screening wallet cohorts does not require an operator
-            key.
+          <InlineAlert tone="neutral" title="No integration key connected">
+            Create a key below or connect an existing key owned by your signed-in
+            wallet to use screening and campaign integrations.
           </InlineAlert>
         )}
         {actionError && (
@@ -281,7 +293,7 @@ export function ApiKeysView() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
           title="Create API key"
-          description="Requires an owner wallet. The backend stores a SHA-256 hash of the secret and returns the key once."
+          description="The backend derives the owner from your authenticated wallet session, stores only a hash, and returns the secret once."
         >
           <form onSubmit={handleCreate} className="flex flex-col gap-4">
             <Field label="Key name" htmlFor="new-key-name" hint="For your own reference, e.g. production-backend.">
@@ -295,32 +307,6 @@ export function ApiKeysView() {
                 className={inputClassName}
               />
             </Field>
-            <Field
-              label="Owner wallet"
-              htmlFor="new-key-owner"
-              hint="Campaigns created with this key are scoped to this wallet."
-            >
-              <input
-                id="new-key-owner"
-                value={createOwner}
-                onChange={(event) => setCreateOwner(event.target.value)}
-                spellCheck={false}
-                autoComplete="off"
-                required
-                placeholder={walletAddress ?? "Solana wallet address"}
-                className={`${inputClassName} font-mono text-xs`}
-              />
-            </Field>
-            {walletAddress && createOwner !== walletAddress && (
-              <button
-                type="button"
-                onClick={() => setCreateOwner(walletAddress)}
-                className="inline-flex w-fit items-center gap-1.5 text-xs text-primary underline underline-offset-4"
-              >
-                <Link2 className="size-3.5" aria-hidden="true" />
-                Use connected wallet {shortAddress(walletAddress, 6, 6)}
-              </button>
-            )}
             {createError && (
               <InlineAlert tone="danger" title="Key was not created">
                 {createError}
@@ -337,7 +323,7 @@ export function ApiKeysView() {
 
         <Panel
           title="Connect an existing key"
-          description="The key is validated against the backend and its prefix must belong to the supplied owner wallet. It is then stored in an HttpOnly cookie."
+          description="The key is validated and must belong to your authenticated wallet. It is stored separately from your dashboard session in an HttpOnly cookie."
         >
           <form onSubmit={handleConnect} className="flex flex-col gap-4">
             <Field label="API key" htmlFor="connect-key" hint="Starts with sk_. Never paste a key into shared code or logs.">
@@ -367,32 +353,6 @@ export function ApiKeysView() {
                 </button>
               </div>
             </Field>
-            <Field
-              label="Owner wallet"
-              htmlFor="connect-owner"
-              hint="The wallet the key was created for."
-            >
-              <input
-                id="connect-owner"
-                value={connectOwner}
-                onChange={(event) => setConnectOwner(event.target.value)}
-                spellCheck={false}
-                autoComplete="off"
-                required
-                placeholder={walletAddress ?? "Solana wallet address"}
-                className={`${inputClassName} font-mono text-xs`}
-              />
-            </Field>
-            {walletAddress && connectOwner !== walletAddress && (
-              <button
-                type="button"
-                onClick={() => setConnectOwner(walletAddress)}
-                className="inline-flex w-fit items-center gap-1.5 text-xs text-primary underline underline-offset-4"
-              >
-                <Link2 className="size-3.5" aria-hidden="true" />
-                Use connected wallet {shortAddress(walletAddress, 6, 6)}
-              </button>
-            )}
             {connectError && (
               <InlineAlert tone="danger" title="Key was not connected">
                 {connectError}
@@ -422,7 +382,7 @@ export function ApiKeysView() {
             <Empty
               icon={KeyRound}
               title="No owner wallet selected"
-              description="Connect a Solana wallet in the top bar, or create/connect a key above, to list API keys for that owner wallet."
+              description="Verify a wallet session to view keys owned by that wallet."
             />
           </div>
         ) : keysQuery.isLoading && !keys ? (
@@ -471,7 +431,7 @@ export function ApiKeysView() {
                     </TonePill>
                     {status?.operator.connected &&
                       status.operator.prefix === key.keyPrefix && (
-                        <TonePill tone="neutral">Operator session</TonePill>
+                          <TonePill tone="neutral">Selected integration key</TonePill>
                       )}
                   </div>
                   <code className="mt-1.5 block font-mono text-xs text-muted-foreground">
