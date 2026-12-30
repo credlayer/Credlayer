@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   useConnect,
   useConnectedWallet,
+  useDisconnect,
   useSignMessage,
   useWallets,
 } from "@solana/kit-plugin-wallet/react";
@@ -45,12 +46,15 @@ export function SignInView() {
   const wallets = useWallets(client);
   const connected = useConnectedWallet(client);
   const { dispatchAsync: connect } = useConnect(client);
+  const { dispatchAsync: disconnect } = useDisconnect(client);
   const { dispatchAsync: signMessage } = useSignMessage(client);
   const walletAddress = connected?.account.address ?? null;
 
   const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
   const [loadingChallenge, setLoadingChallenge] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [changingWallet, setChangingWallet] = useState(false);
+  const [choosingWallet, setChoosingWallet] = useState(false);
   const [error, setError] = useState<ApiIssue | null>(null);
   const [expired, setExpired] = useState(false);
   const [challengeInvalid, setChallengeInvalid] = useState(false);
@@ -101,10 +105,27 @@ export function SignInView() {
 
   const handleConnect = async (wallet: (typeof wallets)[number]) => {
     setError(null);
+    setChangingWallet(true);
     try {
       await connect(wallet);
+      setChoosingWallet(false);
     } catch (issue) {
       setError(toClientIssue(issue));
+    } finally {
+      setChangingWallet(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    setError(null);
+    setChangingWallet(true);
+    try {
+      await disconnect();
+    } catch (issue) {
+      setError(toClientIssue(issue));
+    } finally {
+      setChoosingWallet(false);
+      setChangingWallet(false);
     }
   };
 
@@ -163,8 +184,17 @@ export function SignInView() {
             </div>
           </div>
 
-          {!walletAddress && (
+          {(!walletAddress || choosingWallet) && (
             <div className="space-y-3">
+              {walletAddress && (
+                <Button
+                  variant="outline"
+                  onClick={() => setChoosingWallet(false)}
+                  disabled={changingWallet || signingIn}
+                >
+                  Back to connected wallet
+                </Button>
+              )}
               {wallets.length === 0 ? (
                 <div className="rounded-xl border border-border bg-background/60 p-4">
                   <p className="flex items-center gap-2 text-sm font-medium">
@@ -187,7 +217,7 @@ export function SignInView() {
                       key={wallet.name}
                       type="button"
                       onClick={() => void handleConnect(wallet)}
-                      disabled={signingIn}
+                      disabled={changingWallet || signingIn}
                       className="flex w-full items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 text-left text-sm font-medium transition hover:border-primary/50 hover:bg-accent disabled:opacity-50"
                     >
                       {wallet.icon ? (
@@ -199,12 +229,17 @@ export function SignInView() {
                       {wallet.name}
                     </button>
                   ))}
+                  {changingWallet && (
+                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                      Connecting to wallet…
+                    </p>
+                  )}
                 </div>
               )}
             </div>
           )}
 
-          {walletAddress && (
+          {walletAddress && !choosingWallet && (
             <div className="space-y-4">
               <div className="rounded-lg border border-border bg-background/60 p-3">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -213,6 +248,22 @@ export function SignInView() {
                 <p className="mt-1 break-all font-mono text-xs">
                   {String(walletAddress)}
                 </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setChoosingWallet(true)}
+                    disabled={changingWallet || signingIn}
+                  >
+                    Choose another wallet
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => void handleDisconnect()}
+                    disabled={changingWallet || signingIn}
+                  >
+                    {changingWallet ? "Disconnecting…" : "Disconnect wallet"}
+                  </Button>
+                </div>
               </div>
 
               {loadingChallenge && (
