@@ -21,8 +21,9 @@ logger = structlog.get_logger(__name__)
 
 _BATCH_SIZE = 10
 _MAX_ATTEMPTS = 3  # first try plus two bounded retries
-_TX_OPTS = {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}
+_TX_OPTS = {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}
 _SIGNAL_CACHE_MAX = 256
+_UNSUPPORTED_TRANSACTION = object()
 _local_cache: dict[str, tuple[float, str]] = {}
 
 
@@ -53,6 +54,15 @@ def _error_detail(error: Any) -> str:
     if isinstance(error, dict):
         return f"code={error.get('code')} message={str(error.get('message'))[:200]}"
     return str(error)[:200]
+
+
+def _is_unsupported_transaction_error(error: Any) -> bool:
+    if not isinstance(error, dict):
+        return False
+    message = str(error.get("message", "")).lower()
+    return error.get("code") == -32015 or (
+        "transaction version" in message and ("not supported" in message or "unsupported" in message)
+    )
 
 
 def _host(endpoint: str | None) -> str:
@@ -149,7 +159,7 @@ class SolanaWalletSignalProvider:
 
     async def _fetch(self, address: str) -> WalletSignals:
         cache_material = f"{self.endpoint or ''}:{address}".encode()
-        cache_key = "sybil:wallet-signals:" + hashlib.sha256(cache_material).hexdigest()
+        cache_key = "sybil:wallet-signals:v2:" + hashlib.sha256(cache_material).hexdigest()
         if self.cache_ttl > 0:
             hit = _local_cache.get(cache_key)
             if hit and hit[0] > time.monotonic():
@@ -173,8 +183,16 @@ class SolanaWalletSignalProvider:
         ]
         raw_transactions = await self._rpc_batch_transactions(signature_ids)
         transactions: list[WalletTransaction] = []
+        failed_transactions = 0
+        unsupported_transactions = 0
         for signature, raw in zip(signature_ids, raw_transactions, strict=True):
+            if raw is _UNSUPPORTED_TRANSACTION:
+                unsupported_transactions += 1
+                continue
             if raw:
+                if isinstance(raw, dict) and (raw.get("meta") or {}).get("err"):
+                    failed_transactions += 1
+                    continue
                 normalized = self._normalize_transaction(signature, raw, address)
                 if normalized:
                     transactions.append(normalized)
@@ -184,9 +202,17 @@ class SolanaWalletSignalProvider:
             "Provider archival retention beyond the returned recent window could not be verified.",
             "Token-transfer amounts are not normalized; only parsed native transfer amounts "
             "are scored.",
+            "No exchange-address attribution list is used; shared funding from exchange wallets "
+            "may create false-positive cohort associations.",
         ]
-        if len(transactions) < len(signatures):
+        missing_details = len(signature_ids) - len(transactions) - failed_transactions - unsupported_transactions
+        if missing_details > 0 or len(signature_ids) < len(signatures):
             limitations.append("Some transaction details were missing or could not be normalized.")
+        if unsupported_transactions:
+            limitations.append(
+                f"{unsupported_transactions} transaction(s) used an unsupported transaction "
+                "version and were skipped."
+            )
         if len(signatures) >= self.history_limit:
             limitations.append(
                 f"History is capped at the configured {self.history_limit} most recent signatures."
@@ -196,11 +222,15 @@ class SolanaWalletSignalProvider:
         result = WalletSignals(
             address=address,
             transactions=transactions,
+            observed_history_count=len(transactions) + failed_transactions,
             first_seen_at=first_seen,
             fetched_at=datetime.now(UTC),
             requested_history=self.history_limit,
             history_complete=(
-                len(signatures) < self.history_limit and len(transactions) == len(signatures)
+                len(signatures) < self.history_limit
+                and missing_details == 0
+                and unsupported_transactions == 0
+                and len(signature_ids) == len(signatures)
             ),
             limitations=limitations,
         )
@@ -233,7 +263,7 @@ class SolanaWalletSignalProvider:
         except _BatchUnsupported:
             return list(
                 await asyncio.gather(
-                    *(self._rpc("getTransaction", [sig, _TX_OPTS]) for sig in signatures)
+                    *(self._single_transaction(sig) for sig in signatures)
                 )
             )
         return [item for chunk in chunk_results for item in chunk]
@@ -261,6 +291,9 @@ class SolanaWalletSignalProvider:
                     method="getTransaction[batch]",
                 )
             if item.get("error"):
+                if _is_unsupported_transaction_error(item["error"]):
+                    out.append(_UNSUPPORTED_TRANSACTION)
+                    continue
                 raise ProviderUnavailable(
                     "Solana RPC returned an error for a transaction",
                     reason="rpc_error",
@@ -269,6 +302,21 @@ class SolanaWalletSignalProvider:
                 )
             out.append(item.get("result"))
         return out
+
+    async def _single_transaction(self, signature: str) -> Any:
+        try:
+            return await self._rpc("getTransaction", [signature, _TX_OPTS])
+        except ProviderUnavailable as exc:
+            if exc.reason == "rpc_error" and (
+                "-32015" in (exc.detail or "")
+                or "transaction version" in (exc.detail or "").lower()
+                and (
+                    "not supported" in (exc.detail or "").lower()
+                    or "unsupported" in (exc.detail or "").lower()
+                )
+            ):
+                return _UNSUPPORTED_TRANSACTION
+            raise
 
     async def _rpc(self, method: str, params: list[Any]) -> Any:
         payload = await self._post(
@@ -358,6 +406,8 @@ class SolanaWalletSignalProvider:
         tx = raw.get("transaction") or {}
         message = tx.get("message") or {}
         meta = raw.get("meta") or {}
+        if meta.get("err"):
+            return None
         keys = message.get("accountKeys") or []
         addresses = [key if isinstance(key, str) else key.get("pubkey", "") for key in keys]
         programs = [
@@ -366,45 +416,16 @@ class SolanaWalletSignalProvider:
             if instruction.get("programId")
         ]
         transfers: list[Transfer] = []
-        for ix in message.get("instructions", []):
-            parsed = ix.get("parsed") or {}
-            info = parsed.get("info") or {}
-            if parsed.get("type") == "transfer" and info.get("source") and info.get("destination"):
-                try:
-                    amount = int(info.get("lamports", 0))
-                except (ValueError, TypeError):
-                    amount = 0
-                transfers.append(
-                    Transfer(
-                        source=info["source"],
-                        destination=info["destination"],
-                        amount=amount,
-                        signature=signature,
-                        block_time=_block_time(raw.get("blockTime")),
-                    )
-                )
-        for inner in meta.get("innerInstructions", []):
-            for ix in inner.get("instructions", []):
-                parsed = ix.get("parsed") or {}
-                info = parsed.get("info") or {}
-                if (
-                    parsed.get("type") == "transfer"
-                    and info.get("source")
-                    and info.get("destination")
-                ):
-                    try:
-                        amount = int(info.get("lamports", 0))
-                    except (ValueError, TypeError):
-                        amount = 0
-                    transfers.append(
-                        Transfer(
-                            source=info["source"],
-                            destination=info["destination"],
-                            amount=amount,
-                            signature=signature,
-                            block_time=_block_time(raw.get("blockTime")),
-                        )
-                    )
+        instructions = list(message.get("instructions", []))
+        instructions.extend(
+            ix
+            for inner in meta.get("innerInstructions", [])
+            for ix in inner.get("instructions", [])
+        )
+        for ix in instructions:
+            transfer = _normalize_transfer(ix, signature, raw.get("blockTime"))
+            if transfer is not None:
+                transfers.append(transfer)
         if not addresses and not transfers:
             return None
         amounts = [transfer.amount for transfer in transfers if transfer.amount]
@@ -416,6 +437,35 @@ class SolanaWalletSignalProvider:
             amounts=amounts,
             transfers=transfers,
         )
+
+
+def _normalize_transfer(
+    instruction: dict[str, Any], signature: str, block_time: Any
+) -> Transfer | None:
+    parsed = instruction.get("parsed") or {}
+    info = parsed.get("info") or {}
+    instruction_type = parsed.get("type")
+    if instruction_type in ("transfer", "transferWithSeed"):
+        source = info.get("source")
+        destination = info.get("destination")
+    elif instruction_type in ("createAccount", "createAccountWithSeed"):
+        source = info.get("source")
+        destination = info.get("newAccount")
+    else:
+        return None
+    if not source or not destination:
+        return None
+    try:
+        amount = int(info.get("lamports", 0))
+    except (ValueError, TypeError):
+        amount = 0
+    return Transfer(
+        source=source,
+        destination=destination,
+        amount=amount,
+        signature=signature,
+        block_time=_block_time(block_time),
+    )
 
 
 def _block_time(value: Any) -> datetime | None:
