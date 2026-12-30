@@ -31,6 +31,7 @@ class WalletSignals(CamelModel):
 
     address: str
     transactions: list[WalletTransaction] = Field(default_factory=list)
+    observed_history_count: int | None = Field(default=None, ge=0)
     first_seen_at: datetime | None = None
     fetched_at: datetime
     requested_history: int
@@ -90,6 +91,7 @@ class ScreeningCluster(CamelModel):
 
 class SignalThresholds(CamelModel):
     funding_window_seconds: int = Field(default=3600, ge=1, le=604800)
+    min_funding_lamports: int = Field(default=1_000_000, ge=0)
     sync_window_seconds: int = Field(default=30, ge=1, le=3600)
     sync_wallet_count: int = Field(default=3, ge=2, le=100)
     repeated_behavior_min: int = Field(default=3, ge=2, le=100)

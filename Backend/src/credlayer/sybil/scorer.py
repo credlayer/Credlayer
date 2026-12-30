@@ -13,6 +13,18 @@ from credlayer.sybil.models import (
     WalletSignals,
 )
 
+_GENERIC_PROGRAM_IDS = {
+    "ComputeBudget111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+    "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo",
+    "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    "JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB",
+}
+
 
 def _utc(value: datetime | None) -> datetime:
     if value is None:
@@ -84,12 +96,13 @@ class Scorer:
                     if (
                         transfer.destination == wallet.address
                         and transfer.block_time
-                        and transfer.amount > 0
+                        and transfer.amount >= t.min_funding_lamports
                     ):
                         groups[transfer.source][wallet.address].append(transfer)
 
         window = timedelta(seconds=t.funding_window_seconds)
         for source, wallet_transfers in groups.items():
+            matches: dict[tuple[str, str], tuple[Transfer, Transfer]] = {}
             for left, right in combinations(sorted(wallet_transfers), 2):
                 left_txs = sorted(
                     wallet_transfers[left], key=lambda transfer: _utc(transfer.block_time)
@@ -109,25 +122,31 @@ class Scorer:
                         i += 1
                     else:
                         j += 1
-                if match is None:
-                    continue
-                factor = EvidenceFactor(
-                    name="shared_funding_source",
-                    description=(
-                        "Multiple screened wallets received funds from the same address within "
-                        "the configured funding window."
-                    ),
-                    weight=self._weight(t, "shared_funding_source"),
-                    evidence=[
-                        f"wallet:{source}",
-                        f"wallet:{left}",
-                        f"wallet:{right}",
-                        *(f"tx:{transfer.signature}" for transfer in match),
-                    ],
-                )
-                factors[left].append(factor)
-                factors[right].append(factor)
-                self._connect({left, right}, factor, edges)
+                if match is not None:
+                    matches[(left, right)] = match
+            if not matches:
+                continue
+            members = {address for pair in matches for address in pair}
+            match_signatures = list(
+                dict.fromkeys(transfer.signature for pair in matches.values() for transfer in pair)
+            )
+            factor = EvidenceFactor(
+                name="shared_funding_source",
+                description=(
+                    "Multiple screened wallets received funds from the same address within "
+                    "the configured funding window."
+                ),
+                weight=self._weight(t, "shared_funding_source"),
+                evidence=[
+                    f"wallet:{source}",
+                    *(f"wallet:{address}" for address in sorted(members)),
+                    *(f"tx:{signature}" for signature in match_signatures),
+                ],
+            )
+            for address in members:
+                factors[address].append(factor)
+            for pair in matches:
+                self._connect(set(pair), factor, edges)
 
     def _synchronized(self, wallets, t, factors, edges) -> None:
         buckets: dict[tuple[str, int], set[str]] = defaultdict(set)
@@ -187,21 +206,38 @@ class Scorer:
                 )
 
     def _repeated(self, wallets, t, factors, edges) -> None:
-        groups: dict[tuple[str, ...], set[str]] = defaultdict(set)
+        groups: dict[str, dict[tuple[str, ...], set[str]]] = defaultdict(lambda: defaultdict(set))
         txs: dict[tuple[str, ...], list[str]] = defaultdict(list)
         for wallet in wallets:
             for tx in wallet.transactions:
                 patterns = []
-                if tx.program_ids:
+                if tx.program_ids and not all(
+                    program_id in _GENERIC_PROGRAM_IDS for program_id in tx.program_ids
+                ):
                     patterns.append(("program_sequence", *tx.program_ids))
-                if tx.amounts:
-                    patterns.append(("amounts", *(str(amount) for amount in tx.amounts)))
+                qualifying_amounts = [
+                    amount for amount in tx.amounts if amount >= t.min_funding_lamports
+                ]
+                if qualifying_amounts:
+                    patterns.append(("amounts", *(str(amount) for amount in qualifying_amounts)))
                 for pattern in patterns:
-                    groups[pattern].add(wallet.address)
+                    pattern_type = pattern[0]
+                    groups[pattern_type][pattern].add(wallet.address)
                     txs[pattern].append(tx.signature)
-        for pattern, members in groups.items():
-            if len(members) < t.repeated_behavior_min:
+        for pattern_type, patterns in groups.items():
+            repeated_patterns = [
+                (pattern, members)
+                for pattern, members in patterns.items()
+                if len(members) >= t.repeated_behavior_min
+            ]
+            if not repeated_patterns:
                 continue
+            members = set().union(*(pattern_members for _, pattern_members in repeated_patterns))
+            signatures = list(
+                dict.fromkeys(
+                    signature for pattern, _ in repeated_patterns for signature in txs[pattern]
+                )
+            )
             factor = EvidenceFactor(
                 name="repeated_identical_behavior",
                 description=(
@@ -210,13 +246,15 @@ class Scorer:
                 ),
                 weight=self._weight(t, "repeated_identical_behavior"),
                 evidence=[
-                    *(f"wallet:{a}" for a in sorted(members)),
-                    *(f"tx:{s}" for s in txs[pattern]),
+                    f"pattern_type:{pattern_type}",
+                    *(f"wallet:{address}" for address in sorted(members)),
+                    *(f"tx:{signature}" for signature in signatures),
                 ],
             )
             for address in members:
                 factors[address].append(factor)
-            self._connect(members, factor, edges)
+            for _, pattern_members in repeated_patterns:
+                self._connect(pattern_members, factor, edges)
 
     def _fan_patterns(self, wallets, t, factors, edges) -> None:
         by_source: dict[str, set[str]] = defaultdict(set)
@@ -226,6 +264,8 @@ class Scorer:
         for wallet in wallets:
             for tx in wallet.transactions:
                 for transfer in tx.transfers:
+                    if transfer.amount < t.min_funding_lamports:
+                        continue
                     if transfer.source in cohort:
                         by_source[transfer.source].add(transfer.destination)
                         signatures[transfer.source].append(transfer.signature)
@@ -276,11 +316,14 @@ class Scorer:
     def _coverage(wallet: WalletSignals) -> float:
         if wallet.requested_history <= 0:
             return 0.0
-        return (
-            1.0
-            if wallet.history_complete
-            else min(0.9, len(wallet.transactions) / wallet.requested_history)
+        if wallet.history_complete:
+            return 1.0
+        observed = (
+            wallet.observed_history_count
+            if wallet.observed_history_count is not None
+            else len(wallet.transactions)
         )
+        return min(0.9, observed / wallet.requested_history)
 
     @staticmethod
     def _connect(members, factor, edges) -> None:
