@@ -1,12 +1,13 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSignMessage as useAccountSignMessage } from "@solana/react";
 import {
   useConnect,
   useConnectedWallet,
   useDisconnect,
-  useSignMessage,
   useWallets,
 } from "@solana/kit-plugin-wallet/react";
 import { KeyRound, LoaderCircle, RefreshCw, WalletCards } from "lucide-react";
@@ -27,10 +28,56 @@ interface SignInChallenge {
   expiresAt: string;
 }
 
+type ConnectedAccount = NonNullable<
+  ReturnType<typeof useConnectedWallet>
+>["account"];
+type MessageSigner = (message: Uint8Array) => Promise<Uint8Array>;
+
 function signatureToBase64(signature: Uint8Array): string {
   let binary = "";
   for (const byte of signature) binary += String.fromCharCode(byte);
   return btoa(binary);
+}
+
+export function getWalletAccount(
+  connected: ReturnType<typeof useConnectedWallet>
+): ConnectedAccount | null {
+  if (!connected) return null;
+  return (
+    connected.wallet.accounts.find(
+      (account) => account.address === connected.account.address
+    ) ?? null
+  );
+}
+
+export function WalletSignMessageButton({
+  account,
+  disabled,
+  signingIn,
+  onSign,
+}: {
+  account: ConnectedAccount;
+  disabled: boolean;
+  signingIn: boolean;
+  onSign: (signMessage: MessageSigner) => void;
+}) {
+  const signMessage = useAccountSignMessage(account);
+
+  return (
+    <Button
+      onClick={() =>
+        onSign(async (message) => {
+          return (await signMessage({ message })).signature;
+        })
+      }
+      disabled={disabled || signingIn}
+    >
+      {signingIn && (
+        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+      )}
+      {signingIn ? "Verifying signature…" : "Sign message and continue"}
+    </Button>
+  );
 }
 
 function getReturnPath(): string {
@@ -47,7 +94,7 @@ export function SignInView() {
   const connected = useConnectedWallet(client);
   const { dispatchAsync: connect } = useConnect(client);
   const { dispatchAsync: disconnect } = useDisconnect(client);
-  const { dispatchAsync: signMessage } = useSignMessage(client);
+  const connectedAccount = getWalletAccount(connected);
   const walletAddress = connected?.account.address ?? null;
 
   const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
@@ -129,7 +176,7 @@ export function SignInView() {
     }
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = async (signMessage: MessageSigner) => {
     if (!challenge || !walletAddress || expired || challengeInvalid) return;
     if (String(walletAddress) !== challenge.walletAddress) {
       setError({
@@ -288,7 +335,7 @@ export function SignInView() {
                           : `Expires in ${remainingSeconds}s`}
                       </span>
                     </div>
-                    <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-5 text-foreground">
+                    <pre className="max-h-52 overflow-auto whitespace-pre-wrap wrap-break-word font-mono text-xs leading-5 text-foreground">
                       {challenge.message}
                     </pre>
                   </div>
@@ -301,13 +348,20 @@ export function SignInView() {
                       <RefreshCw className="size-4" aria-hidden="true" />
                       Request a new message
                     </Button>
+                  ) : connectedAccount?.features.includes(
+                      "solana:signMessage"
+                    ) ? (
+                    <WalletSignMessageButton
+                      account={connectedAccount}
+                      disabled={false}
+                      signingIn={signingIn}
+                      onSign={(signMessage) => void handleSignIn(signMessage)}
+                    />
                   ) : (
-                    <Button onClick={() => void handleSignIn()} disabled={signingIn}>
-                      {signingIn && (
-                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                      )}
-                      {signingIn ? "Verifying signature…" : "Sign message and continue"}
-                    </Button>
+                    <p className="text-sm text-destructive" role="alert">
+                      The connected wallet account is unavailable. Reconnect
+                      your wallet and try again.
+                    </p>
                   )}
                 </div>
               )}
