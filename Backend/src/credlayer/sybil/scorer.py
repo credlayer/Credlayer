@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
 
+from credlayer.sybil.funding import STREAMFLOW_PROGRAM_ID, is_ed25519_address
 from credlayer.sybil.models import (
     EvidenceFactor,
     ScreeningCluster,
@@ -11,6 +12,7 @@ from credlayer.sybil.models import (
     Transfer,
     WalletAssessment,
     WalletSignals,
+    WalletTransaction,
 )
 
 _GENERIC_PROGRAM_IDS = {
@@ -53,10 +55,14 @@ class Scorer:
             factors = factors_by_wallet[signals.address]
             score = min(100.0, sum(f.weight for f in factors))
             coverage = self._coverage(signals)
-            has_transactions = bool(signals.transactions)
+            has_transactions = bool(self._usable_transactions(signals))
+            unresolved_without_strong_evidence = (
+                signals.funding_status == "unresolved"
+                and score < thresholds.medium_risk_threshold
+            )
             level = (
                 "unknown"
-                if not has_transactions
+                if not has_transactions or unresolved_without_strong_evidence
                 else "high"
                 if score >= thresholds.high_risk_threshold
                 else "medium"
@@ -70,10 +76,14 @@ class Scorer:
                 WalletAssessment(
                     address=signals.address,
                     risk_level=level,
+                    funding_status=signals.funding_status or "unresolved",
+                    funding_reason=signals.funding_reason,
+                    funding_path=signals.funding_path,
+                    not_user_wallet=signals.not_user_wallet,
                     risk_score=round(score, 2) if coverage > 0 and has_transactions else None,
                     factors=factors if has_transactions else [],
                     confidence=(
-                        round(coverage * min(1.0, len(signals.transactions) / 10), 3)
+                        round(coverage * min(1.0, len(self._usable_transactions(signals)) / 10), 3)
                         if has_transactions
                         else 0
                     ),
@@ -90,15 +100,50 @@ class Scorer:
 
     def _shared_funding(self, wallets, t, factors, edges) -> None:
         groups: dict[str, dict[str, list[Transfer]]] = defaultdict(lambda: defaultdict(list))
+        wallet_by_address = {wallet.address: wallet for wallet in wallets}
         for wallet in wallets:
-            for tx in wallet.transactions:
-                for transfer in tx.transfers:
+            for tx in self._usable_transactions(wallet):
+                for transfer in self._usable_transfers(wallet, tx):
                     if (
                         transfer.destination == wallet.address
+                        and (
+                            wallet.funding_status is None
+                            or (
+                                wallet.funding_status == "resolved"
+                                and transfer.source == wallet.funding_source
+                                and is_ed25519_address(transfer.source)
+                            )
+                        )
                         and transfer.block_time
                         and transfer.amount >= t.min_funding_lamports
                     ):
                         groups[transfer.source][wallet.address].append(transfer)
+            if (
+                wallet.funding_status == "resolved"
+                and wallet.funding_first_seen_at
+                and wallet.funding_amount_lamports is not None
+                and wallet.funding_amount_lamports >= t.min_funding_lamports
+            ):
+                for source in wallet.funding_path[1:3]:
+                    if not is_ed25519_address(source):
+                        continue
+                    groups[source][wallet.address].append(
+                        Transfer(
+                            source=source,
+                            destination=wallet.address,
+                            amount=wallet.funding_amount_lamports,
+                            signature=next(
+                                (
+                                    transfer.signature
+                                    for tx in self._usable_transactions(wallet)
+                                    for transfer in tx.transfers
+                                    if transfer.destination == wallet.address
+                                ),
+                                f"funding-path-{wallet.address}",
+                            ),
+                            block_time=wallet.funding_first_seen_at,
+                        )
+                    )
 
         window = timedelta(seconds=t.funding_window_seconds)
         for source, wallet_transfers in groups.items():
@@ -141,6 +186,11 @@ class Scorer:
                     f"wallet:{source}",
                     *(f"wallet:{address}" for address in sorted(members)),
                     *(f"tx:{signature}" for signature in match_signatures),
+                    *(
+                        f"funding-path:{address}<-{'<-'.join(wallet_by_address[address].funding_path[1:])}"
+                        for address in sorted(members)
+                        if wallet_by_address[address].funding_path
+                    ),
                 ],
             )
             for address in members:
@@ -152,7 +202,7 @@ class Scorer:
         buckets: dict[tuple[str, int], set[str]] = defaultdict(set)
         signatures: dict[tuple[str, int], list[str]] = defaultdict(list)
         for wallet in wallets:
-            for tx in wallet.transactions:
+            for tx in self._usable_transactions(wallet):
                 if tx.block_index is not None:
                     bucket = ("block", tx.block_index)
                 elif tx.block_time is not None:
@@ -184,6 +234,8 @@ class Scorer:
         if campaign is not None and campaign.tzinfo is None:
             campaign = campaign.replace(tzinfo=UTC)
         for wallet in wallets:
+            if not self._usable_transactions(wallet):
+                continue
             first = wallet.first_seen_at
             if not first:
                 continue
@@ -209,14 +261,19 @@ class Scorer:
         groups: dict[str, dict[tuple[str, ...], set[str]]] = defaultdict(lambda: defaultdict(set))
         txs: dict[tuple[str, ...], list[str]] = defaultdict(list)
         for wallet in wallets:
-            for tx in wallet.transactions:
+            for tx in self._usable_transactions(wallet):
                 patterns = []
                 if tx.program_ids and not all(
                     program_id in _GENERIC_PROGRAM_IDS for program_id in tx.program_ids
                 ):
                     patterns.append(("program_sequence", *tx.program_ids))
+                amounts = (
+                    [transfer.amount for transfer in self._usable_transfers(wallet, tx)]
+                    if wallet.funding_status is not None
+                    else tx.amounts
+                )
                 qualifying_amounts = [
-                    amount for amount in tx.amounts if amount >= t.min_funding_lamports
+                    amount for amount in amounts if amount >= t.min_funding_lamports
                 ]
                 if qualifying_amounts:
                     patterns.append(("amounts", *(str(amount) for amount in qualifying_amounts)))
@@ -262,8 +319,8 @@ class Scorer:
         signatures: dict[str, list[str]] = defaultdict(list)
         cohort = {w.address for w in wallets}
         for wallet in wallets:
-            for tx in wallet.transactions:
-                for transfer in tx.transfers:
+            for tx in self._usable_transactions(wallet):
+                for transfer in self._usable_transfers(wallet, tx):
                     if transfer.amount < t.min_funding_lamports:
                         continue
                     if transfer.source in cohort:
@@ -295,7 +352,8 @@ class Scorer:
 
     def _history(self, wallets, t, factors) -> None:
         for wallet in wallets:
-            if wallet.transactions and len(wallet.transactions) <= t.low_history_transactions:
+            transactions = self._usable_transactions(wallet)
+            if transactions and len(transactions) <= t.low_history_transactions:
                 factors[wallet.address].append(
                     EvidenceFactor(
                         name="very_little_history",
@@ -307,7 +365,7 @@ class Scorer:
                         weight=self._weight(t, "very_little_history"),
                         evidence=[
                             f"wallet:{wallet.address}",
-                            *(f"tx:{tx.signature}" for tx in wallet.transactions),
+                            *(f"tx:{tx.signature}" for tx in transactions),
                         ],
                     )
                 )
@@ -324,6 +382,28 @@ class Scorer:
             else len(wallet.transactions)
         )
         return min(0.9, observed / wallet.requested_history)
+
+    @staticmethod
+    def _usable_transactions(wallet: WalletSignals) -> list:
+        if wallet.funding_status == "known_service" or wallet.not_user_wallet:
+            return []
+        return [
+            transaction
+            for transaction in wallet.transactions
+            if STREAMFLOW_PROGRAM_ID not in transaction.program_ids
+        ]
+
+    @staticmethod
+    def _usable_transfers(
+        wallet: WalletSignals, transaction: WalletTransaction
+    ) -> list[Transfer]:
+        if wallet.funding_status is None:
+            return transaction.transfers
+        return [
+            transfer
+            for transfer in transaction.transfers
+            if is_ed25519_address(transfer.source) and is_ed25519_address(transfer.destination)
+        ]
 
     @staticmethod
     def _connect(members, factor, edges) -> None:

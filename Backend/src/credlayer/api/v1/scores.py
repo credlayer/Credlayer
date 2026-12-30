@@ -48,6 +48,7 @@ class ScreenSummary(CamelModel):
     medium_risk: int
     low_risk: int
     unknown_risk: int = 0
+    unresolved_wallets: int = 0
 
 
 class ScreenSources(CamelModel):
@@ -202,6 +203,9 @@ async def screen_wallets(
                 medium_risk=counts["medium"],
                 low_risk=counts["low"],
                 unknown_risk=counts["unknown"],
+                unresolved_wallets=sum(
+                    1 for item in assessments if item.funding_status == "unresolved"
+                ),
             ),
         )
     )

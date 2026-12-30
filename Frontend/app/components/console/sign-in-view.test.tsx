@@ -22,6 +22,10 @@ vi.mock("@/app/lib/client-provider", () => ({
   useAppClient: () => ({}),
 }));
 
+vi.mock("../layout/brand", () => ({
+  Brand: () => <div>Brand</div>,
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -60,6 +64,6 @@ describe("sign-in wallet controls", () => {
 
     expect(markup).toContain("Disconnect wallet");
     expect(markup).toContain("Choose another wallet");
-    expect(markup).toContain("Sign message and continue");
+    expect(markup).not.toContain("Sign message and continue");
   });
 });

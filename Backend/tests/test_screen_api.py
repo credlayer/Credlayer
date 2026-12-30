@@ -19,6 +19,8 @@ class FakeProvider:
         return WalletSignals(
             address=address,
             transactions=[],
+            funding_status="unresolved",
+            funding_reason="history_cap",
             fetched_at=datetime.now(UTC),
             requested_history=10,
             history_complete=True,
@@ -45,8 +47,13 @@ def test_screen_returns_assessments_and_summary(monkeypatch):
     assert response.status_code == 200
     body = response.json()["data"]
     assert body["summary"]["walletsScreened"] == 1
+    assert body["summary"]["unresolvedWallets"] == 1
     assert body["assessments"][0]["address"] == ADDRESS
     assert "riskLevel" in body["assessments"][0]
+    assert body["assessments"][0]["riskLevel"] == "unknown"
+    assert body["assessments"][0]["fundingStatus"] == "unresolved"
+    assert body["assessments"][0]["fundingReason"] == "history_cap"
+    assert body["assessments"][0]["fundingPath"] == []
 
 
 def test_screen_rejects_invalid_address_with_400():

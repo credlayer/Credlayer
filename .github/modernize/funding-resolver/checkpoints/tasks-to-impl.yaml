@@ -1,0 +1,182 @@
+metadata:
+  generated: "2026-12-29"
+  source_tasks: ".github/modernize/funding-resolver/plan.md (plan has no task breakdown)"
+  last_updated: "2026-12-29"
+
+summary:
+  total_tasks: 4
+  completed_tasks: 4
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+
+tasks:
+  - task_id: "T001"
+    description: "Create first-incoming-SOL resolver and versioned service labels."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "Backend/src/credlayer/sybil/funding.py"
+          changes:
+            - change_type: "added"
+              description: "Added point validation, labels, history resolution, and first transfer selection."
+        - file: "Backend/src/credlayer/sybil/funding_labels.v1.json"
+          changes:
+            - change_type: "added"
+              description: "Added exchange/bridge label schema with sample-only placeholder addresses."
+        - file: "Backend/tests/test_funding_resolver.py"
+          changes:
+            - change_type: "added"
+              description: "Added deterministic resolver and scorer acceptance tests."
+    verification:
+      build_passed: null
+      test_results:
+        command: "Backend/.venv/Scripts/python.exe -m pytest -q"
+        passed: 81
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "No separate Python build command is configured; resolver histories use local fixtures."
+    upstream_trace:
+      plan_item: "Resolver and labels"
+      requirements: ["First incoming funding resolution", "Versioned labels", "PDA detection"]
+      full_trace: "plan.md#Resolver and labels -> T001 -> funding.py and funding_labels.v1.json"
+  - task_id: "T002"
+    description: "Integrate 100-signature paging, caches, request-local deduplication, and RPC status handling."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "Backend/src/credlayer/sybil/solana.py"
+          changes:
+            - change_type: "modified"
+              description: "Added signature paging and cached funding-history resolution."
+        - file: "Backend/tests/test_solana_adapter.py"
+          changes:
+            - change_type: "modified"
+              description: "Added a paginated, fully mocked RPC test."
+    verification:
+      build_passed: null
+      test_results:
+        command: "Backend/.venv/Scripts/python.exe -m pytest -q"
+        passed: 81
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "RPC test transport is httpx.MockTransport; no live Solana RPC was used."
+    upstream_trace:
+      plan_item: "RPC work estimate"
+      requirements: ["Page size 100", "History cap", "Cache key and TTL", "Mocked RPC only"]
+      full_trace: "plan.md#RPC work estimate -> T002 -> solana.py and test_solana_adapter.py"
+  - task_id: "T003"
+    description: "Add funding evidence fields and exclude labeled services, capped first-funding, and Streamflow escrow activity."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "Backend/src/credlayer/sybil/models.py"
+          changes:
+            - change_type: "modified"
+              description: "Added funding status, reason, path, source, and not-user-wallet fields."
+        - file: "Backend/src/credlayer/sybil/scorer.py"
+          changes:
+            - change_type: "modified"
+              description: "Added path-based hop-1/2 evidence and service/escrow exclusions."
+        - file: "Backend/src/credlayer/api/v1/scores.py"
+          changes:
+            - change_type: "modified"
+              description: "Added unresolved wallet summary count."
+        - file: "Backend/tests/test_screen_api.py"
+          changes:
+            - change_type: "modified"
+              description: "Asserted additive API fields and unresolved status."
+    verification:
+      build_passed: null
+      test_results:
+        command: "Backend/.venv/Scripts/python.exe -m pytest -q"
+        passed: 81
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Full backend suite passes."
+    upstream_trace:
+      plan_item: "Evidence and exclusions"
+      requirements: ["Service exclusion", "Cap safety", "PDA and Streamflow handling"]
+      full_trace: "plan.md#Evidence and exclusions -> T003 -> models.py, scorer.py, and scores.py"
+  - task_id: "T004"
+    description: "Display funding status/path and unresolved count in the console."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "Frontend/app/lib/console/types.ts"
+          changes:
+            - change_type: "modified"
+              description: "Added funding response field types."
+        - file: "Frontend/app/components/console/screening-view.tsx"
+          changes:
+            - change_type: "modified"
+              description: "Added unresolved-funding metric."
+        - file: "Frontend/app/components/console/assessment-card.tsx"
+          changes:
+            - change_type: "modified"
+              description: "Added funding status, reason, and path display."
+        - file: "Frontend/app/components/console/assessment-card.test.tsx"
+          changes:
+            - change_type: "added"
+              description: "Covered visible unresolved funding without changing unknown risk."
+        - file: "Frontend/app/components/console/sign-in-view.test.tsx"
+          changes:
+            - change_type: "modified"
+              description: "Added static asset mock and aligned no-challenge assertion to current UI."
+    verification:
+      build_passed: true
+      test_results:
+        command: "Frontend/npm test"
+        passed: 10
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Frontend type-check, targeted eslint, and production build passed; build warns about multiple lockfiles."
+    upstream_trace:
+      plan_item: "API and console"
+      requirements: ["Additive API fields", "Status display", "Unresolved count"]
+      full_trace: "plan.md#API and console -> T004 -> screening-view.tsx and assessment-card.tsx"
+
+pending_tasks: []
+untracked_changes: []
+traceability_chain:
+  - chain_id: "TRACE-001"
+    requirement: "First-incoming transfer resolution, capped-history safety, and service labels."
+    plan_phase: "Resolver and labels"
+    plan_item: "Implementation sequence 2"
+    tasks: ["T001", "T002"]
+    files:
+      - "Backend/src/credlayer/sybil/funding.py"
+      - "Backend/src/credlayer/sybil/solana.py"
+      - "Backend/src/credlayer/sybil/funding_labels.v1.json"
+    status: "complete"
+  - chain_id: "TRACE-002"
+    requirement: "Exclude services and escrow activity, retain path evidence for unlabelled hop-1/2 funders."
+    plan_phase: "Evidence and exclusions"
+    plan_item: "Acceptance checks"
+    tasks: ["T003"]
+    files:
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/src/credlayer/sybil/models.py"
+    status: "complete"
+  - chain_id: "TRACE-003"
+    requirement: "Additive API/console display and unresolved wallet count."
+    plan_phase: "API and console"
+    plan_item: "Implementation sequence 4"
+    tasks: ["T003", "T004"]
+    files:
+      - "Backend/src/credlayer/api/v1/scores.py"
+      - "Frontend/app/components/console/screening-view.tsx"
+      - "Frontend/app/components/console/assessment-card.tsx"
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "No separate task breakdown, feature spec, constitution, or REQ identifiers were present; task IDs were mapped to plan sections."
+    - "Full frontend lint has pre-existing errors in unrelated files; targeted lint on changed files passes."
+  blocking_issues: []

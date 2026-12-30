@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import random
 import threading
 import time
@@ -14,8 +15,14 @@ import structlog
 from redis.asyncio import Redis
 
 from credlayer.core.config import Settings
+from credlayer.sybil.funding import (
+    SIGNATURE_PAGE_SIZE,
+    FundingHistory,
+    FundingResolver,
+    first_incoming_transfer,
+    load_service_labels,
+)
 from credlayer.sybil.models import Transfer, WalletSignals, WalletTransaction
-
 
 logger = structlog.get_logger(__name__)
 
@@ -50,6 +57,27 @@ class _BatchUnsupported(Exception):
     pass
 
 
+def _funding_history_to_json(history: FundingHistory) -> str:
+    return json.dumps(
+        {
+            "transactions": [tx.model_dump(mode="json") for tx in history.transactions],
+            "complete": history.complete,
+            "reason": history.reason,
+        }
+    )
+
+
+def _funding_history_from_json(value: str) -> FundingHistory:
+    payload = json.loads(value)
+    return FundingHistory(
+        transactions=[
+            WalletTransaction.model_validate(item) for item in payload.get("transactions", [])
+        ],
+        complete=bool(payload.get("complete")),
+        reason=payload.get("reason"),
+    )
+
+
 def _error_detail(error: Any) -> str:
     if isinstance(error, dict):
         return f"code={error.get('code')} message={str(error.get('message'))[:200]}"
@@ -61,7 +89,8 @@ def _is_unsupported_transaction_error(error: Any) -> bool:
         return False
     message = str(error.get("message", "")).lower()
     return error.get("code") == -32015 or (
-        "transaction version" in message and ("not supported" in message or "unsupported" in message)
+        "transaction version" in message
+        and ("not supported" in message or "unsupported" in message)
     )
 
 
@@ -126,6 +155,9 @@ class SolanaWalletSignalProvider:
         self._semaphore = _shared_semaphore(settings.rpc_concurrency)
         self._client: httpx.AsyncClient | None = None
         self._client_lock = asyncio.Lock()
+        self._history_tasks: dict[str, asyncio.Task[FundingHistory]] = {}
+        self.label_version, labels = load_service_labels()
+        self._funding_resolver = FundingResolver(labels)
 
     async def close(self) -> None:
         if self._client is not None:
@@ -158,8 +190,11 @@ class SolanaWalletSignalProvider:
             )
 
     async def _fetch(self, address: str) -> WalletSignals:
-        cache_material = f"{self.endpoint or ''}:{address}".encode()
-        cache_key = "sybil:wallet-signals:v2:" + hashlib.sha256(cache_material).hexdigest()
+        cache_material = (
+            f"{self.endpoint or ''}:{address}:{self.history_limit}:{SIGNATURE_PAGE_SIZE}:"
+            f"{self.label_version}"
+        ).encode()
+        cache_key = "sybil:wallet-signals:v3:" + hashlib.sha256(cache_material).hexdigest()
         if self.cache_ttl > 0:
             hit = _local_cache.get(cache_key)
             if hit and hit[0] > time.monotonic():
@@ -172,10 +207,7 @@ class SolanaWalletSignalProvider:
             except Exception:
                 pass
 
-        signatures_result = await self._rpc(
-            "getSignaturesForAddress", [address, {"limit": self.history_limit}]
-        )
-        signatures = signatures_result if isinstance(signatures_result, list) else []
+        signatures, signatures_exhausted = await self._signature_history(address)
         signature_ids = [
             info["signature"]
             for info in signatures
@@ -197,15 +229,24 @@ class SolanaWalletSignalProvider:
                 if normalized:
                     transactions.append(normalized)
 
-        first_seen = min((tx.block_time for tx in transactions if tx.block_time), default=None)
+        from credlayer.sybil.funding import STREAMFLOW_PROGRAM_ID
+
+        usable_transactions = [
+            tx for tx in transactions if STREAMFLOW_PROGRAM_ID not in tx.program_ids
+        ]
+        first_seen = min(
+            (tx.block_time for tx in usable_transactions if tx.block_time), default=None
+        )
         limitations: list[str] = [
             "Provider archival retention beyond the returned recent window could not be verified.",
             "Token-transfer amounts are not normalized; only parsed native transfer amounts "
             "are scored.",
-            "No exchange-address attribution list is used; shared funding from exchange wallets "
-            "may create false-positive cohort associations.",
+            "The bundled exchange/bridge label list contains no verified production addresses; "
+            "unlisted services may still appear as shared funders.",
         ]
-        missing_details = len(signature_ids) - len(transactions) - failed_transactions - unsupported_transactions
+        missing_details = (
+            len(signature_ids) - len(transactions) - failed_transactions - unsupported_transactions
+        )
         if missing_details > 0 or len(signature_ids) < len(signatures):
             limitations.append("Some transaction details were missing or could not be normalized.")
         if unsupported_transactions:
@@ -213,7 +254,7 @@ class SolanaWalletSignalProvider:
                 f"{unsupported_transactions} transaction(s) used an unsupported transaction "
                 "version and were skipped."
             )
-        if len(signatures) >= self.history_limit:
+        if not signatures_exhausted:
             limitations.append(
                 f"History is capped at the configured {self.history_limit} most recent signatures."
             )
@@ -227,13 +268,40 @@ class SolanaWalletSignalProvider:
             fetched_at=datetime.now(UTC),
             requested_history=self.history_limit,
             history_complete=(
-                len(signatures) < self.history_limit
+                signatures_exhausted
                 and missing_details == 0
                 and unsupported_transactions == 0
                 and len(signature_ids) == len(signatures)
             ),
             limitations=limitations,
         )
+        history_reason = (
+            "history_cap"
+            if not signatures_exhausted
+            else "unsupported"
+            if unsupported_transactions or len(signature_ids) != len(signatures)
+            else "rpc_error"
+            if missing_details > 0
+            else None
+        )
+        root_history = FundingHistory(
+            transactions=transactions,
+            complete=result.history_complete,
+            reason=history_reason,
+        )
+        funding = await self._funding_resolver.resolve(
+            address,
+            lambda candidate: asyncio.sleep(0, result=root_history)
+            if candidate == address
+            else self._cached_funding_history(candidate),
+        )
+        result.funding_status = funding.status
+        result.funding_reason = funding.reason
+        result.funding_source = funding.source
+        result.funding_amount_lamports = funding.amount_lamports
+        result.funding_path = list(funding.path)
+        result.funding_first_seen_at = funding.first_seen_at
+        result.not_user_wallet = funding.not_user_wallet
         if self.cache_ttl > 0:
             if len(_local_cache) >= _SIGNAL_CACHE_MAX:
                 _local_cache.pop(next(iter(_local_cache)), None)
@@ -247,6 +315,111 @@ class SolanaWalletSignalProvider:
             except Exception:
                 pass
         return result
+
+    async def _signature_history(self, address: str) -> tuple[list[dict[str, Any]], bool]:
+        signatures: list[dict[str, Any]] = []
+        before: str | None = None
+        exhausted = False
+        while len(signatures) < self.history_limit:
+            request_limit = min(SIGNATURE_PAGE_SIZE, self.history_limit - len(signatures))
+            params: list[Any] = [address, {"limit": request_limit}]
+            if before:
+                params[1]["before"] = before
+            result = await self._rpc("getSignaturesForAddress", params)
+            if not isinstance(result, list):
+                raise ProviderUnavailable(
+                    "Solana RPC returned a malformed signature page",
+                    reason="malformed_response",
+                    method="getSignaturesForAddress",
+                )
+            page = result
+            if not page:
+                exhausted = True
+                break
+            signatures.extend(item for item in page if isinstance(item, dict))
+            if len(page) < request_limit:
+                exhausted = True
+                break
+            last_signature = page[-1].get("signature") if isinstance(page[-1], dict) else None
+            if not isinstance(last_signature, str):
+                break
+            before = last_signature
+        return signatures[: self.history_limit], exhausted
+
+    async def _cached_funding_history(self, address: str) -> FundingHistory:
+        cache_material = (
+            f"{self.endpoint or ''}:{address}:{self.history_limit}:{SIGNATURE_PAGE_SIZE}:"
+            f"{self.label_version}"
+        ).encode()
+        cache_key = "sybil:funding-history:v1:" + hashlib.sha256(cache_material).hexdigest()
+        if self.cache_ttl > 0:
+            cached = _local_cache.get(cache_key)
+            if cached and cached[0] > time.monotonic():
+                return _funding_history_from_json(cached[1])
+            if self.cache is not None:
+                try:
+                    cached_value = await self.cache.get(cache_key)
+                    if cached_value:
+                        payload = (
+                            cached_value.decode()
+                            if isinstance(cached_value, bytes)
+                            else cached_value
+                        )
+                        return _funding_history_from_json(payload)
+                except Exception:
+                    pass
+        task = self._history_tasks.get(cache_key)
+        if task is None:
+            task = asyncio.create_task(self._fetch_funding_history(address))
+            self._history_tasks[cache_key] = task
+        try:
+            history = await task
+        finally:
+            if task.done():
+                self._history_tasks.pop(cache_key, None)
+        payload = _funding_history_to_json(history)
+        if self.cache_ttl > 0:
+            if len(_local_cache) >= _SIGNAL_CACHE_MAX:
+                _local_cache.pop(next(iter(_local_cache)), None)
+            _local_cache[cache_key] = (time.monotonic() + self.cache_ttl, payload)
+            if self.cache is not None:
+                try:
+                    await self.cache.set(cache_key, payload, ex=self.cache_ttl)
+                except Exception:
+                    pass
+        return history
+
+    async def _fetch_funding_history(self, address: str) -> FundingHistory:
+        signatures, exhausted = await self._signature_history(address)
+        signature_ids = [
+            item["signature"]
+            for item in signatures
+            if isinstance(item.get("signature"), str)
+        ]
+        if len(signature_ids) != len(signatures):
+            return FundingHistory([], complete=False, reason="unsupported")
+        if not exhausted:
+            return FundingHistory([], complete=False, reason="history_cap")
+        transactions = []
+        oldest_first = list(reversed(signature_ids))
+        for offset in range(0, len(oldest_first), _BATCH_SIZE):
+            batch = oldest_first[offset : offset + _BATCH_SIZE]
+            raw_transactions = await self._rpc_batch_transactions(batch)
+            for signature, raw in zip(batch, raw_transactions, strict=True):
+                if raw is _UNSUPPORTED_TRANSACTION:
+                    return FundingHistory(transactions, complete=False, reason="unsupported")
+                if raw is None:
+                    return FundingHistory(transactions, complete=False, reason="rpc_error")
+                if isinstance(raw, dict) and (raw.get("meta") or {}).get("err"):
+                    continue
+                if isinstance(raw, dict):
+                    normalized = self._normalize_transaction(signature, raw, address)
+                    if normalized is None:
+                        return FundingHistory(transactions, complete=False, reason="unsupported")
+                    transactions.append(normalized)
+                    if first_incoming_transfer(address, [normalized]):
+                        return FundingHistory(transactions, complete=True)
+        return FundingHistory(transactions, complete=True)
 
     async def _rpc_batch_transactions(self, signatures: list[str]) -> list[Any]:
         """Fetch transactions in concurrent batches; never fabricate missing data.
@@ -410,18 +583,18 @@ class SolanaWalletSignalProvider:
             return None
         keys = message.get("accountKeys") or []
         addresses = [key if isinstance(key, str) else key.get("pubkey", "") for key in keys]
-        programs = [
-            str(instruction["programId"])
-            for instruction in message.get("instructions", [])
-            if instruction.get("programId")
-        ]
-        transfers: list[Transfer] = []
         instructions = list(message.get("instructions", []))
         instructions.extend(
             ix
             for inner in meta.get("innerInstructions", [])
             for ix in inner.get("instructions", [])
         )
+        programs = [
+            str(instruction["programId"])
+            for instruction in instructions
+            if instruction.get("programId")
+        ]
+        transfers: list[Transfer] = []
         for ix in instructions:
             transfer = _normalize_transfer(ix, signature, raw.get("blockTime"))
             if transfer is not None:
