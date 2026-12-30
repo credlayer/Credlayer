@@ -1,13 +1,25 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SignInView } from "./sign-in-view";
+import {
+  getWalletAccount,
+  SignInView,
+  WalletSignMessageButton,
+} from "./sign-in-view";
 
 const walletMocks = vi.hoisted(() => ({
-  connected: null as { account: { address: string } } | null,
+  connected: null as {
+    account: { address: string };
+    wallet: { accounts: { address: string }[] };
+  } | null,
   wallets: [] as { name: string; icon?: string }[],
   connect: vi.fn(),
   disconnect: vi.fn(),
   signMessage: vi.fn(),
+  useAccountSignMessage: vi.fn(() => vi.fn()),
+}));
+
+vi.mock("@solana/react", () => ({
+  useSignMessage: walletMocks.useAccountSignMessage,
 }));
 
 vi.mock("@solana/kit-plugin-wallet/react", () => ({
@@ -46,6 +58,7 @@ describe("sign-in wallet controls", () => {
     walletMocks.connect.mockReset();
     walletMocks.disconnect.mockReset();
     walletMocks.signMessage.mockReset();
+    walletMocks.useAccountSignMessage.mockReset();
   });
 
   it("offers wallet selection when no wallet is connected", () => {
@@ -56,8 +69,10 @@ describe("sign-in wallet controls", () => {
   });
 
   it("offers disconnect and wallet selection before signing in", () => {
+    const account = { address: "11111111111111111111111111111111" };
     walletMocks.connected = {
-      account: { address: "11111111111111111111111111111111" },
+      account,
+      wallet: { accounts: [account] },
     };
 
     const markup = renderToStaticMarkup(<SignInView />);
@@ -66,4 +81,38 @@ describe("sign-in wallet controls", () => {
     expect(markup).toContain("Choose another wallet");
     expect(markup).not.toContain("Sign message and continue");
   });
+
+  it.each(["Solflare", "Phantom"])(
+    "binds %s message signing to the exact wallet-exposed account",
+    (walletName) => {
+      const address = "11111111111111111111111111111111";
+      const connectedAccount = { address };
+      const exposedAccount = { address };
+      const otherAccount = { address: "22222222222222222222222222222222" };
+      const connected = {
+        account: connectedAccount,
+        signer: null,
+        wallet: {
+          name: walletName,
+          accounts: [otherAccount, exposedAccount],
+        },
+      } as unknown as NonNullable<Parameters<typeof getWalletAccount>[0]>;
+
+      const selectedAccount = getWalletAccount(connected);
+      expect(selectedAccount).toBe(exposedAccount);
+
+      renderToStaticMarkup(
+        <WalletSignMessageButton
+          account={selectedAccount!}
+          disabled={false}
+          signingIn={false}
+          onSign={vi.fn()}
+        />
+      );
+
+      expect(walletMocks.useAccountSignMessage).toHaveBeenCalledWith(
+        exposedAccount
+      );
+    }
+  );
 });
