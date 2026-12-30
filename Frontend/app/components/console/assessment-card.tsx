@@ -23,6 +23,13 @@ export function AssessmentCard({
   const factors = assessment.factors ?? [];
   const limitations = assessment.limitations ?? [];
   const attestation = assessment.attestation ?? null;
+  const fundingPath = assessment.fundingPath ?? [];
+  const fundingStatus = assessment.fundingStatus ?? "unresolved";
+  const fundingStatusLabel = {
+    known_service: "Known service",
+    resolved: "Resolved",
+    unresolved: "Unresolved",
+  }[fundingStatus];
 
   return (
     <article className="rounded-xl border border-border bg-card/60">
@@ -60,6 +67,10 @@ export function AssessmentCard({
             {assessment.assessmentType === "attestation_only" && (
               <TonePill tone="warning">Attestation-only</TonePill>
             )}
+            <TonePill tone={fundingStatus === "resolved" ? "neutral" : "warning"}>
+              Funding: {fundingStatusLabel}
+              {assessment.fundingReason ? ` (${assessment.fundingReason})` : ""}
+            </TonePill>
           </dl>
         </div>
         <RiskBadge level={assessment.riskLevel} />
@@ -77,6 +88,17 @@ export function AssessmentCard({
           hint="Share of the recent history window that was available to evaluate."
         />
       </div>
+
+      {fundingPath.length > 0 && (
+        <section className="border-t border-border px-4 py-3">
+          <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            First-incoming funding path
+          </h3>
+          <p className="mt-1 break-all font-mono text-[11px] text-foreground">
+            {fundingPath.join(" ← ")}
+          </p>
+        </section>
+      )}
 
       {factors.length > 0 && (
         <section className="border-t border-border p-4">

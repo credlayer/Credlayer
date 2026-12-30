@@ -1,0 +1,137 @@
+batch_id: "B01"
+completed_tasks: ["T001", "T002", "T003", "T004"]
+blocked_tasks: []
+files_changed:
+  T001:
+    - file: "Backend/src/credlayer/sybil/funding.py"
+      change_type: "created"
+      description: "Added first-incoming-SOL resolver, curve/PDA detection, and label loading."
+    - file: "Backend/src/credlayer/sybil/funding_labels.v1.json"
+      change_type: "created"
+      description: "Added versioned exchange/bridge label schema with sample-only addresses."
+    - file: "Backend/tests/test_funding_resolver.py"
+      change_type: "created"
+      description: "Covered service paths, hop-1/2 funders, caps, PDAs, and escrow exclusions."
+  T002:
+    - file: "Backend/src/credlayer/sybil/solana.py"
+      change_type: "modified"
+      description: "Added 100-signature paging, resolution/history caching, and mocked-RPC integration."
+    - file: "Backend/tests/test_solana_adapter.py"
+      change_type: "modified"
+      description: "Verified paginated signature and transaction RPC behavior through MockTransport."
+  T003:
+    - file: "Backend/src/credlayer/sybil/models.py"
+      change_type: "modified"
+      description: "Added additive funding status, reason, path, source, and PDA fields."
+    - file: "Backend/src/credlayer/sybil/scorer.py"
+      change_type: "modified"
+      description: "Scored resolved hop-1/2 funders; excluded services, unresolved first-funding, and Streamflow."
+    - file: "Backend/src/credlayer/api/v1/scores.py"
+      change_type: "modified"
+      description: "Returned additive wallet funding fields and unresolved-wallet summary count."
+    - file: "Backend/tests/test_screen_api.py"
+      change_type: "modified"
+      description: "Asserted additive status/path/count and unknown risk for capped evidence."
+  T004:
+    - file: "Frontend/app/lib/console/types.ts"
+      change_type: "modified"
+      description: "Added optional funding status/path/reason/PDA types and unresolved summary count."
+    - file: "Frontend/app/components/console/screening-view.tsx"
+      change_type: "modified"
+      description: "Displayed the unresolved funding count without changing risk classification."
+    - file: "Frontend/app/components/console/assessment-card.tsx"
+      change_type: "modified"
+      description: "Displayed funding status, reason, and first-incoming path."
+    - file: "Frontend/app/components/console/assessment-card.test.tsx"
+      change_type: "created"
+      description: "Covered unresolved status/path presentation and preserved unknown risk."
+    - file: "Frontend/app/components/console/sign-in-view.test.tsx"
+      change_type: "modified"
+      description: "Mocked the static brand asset and corrected the no-challenge sign-in assertion."
+upstream_artifacts_consumed:
+  T001:
+    - artifact: ".github/modernize/funding-resolver/plan.md"
+      used_for: "Resolver boundaries, service labels, cap rules, PDA and Streamflow requirements."
+  T002:
+    - artifact: ".github/modernize/funding-resolver/plan.md"
+      used_for: "Paging size, history cap, endpoint/cache key, and mocked RPC constraints."
+  T003:
+    - artifact: ".github/modernize/funding-resolver/plan.md"
+      used_for: "Evidence exclusions, additive API fields, and unresolved status semantics."
+  T004:
+    - artifact: ".github/modernize/funding-resolver/plan.md"
+      used_for: "Console status and unresolved-count acceptance checks."
+evidence_mapping:
+  T001:
+    - upstream: ".github/modernize/funding-resolver/plan.md#Resolver and labels"
+      output: "Backend/src/credlayer/sybil/funding.py"
+      evidence: "Backend/tests/test_funding_resolver.py"
+  T002:
+    - upstream: ".github/modernize/funding-resolver/plan.md#RPC work estimate"
+      output: "Backend/src/credlayer/sybil/solana.py"
+      evidence: "Backend/tests/test_solana_adapter.py uses httpx.MockTransport"
+  T003:
+    - upstream: ".github/modernize/funding-resolver/plan.md#Evidence and exclusions"
+      output: "Backend/src/credlayer/sybil/scorer.py"
+      evidence: "Backend/tests/test_funding_resolver.py and Backend/tests/test_screen_api.py"
+  T004:
+    - upstream: ".github/modernize/funding-resolver/plan.md#API and console"
+      output: "Frontend/app/components/console/assessment-card.tsx"
+      evidence: "Frontend/app/components/console/assessment-card.test.tsx"
+traceability:
+  - requirement: "Exchange-funded strangers do not form shared-funding evidence through labeled services."
+    plan_item: "Acceptance checks"
+    task: "T001"
+    files: ["Backend/src/credlayer/sybil/funding.py", "Backend/src/credlayer/sybil/scorer.py"]
+    status: "completed"
+  - requirement: "Shared unlabelled hop-1/2 funders produce path-bearing evidence; an exchange-funded unlabelled operator remains eligible."
+    plan_item: "Acceptance checks"
+    task: "T003"
+    files: ["Backend/src/credlayer/sybil/scorer.py", "Backend/tests/test_funding_resolver.py"]
+    status: "completed"
+  - requirement: "Capped histories remain unresolved and do not promote observed transfers as first funding."
+    plan_item: "Evidence and exclusions"
+    task: "T002"
+    files: ["Backend/src/credlayer/sybil/solana.py", "Backend/src/credlayer/sybil/scorer.py"]
+    status: "completed"
+  - requirement: "Off-curve PDAs and Streamflow escrow activity are marked or excluded from Sybil evidence."
+    plan_item: "Evidence and exclusions"
+    task: "T003"
+    files: ["Backend/src/credlayer/sybil/funding.py", "Backend/src/credlayer/sybil/scorer.py"]
+    status: "completed"
+  - requirement: "API fields remain additive and console status/unresolved count are visible."
+    plan_item: "API and console"
+    task: "T004"
+    files: ["Backend/src/credlayer/api/v1/scores.py", "Frontend/app/components/console/screening-view.tsx"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - "No separate task breakdown, feature spec, constitution, or REQ identifiers were present; batch-local task IDs map directly to plan sections."
+  - "Full frontend lint remains blocked by pre-existing errors in unrelated files; targeted lint for changed frontend files passes."
+  - "Frontend production build passed with Next.js warning about root and frontend lockfiles."
+test_results:
+  T001:
+    command: "Backend/.venv/Scripts/python.exe -m pytest -q"
+    passed: 81
+    failed: 0
+    skipped: 0
+    failures: []
+  T002:
+    command: "Backend/.venv/Scripts/ruff.exe check changed backend source and test files"
+    passed: 1
+    failed: 0
+    skipped: 0
+    failures: []
+  T003:
+    command: "Frontend/npm test"
+    passed: 10
+    failed: 0
+    skipped: 0
+    failures: []
+  T004:
+    command: "Frontend/npm run type-check; targeted eslint on changed frontend files"
+    passed: 2
+    failed: 0
+    skipped: 0
+    failures: []

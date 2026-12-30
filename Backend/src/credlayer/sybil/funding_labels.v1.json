@@ -1,0 +1,19 @@
+{
+  "version": "1",
+  "services": [
+    {
+      "address": "SAMPLE_EXCHANGE_ADDRESS_DO_NOT_USE",
+      "name": "Example Exchange (unverified sample)",
+      "category": "exchange",
+      "source_url": "https://example.invalid/exchange-addresses",
+      "checked_date": "2026-12-29"
+    },
+    {
+      "address": "SAMPLE_BRIDGE_ADDRESS_DO_NOT_USE",
+      "name": "Example Bridge (unverified sample)",
+      "category": "bridge",
+      "source_url": "https://example.invalid/bridge-addresses",
+      "checked_date": "2026-12-29"
+    }
+  ]
+}

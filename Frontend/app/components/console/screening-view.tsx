@@ -486,7 +486,7 @@ export function ScreeningView() {
             )}
           </div>
 
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-6">
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-7">
             <Metric
               label="Wallets screened"
               value={summary.walletsScreened}
@@ -511,6 +511,11 @@ export function ScreeningView() {
               label="Unknown"
               value={summary.unknownRisk ?? 0}
               hint="No transaction evidence or attestation"
+            />
+            <Metric
+              label="Funding unresolved"
+              value={summary.unresolvedWallets ?? 0}
+              hint="Incomplete funding history is unknown, not low risk"
             />
             <Metric
               label="Clusters flagged"

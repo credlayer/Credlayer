@@ -6,8 +6,7 @@ import httpx
 import pytest
 
 from credlayer.core.config import Settings
-from credlayer.sybil.solana import ProviderUnavailable
-from credlayer.sybil.solana import SolanaWalletSignalProvider
+from credlayer.sybil.solana import ProviderUnavailable, SolanaWalletSignalProvider
 
 
 def test_solana_adapter_normalizes_transaction_and_transfer():
@@ -360,6 +359,169 @@ def test_non_version_rpc_transaction_errors_still_fail():
     with pytest.raises(ProviderUnavailable) as error:
         asyncio.run(run())
     assert error.value.reason == "rpc_error"
+
+
+def test_funding_resolution_pages_mocked_rpc_history_and_finds_oldest_incoming_transfer():
+    async def run():
+        address = "11111111111111111111111111111111"
+        funder = "11111111111111111111111111111113"
+        signature_calls = []
+
+        def raw_transaction(signature):
+            slot = int(signature.removeprefix("sig-"))
+            instructions = []
+            if signature == "sig-100":
+                instructions.append(
+                    {
+                        "programId": "11111111111111111111111111111111",
+                        "parsed": {
+                            "type": "transfer",
+                            "info": {
+                                "source": funder,
+                                "destination": address,
+                                "lamports": 2_000_000,
+                            },
+                        },
+                    }
+                )
+            return {
+                "slot": slot,
+                "blockTime": 1_797_465_600 + slot,
+                "transaction": {
+                    "message": {"accountKeys": [address], "instructions": instructions}
+                },
+                "meta": {"err": None},
+            }
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            if isinstance(body, list):
+                return httpx.Response(
+                    200,
+                    json=[
+                        {
+                            "jsonrpc": "2.0",
+                            "id": item["id"],
+                            "result": raw_transaction(item["params"][0]),
+                        }
+                        for item in body
+                    ],
+                )
+            if body["method"] == "getSignaturesForAddress":
+                requested_address, options = body["params"]
+                if requested_address != address:
+                    result = []
+                elif not signature_calls:
+                    result = [{"signature": f"sig-{slot}"} for slot in range(200, 100, -1)]
+                else:
+                    result = [{"signature": "sig-100"}]
+                signature_calls.append(options.copy())
+            else:
+                raise AssertionError(f"Unexpected RPC method: {body['method']}")
+            return httpx.Response(
+                200, json={"jsonrpc": "2.0", "id": body["id"], "result": result}
+            )
+
+        provider = SolanaWalletSignalProvider(
+            Settings(
+                solana_rpc_url="https://rpc.example.invalid",
+                solana_history_limit=150,
+                signal_cache_ttl_seconds=0,
+            )
+        )
+        provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            return await provider.fetch(address)
+        finally:
+            await provider.close()
+
+    signals = asyncio.run(run())
+    assert signals.funding_status == "resolved"
+    assert signals.funding_source == "11111111111111111111111111111113"
+    assert signals.funding_path == [
+        "11111111111111111111111111111111",
+        "11111111111111111111111111111113",
+    ]
+    assert signals.history_complete is True
+    assert len(signals.transactions) == 101
+
+
+def test_upstream_history_stops_transaction_batches_after_first_incoming():
+    async def run():
+        address = "11111111111111111111111111111111"
+        funder = "4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM"
+        requested_signatures = []
+
+        def raw_transaction(signature):
+            slot = int(signature.removeprefix("upstream-"))
+            instructions = []
+            if signature == "upstream-1":
+                instructions.append(
+                    {
+                        "programId": "11111111111111111111111111111111",
+                        "parsed": {
+                            "type": "transfer",
+                            "info": {
+                                "source": funder,
+                                "destination": address,
+                                "lamports": 2_000_000,
+                            },
+                        },
+                    }
+                )
+            return {
+                "slot": slot,
+                "blockTime": 1_797_465_600 + slot,
+                "transaction": {
+                    "message": {"accountKeys": [address], "instructions": instructions}
+                },
+                "meta": {"err": None},
+            }
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            if isinstance(body, list):
+                requested_signatures.extend(item["params"][0] for item in body)
+                return httpx.Response(
+                    200,
+                    json=[
+                        {
+                            "jsonrpc": "2.0",
+                            "id": item["id"],
+                            "result": raw_transaction(item["params"][0]),
+                        }
+                        for item in body
+                    ],
+                )
+            result = (
+                [{"signature": f"upstream-{slot}"} for slot in range(20, 0, -1)]
+                if body["method"] == "getSignaturesForAddress"
+                else None
+            )
+            return httpx.Response(
+                200, json={"jsonrpc": "2.0", "id": body["id"], "result": result}
+            )
+
+        provider = SolanaWalletSignalProvider(
+            Settings(
+                solana_rpc_url="https://rpc.example.invalid",
+                solana_history_limit=100,
+                signal_cache_ttl_seconds=0,
+            )
+        )
+        provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            history = await provider._cached_funding_history(address)
+        finally:
+            await provider.close()
+        return history, requested_signatures
+
+    history, requested_signatures = asyncio.run(run())
+    assert history.complete is True
+    assert len(history.transactions) == 1
+    assert history.transactions[0].signature == "upstream-1"
+    assert len(requested_signatures) == 10
+    assert requested_signatures[0] == "upstream-1"
 
 
 def test_rate_limited_provider_fails_fast_without_fabricating_data():

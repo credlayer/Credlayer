@@ -42,6 +42,10 @@ export interface WalletAssessment {
   confidence: number;
   dataCoverage: number;
   limitations: string[];
+  fundingStatus?: "known_service" | "resolved" | "unresolved";
+  fundingReason?: "history_cap" | "not_found" | "rpc_error" | "unsupported" | null;
+  fundingPath?: string[];
+  notUserWallet?: boolean;
 }
 
 export interface ScreeningCluster {
@@ -57,6 +61,7 @@ export interface ScreenSummary {
   mediumRisk: number;
   lowRisk: number;
   unknownRisk?: number;
+  unresolvedWallets?: number;
 }
 
 export interface ScreenResponse {
