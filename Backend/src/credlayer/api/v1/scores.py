@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID, uuid4
 
-import struct
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, status # type: ignore
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession # type: ignore
