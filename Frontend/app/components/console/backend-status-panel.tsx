@@ -77,7 +77,7 @@ function buildItems(
           : "Transaction history cannot be collected without an RPC endpoint.",
     },
     {
-      label: "API-key authentication",
+      label: "Screening authentication",
       value: screeningAuth,
       tone:
         screeningAuth === "configured"
@@ -87,10 +87,10 @@ function buildItems(
             : "warning",
       detail:
         screeningAuth === "configured"
-          ? "The backend can authenticate owner-scoped integration API keys."
+          ? "The backend can authenticate screening API requests."
           : screeningAuth === "unknown"
-            ? "API-key authentication readiness was not reported by the backend."
-            : "The backend cannot authenticate integration API-key requests.",
+            ? "Screening authentication readiness was not reported by the backend."
+            : "The backend cannot authenticate screening API requests.",
     },
     {
       label: "Redis cache",
