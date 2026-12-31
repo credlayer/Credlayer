@@ -28,7 +28,7 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/auth", tags=["authentication"])
 SESSION_COOKIE_NAME = "credlayer_session"
 NONCE_TTL_SECONDS = 300
-SESSION_TTL_SECONDS = 900
+SESSION_TTL_SECONDS = 24 * 60 * 60
 MAX_NONCES_PER_WALLET_PER_MINUTE = 10
 
 

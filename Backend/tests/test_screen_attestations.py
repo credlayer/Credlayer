@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
-import httpx
-import pytest
-from fastapi.testclient import TestClient
+import httpx # pyright: ignore[reportMissingImports]
+import pytest # type: ignore
+from fastapi.testclient import TestClient # type: ignore
 
+from credlayer.api.deps import get_db_session
 from credlayer.core.config import Settings
 from credlayer.main import create_app
 from credlayer.sybil.attestations import (
@@ -60,6 +62,14 @@ class DownProvider(OkProvider):
         raise ProviderUnavailable("down", reason="rpc_error")
 
 
+class FakeDatabase:
+    def add(self, _value):
+        return None
+
+    async def commit(self):
+        return None
+
+
 def run(monkeypatch, settings, provider, relayer, wallets):
     """relayer: dict wallet -> relayer JSON body | int status | Exception"""
     from credlayer.api.auth import require_api_key
@@ -86,7 +96,12 @@ def run(monkeypatch, settings, provider, relayer, wallets):
         lambda **kw: real(transport=transport, **kw),
     )
     app = create_app()
-    app.dependency_overrides[require_api_key] = lambda: object()
+    app.dependency_overrides[require_api_key] = lambda: SimpleNamespace(owner_wallet=W1)
+
+    async def get_test_db():
+        yield FakeDatabase()
+
+    app.dependency_overrides[get_db_session] = get_test_db
     with TestClient(app) as client:
         return client.post("/api/v1/screen", json={"wallets": wallets}, headers={"X-API-Key": "k"})
 

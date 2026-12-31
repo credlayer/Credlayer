@@ -10,6 +10,7 @@ from credlayer.api.v1.credentials import router as credentials_router
 from credlayer.api.v1.request_logs import router as request_logs_router
 from credlayer.api.v1.request_logs import stats_router as request_log_stats_router
 from credlayer.api.v1.scores import router as scores_router
+from credlayer.api.v1.screening_runs import router as screening_runs_router
 from credlayer.api.v1.settings import router as settings_router
 from credlayer.api.v1.webhooks import router as webhooks_router
 
@@ -26,4 +27,5 @@ api_router.include_router(api_keys_router)
 api_router.include_router(webhooks_router)
 api_router.include_router(request_logs_router)
 api_router.include_router(request_log_stats_router)
+api_router.include_router(screening_runs_router)
 api_router.include_router(campaigns_router)

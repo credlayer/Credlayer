@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   connectOperatorKey,
   createApiKey,
+  deleteScreeningRun,
+  fetchScreeningRun,
+  fetchScreeningRuns,
   fetchConsoleSession,
   requestAuthNonce,
   reviewCampaignWallet,
@@ -83,6 +86,45 @@ describe("wallet session client contract", () => {
 });
 
 describe("session-owned API operations", () => {
+  it("uses the wallet session for paginated screening history", async () => {
+    fetchMock.mockResolvedValueOnce(
+      envelope({
+        items: [],
+        offset: 20,
+        limit: 20,
+        total: 25,
+        hasMore: true,
+      }),
+    );
+
+    await expect(fetchScreeningRuns(20, 20)).resolves.toMatchObject({
+      offset: 20,
+      hasMore: true,
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/console/screening-runs?offset=20&limit=20",
+    );
+    expect(fetchMock.mock.calls[0][1]?.credentials).toBe("same-origin");
+  });
+
+  it("opens and deletes a screening run through the owner-scoped console API", async () => {
+    fetchMock
+      .mockResolvedValueOnce(envelope({ id: "run-id" }))
+      .mockResolvedValueOnce(envelope({ deleted: true }));
+
+    await fetchScreeningRun("run-id");
+    await deleteScreeningRun("run-id");
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/console/screening-runs/run-id",
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "/api/console/screening-runs/run-id",
+    );
+    expect(fetchMock.mock.calls[1][1]?.method).toBe("DELETE");
+  });
+
   it("creates an API key without accepting an owner wallet", async () => {
     fetchMock.mockResolvedValueOnce(
       envelope({

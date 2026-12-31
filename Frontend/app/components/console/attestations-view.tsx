@@ -162,7 +162,7 @@ export function AttestationsView() {
 
   if (!latestRun) {
     return (
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+      <div className="mx-auto flex max-w-350 flex-col gap-6">
         <PageHeader
           eyebrow="Attestations"
           title="Wallet-risk attestations"
@@ -171,7 +171,7 @@ export function AttestationsView() {
         <Panel>
           <Empty
             icon={BadgeCheck}
-            title="No screening results in this session"
+            title="No saved screening results"
             description="Run a wallet screening to see any SAS attestations attached to the assessments. Only verified attestations carry trust data; missing or unavailable lookups are never treated as risk signals."
           />
           <div className="mt-4 flex justify-center">
@@ -197,7 +197,7 @@ export function AttestationsView() {
   const notQueriedCount = assessments.length - queried.length;
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+    <div className="mx-auto flex max-w-350 flex-col gap-6">
       <PageHeader
         eyebrow="Attestations"
         title="Wallet-risk attestations"

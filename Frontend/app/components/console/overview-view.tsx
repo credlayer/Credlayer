@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   Activity,
   ArrowRight,
@@ -8,7 +7,10 @@ import {
   KeyRound,
   RefreshCw,
   ScanSearch,
+  Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "../ui";
 import { Empty } from "../shared/common-components";
 import { SkeletonList } from "../ui";
@@ -26,7 +28,6 @@ import {
 } from "../../lib/console/format";
 import { useScreeningSession } from "../../lib/console/screening-context";
 import { useConsoleAuth } from "../../lib/console/auth-context";
-import { BackendStatusPanel } from "./backend-status-panel";
 import { RequestLogTable } from "./request-log-table";
 import { RiskDistribution } from "./risk-distribution";
 import {
@@ -39,6 +40,7 @@ import {
 } from "./ui";
 
 export function OverviewView() {
+  const router = useRouter();
   const { session } = useConsoleAuth();
   const statusQuery = useConsoleStatus();
   const status = statusQuery.data;
@@ -47,7 +49,17 @@ export function OverviewView() {
 
   const campaignsQuery = useCampaigns(operatorConnected);
   const usageQuery = useUsage(Boolean(ownerWallet));
-  const { runs, latestRun } = useScreeningSession();
+  const {
+    runs,
+    latestRun,
+    openRun,
+    deleteRun,
+    hasMore,
+    isLoading: runsLoading,
+    loadMore,
+    error: runsError,
+  } = useScreeningSession();
+  const runsIssue = runsError ? toClientIssue(runsError) : null;
 
   const campaigns = campaignsQuery.data?.campaigns ?? null;
   const campaignsIssue = campaignsQuery.error
@@ -107,7 +119,44 @@ export function OverviewView() {
         </InlineAlert>
       )}
 
-      <BackendStatusPanel status={status} latestRun={latestRun} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/60 px-4 py-3">
+        <div>
+          <p className="text-xs font-medium">Backend readiness</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Detailed data-source health is available on the developer dashboard.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <TonePill
+            tone={
+              !status
+                ? statusQuery.error
+                  ? "danger"
+                  : "neutral"
+                : !status.backend.reachable
+                  ? "danger"
+                  : status.backend.ready
+                    ? "primary"
+                    : "warning"
+            }
+            dot
+          >
+            {!status
+              ? statusQuery.error
+                ? "Unavailable"
+                : "Checking"
+              : !status.backend.reachable
+                ? "Unreachable"
+                : status.backend.ready
+                  ? "Ready"
+                  : "Degraded"}
+          </TonePill>
+          <Button href="/developers" variant="ghost" size="sm">
+            Details
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Metric
@@ -130,8 +179,10 @@ export function OverviewView() {
           value={latestRun ? latestRun.response.summary.walletsScreened : "—"}
           hint={
             latestRun
-              ? `${formatDateTime(latestRun.ranAt)} · this session`
-              : "No screening run in this browser session."
+              ? `${formatDateTime(latestRun.ranAt)} · saved history`
+              : runsLoading
+                ? "Loading saved screenings…"
+                : "No saved screening runs."
           }
         />
         <Metric
@@ -172,7 +223,7 @@ export function OverviewView() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
           title="Wallet assessment summary"
-          description="Latest screening run in this browser session. The API does not store screening history."
+          description="Latest saved screening run for your signed-in wallet."
           actions={
             latestRun ? (
               <Button href="/app/screening" variant="ghost" size="sm">
@@ -231,8 +282,8 @@ export function OverviewView() {
           ) : (
             <Empty
               icon={Activity}
-              title="No screening this session"
-              description="Run a wallet cohort screening to see the risk distribution. Screening results stay in this browser session only."
+              title={runsLoading ? "Loading screening history" : "No saved screening runs"}
+              description="Run a wallet cohort screening to save an assessment and see its risk distribution."
             />
           )}
         </Panel>
@@ -331,53 +382,87 @@ export function OverviewView() {
         </Panel>
 
         <Panel
-          title="Session screening runs"
-          description="Runs made from this browser session. These are not persisted by the API."
+          title="Screening history"
+          description="Saved runs for your signed-in wallet. Open a run to review its full assessment."
         >
-          {runs.length === 0 ? (
+          {runsIssue ? (
+            <InlineAlert tone="warning" title="Screening history unavailable">
+              {runsIssue.message}
+            </InlineAlert>
+          ) : runs.length === 0 ? (
             <Empty
               icon={ScanSearch}
-              title="No runs recorded"
-              description="Submit a wallet list on the Wallet screening page to record a run in this session."
+              title={runsLoading ? "Loading saved runs" : "No runs recorded"}
+              description="Submit a wallet list on the Wallet screening page to save a screening run."
             />
           ) : (
             <ol className="divide-y divide-border">
-              {runs.slice(0, 6).map((run) => (
+              {runs.map((run) => (
                 <li
                   key={run.id}
                   className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                 >
-                  <div className="min-w-0">
+                  <button
+                    type="button"
+                    className="min-w-0 text-left"
+                    onClick={() => {
+                      void openRun(run.id)
+                        .then(() => router.push("/app/screening"))
+                        .catch((error: unknown) =>
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : "Could not open this screening run.",
+                          ),
+                        );
+                    }}
+                  >
                     <p className="text-xs font-medium">
                       {run.response.summary.walletsScreened} wallets screened
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {formatDateTime(run.ranAt)}
                     </p>
-                  </div>
+                  </button>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <TonePill tone="danger">
-                      {run.response.summary.highRisk} high
-                    </TonePill>
+                    <TonePill tone="danger">{run.response.summary.highRisk} high</TonePill>
                     <TonePill tone="warning">
                       {run.response.summary.mediumRisk} medium
                     </TonePill>
                     <TonePill tone="neutral">
                       {run.response.summary.clustersFlagged} clusters
                     </TonePill>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Delete screening run from ${formatDateTime(run.ranAt)}`}
+                      onClick={() => {
+                        void deleteRun(run.id).catch((error: unknown) =>
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : "Could not delete this screening run.",
+                          ),
+                        );
+                      }}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden="true" />
+                    </Button>
                   </div>
                 </li>
               ))}
             </ol>
           )}
-          {runs.length > 1 && (
-            <p className="mt-4 text-[11px] text-muted-foreground">
-              Showing the {Math.min(runs.length, 6)} most recent runs.{" "}
-              <Link href="/app/screening" className="text-primary underline underline-offset-4">
-                Open the latest results
-              </Link>
-              .
-            </p>
+          {hasMore && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => void loadMore()}
+              disabled={runsLoading}
+            >
+              Load more history
+            </Button>
           )}
         </Panel>
       </div>

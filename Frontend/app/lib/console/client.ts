@@ -14,6 +14,8 @@ import type {
   RequestLog,
   ScreenRequest,
   ScreenResponse,
+  ScreeningRun,
+  ScreeningRunPage,
 } from "./types";
 
 export const consoleKeys = {
@@ -22,6 +24,7 @@ export const consoleKeys = {
   campaigns: "/api/console/campaigns",
   apiKeys: "/api/console/keys",
   usage: "/api/console/usage",
+  screeningRuns: "/api/console/screening-runs?offset=0&limit=20",
 };
 
 export class ConsoleClientError extends Error {
@@ -138,10 +141,12 @@ export async function verifyWalletSignature(input: {
   message: string;
   signature: string;
 }): Promise<ConsoleSession> {
-  return consoleFetch("/api/console/auth/verify", {
+  const session = await consoleFetch<ConsoleSession>("/api/console/auth/verify", {
     method: "POST",
     body: JSON.stringify(input),
   });
+  await mutate(consoleKeys.session, session, { revalidate: false });
+  return session;
 }
 
 export async function fetchConsoleSession(): Promise<ConsoleSession> {
@@ -220,6 +225,28 @@ export async function runScreening(
   request: ScreenRequest
 ): Promise<ScreenResponse> {
   return post("/api/console/screening", request);
+}
+
+export async function fetchScreeningRuns(
+  offset = 0,
+  limit = 20,
+): Promise<ScreeningRunPage> {
+  return consoleFetch(
+    `/api/console/screening-runs?offset=${offset}&limit=${limit}`,
+  );
+}
+
+export async function fetchScreeningRun(id: string): Promise<ScreeningRun> {
+  return consoleFetch(`/api/console/screening-runs/${encodeURIComponent(id)}`);
+}
+
+export async function deleteScreeningRun(
+  id: string,
+): Promise<{ deleted: boolean }> {
+  return consoleFetch(
+    `/api/console/screening-runs/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function createCampaign(input: {

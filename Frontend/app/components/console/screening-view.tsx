@@ -133,7 +133,7 @@ function screeningErrorPresentation(issue: ApiIssue): {
 }
 
 export function ScreeningView() {
-  const { latestRun, recordRun, clearRuns } = useScreeningSession();
+  const { latestRun, recordRun, deleteRun } = useScreeningSession();
 
   const [walletInput, setWalletInput] = useState("");
   const [values, setValues] = useState<ScreeningFormValues>(EMPTY_SCREENING_FORM);
@@ -191,7 +191,7 @@ export function ScreeningView() {
     setSubmitError(null);
     try {
       const response = await runScreening(request);
-      recordRun(request, response);
+      await recordRun(request, response);
       setFilter("all");
       toast.success(
         `Screened ${response.summary.walletsScreened} wallet${response.summary.walletsScreened === 1 ? "" : "s"}`,
@@ -417,8 +417,8 @@ export function ScreeningView() {
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Run at {formatDateTime(latestRun.ranAt)} ·{" "}
-                {latestRun.request.wallets.length} wallets submitted · held in
-                memory for this session
+                {latestRun.request.wallets.length} wallets submitted · saved
+                in owner-scoped history
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -438,12 +438,17 @@ export function ScreeningView() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  clearRuns();
-                  setFilter("all");
-                  setSubmitError(null);
+                  void deleteRun(latestRun.id)
+                    .then(() => {
+                      setFilter("all");
+                      setSubmitError(null);
+                    })
+                    .catch((issue: unknown) =>
+                      toast.error(toClientIssue(issue).message),
+                    );
                 }}
               >
-                Clear results
+                Delete run
               </Button>
             </div>
           </div>
@@ -457,6 +462,16 @@ export function ScreeningView() {
               SAS attestations were used; no cohort analysis (shared funding,
               synchronized activity) was performed. Wallets without a verified
               attestation are reported as unknown, not high risk.
+            </InlineAlert>
+          )}
+          {latestRun.response.assessmentMode === "partial" && (
+            <InlineAlert
+              tone="warning"
+              title="Partial transaction coverage"
+            >
+              Some wallet RPC lookups failed. Those wallets remain unknown and
+              were excluded from evidence-based scoring; review the per-wallet
+              limitations before acting on this cohort.
             </InlineAlert>
           )}
 
@@ -588,7 +603,7 @@ export function ScreeningView() {
           <Empty
             icon={ScanSearch}
             title="No screening results yet"
-            description="Submit a wallet cohort above to see per-wallet risk assessments, factors, and evidence. The API does not persist screening history."
+            description="Submit a wallet cohort above to save per-wallet risk assessments, factors, and evidence to your owner-scoped screening history."
           />
         </Panel>
       )}

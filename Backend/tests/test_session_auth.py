@@ -153,6 +153,7 @@ def test_siws_nonce_login_creates_origin_bound_session_and_rejects_replay(monkey
     assert verified.status_code == 200
     assert verified.json()["data"]["walletAddress"] == wallet
     assert "HttpOnly" in verified.headers["set-cookie"]
+    assert "Max-Age=86400" in verified.headers["set-cookie"]
     assert session.status_code == 200
     assert session.json()["data"]["walletAddress"] == wallet
     assert replay.status_code == 401

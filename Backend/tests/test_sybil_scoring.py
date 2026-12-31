@@ -358,6 +358,7 @@ def test_empty_history_is_unknown_not_low_risk():
     assert assessments[0].risk_score is None
     assert assessments[0].factors == []
     assert assessments[0].confidence == 0
+    assert assessments[0].data_coverage == 0
 
 
 def test_failed_rpc_transactions_do_not_reduce_partial_history_coverage():

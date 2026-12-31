@@ -93,7 +93,7 @@ export function setBrowserSessionCookie(
 ): void {
   const expiry = new Date(expiresAt);
   const maxAge = Math.min(
-    900,
+    24 * 60 * 60,
     Math.floor((expiry.getTime() - Date.now()) / 1000),
   );
   if (!Number.isFinite(expiry.getTime()) || maxAge <= 0) {
