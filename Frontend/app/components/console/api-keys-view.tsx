@@ -167,7 +167,7 @@ export function ApiKeysView() {
       <PageHeader
         eyebrow="Developer console"
         title="API keys"
-        description="Manage integration credentials owned by your signed-in wallet. Dashboard access uses a separate short-lived wallet session."
+        description="Manage integration credentials owned by your signed-in wallet. Dashboard access uses a separate 24-hour HttpOnly wallet session."
         actions={
           <Button
             variant="outline"

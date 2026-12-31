@@ -3,6 +3,8 @@ import "./lib/polyfills";
 import "./globals.css";
 import { Providers } from "./components/providers";
 import { ConsoleFilter } from "./components/console-filter";
+import { ConsoleAuthProvider } from "./lib/console/auth-context";
+import { ScreeningProvider } from "./lib/console/screening-context";
 
 // Using system fonts to avoid Turbopack font loading issues
 const inter = {
@@ -43,9 +45,13 @@ export default function RootLayout({
       <body className={`${inter.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
         <ConsoleFilter />
         <Providers>
-          <div className="min-h-screen bg-transparent text-foreground">
-            {children}
-          </div>
+          <ConsoleAuthProvider>
+            <ScreeningProvider>
+              <div className="min-h-screen bg-transparent text-foreground">
+                {children}
+              </div>
+            </ScreeningProvider>
+          </ConsoleAuthProvider>
         </Providers>
       </body>
     </html>

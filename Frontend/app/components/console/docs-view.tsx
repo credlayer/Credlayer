@@ -28,6 +28,7 @@ curl -X POST "$CREDLAYER_API_URL/api/v1/screen" \\
 const screeningResponse = `{
   "success": true,
   "data": {
+    "runId": "<SCREENING_RUN_ID>",
     "assessmentMode": "complete",
     "sources": { "transactions": "ok", "attestations": "ok" },
     "summary": {
@@ -223,7 +224,7 @@ export function DocsView() {
                   <p className="mt-1">
                     The console routes requests through{" "}
                     <code className="font-mono">/api/console/*</code> on the
-                    Next.js server. Dashboard operations use a short-lived,
+                    Next.js server. Dashboard operations use a 24-hour,
                     HttpOnly wallet session. Screening and campaign integration
                     requests use a separate owner-scoped API key stored only by
                     the server.
@@ -257,7 +258,7 @@ export function DocsView() {
                       <td className="px-3 py-2.5 text-[11px]">Console, key management, reviews, logs</td>
                       <td className="px-3 py-2.5 text-[11px] leading-4">
                         Established by SIWS signature verification. HttpOnly,
-                        15-minute expiry, and bound to the approved Origin.
+                        24-hour expiry, and bound to the approved Origin.
                       </td>
                     </tr>
                     <tr className="align-top">
@@ -307,7 +308,7 @@ export function DocsView() {
                     data: {"{ walletAddress, expiresAt }"}
                   </code>{" "}
                   and sets <code className="font-mono">credlayer_session</code>:
-                  HttpOnly, 900 seconds, <code className="font-mono">Path=/api/v1</code>,
+                  HttpOnly, 86,400 seconds, <code className="font-mono">Path=/api/v1</code>,
                   Secure in production, and SameSite=None in production/Lax in
                   development. The console BFF bridges the opaque value to a
                   same-origin HttpOnly cookie; browser code cannot read it.
@@ -339,8 +340,10 @@ export function DocsView() {
                   <ul className="mt-2 list-disc space-y-1 pl-4">
                     <li>
                       <code className="font-mono">assessmentMode</code>:{" "}
-                      <code className="font-mono">complete</code> (cohort
-                      analysis ran) or{" "}
+                      <code className="font-mono">complete</code> (all
+                      transaction lookups completed),{" "}
+                      <code className="font-mono">partial</code> (some wallet
+                      transaction lookups failed), or{" "}
                       <code className="font-mono">partial_attestation_only</code>{" "}
                       (transaction data unavailable; only verified attestations
                       used, no scores or clusters).
@@ -381,6 +384,15 @@ export function DocsView() {
                     </li>
                   </ul>
                 </div>
+                <p>
+                  Saved run history is owner-scoped to the wallet session:
+                  <code className="font-mono"> GET /api/v1/developer/screening-runs</code>{" "}
+                  accepts <code className="font-mono">offset</code> and{" "}
+                  <code className="font-mono">limit</code>;{" "}
+                  <code className="font-mono">GET</code> and{" "}
+                  <code className="font-mono">DELETE /api/v1/developer/screening-runs/&lt;id&gt;</code>{" "}
+                  open or delete an owned run.
+                </p>
                 <div>
                   <p className="font-semibold text-foreground">Signals evaluated</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">

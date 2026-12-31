@@ -142,6 +142,7 @@ export function attestationTone(value: unknown, verified = false): Tone {
 
 export function assessmentModeLabel(value: unknown): string {
   if (value === "partial_attestation_only") return "Attestation-only";
+  if (value === "partial") return "Partial transaction coverage";
   if (value === "complete") return "Transaction analysis";
   return campaignStatusLabel(value);
 }

@@ -231,6 +231,18 @@ CREATE TABLE IF NOT EXISTS screening_runs (
 CREATE INDEX IF NOT EXISTS ix_screening_runs_campaign_created
     ON screening_runs(campaign_id, created_at);
 
+CREATE TABLE IF NOT EXISTS wallet_screening_runs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_wallet VARCHAR(44) NOT NULL,
+    request JSONB NOT NULL,
+    result JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_wallet_screening_runs_owner_wallet
+    ON wallet_screening_runs(owner_wallet);
+CREATE INDEX IF NOT EXISTS ix_wallet_screening_runs_owner_created
+    ON wallet_screening_runs(owner_wallet, created_at, id);
+
 CREATE TABLE IF NOT EXISTS campaign_wallet_reviews (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     campaign_wallet_id UUID NOT NULL REFERENCES campaign_wallets(id) ON DELETE CASCADE,
@@ -260,6 +272,7 @@ ALTER TABLE campaign_wallets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth_nonces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screening_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wallet_screening_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaign_wallet_reviews ENABLE ROW LEVEL SECURITY;
 
 DO $$

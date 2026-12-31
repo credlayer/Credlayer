@@ -139,7 +139,7 @@ export function ClustersView() {
 
   if (!latestRun) {
     return (
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+      <div className="mx-auto flex max-w-350 flex-col gap-6">
         <PageHeader
           eyebrow="Cluster analysis"
           title="Connected wallet groups"
@@ -148,8 +148,8 @@ export function ClustersView() {
         <Panel>
           <Empty
             icon={Waypoints}
-            title="No screening results in this session"
-            description="Run a wallet cohort screening to analyze clusters. Cluster data comes from the latest screening response held in this browser session; the API does not persist screening history."
+            title="No saved screening results"
+            description="Run a wallet cohort screening to save assessments and analyze any clusters found in the results."
           />
           <div className="mt-4 flex justify-center">
             <Button href="/app/screening">Screen wallets</Button>
@@ -164,7 +164,7 @@ export function ClustersView() {
 
   if (clusters.length === 0) {
     return (
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+      <div className="mx-auto flex max-w-350 flex-col gap-6">
         <PageHeader
           eyebrow="Cluster analysis"
           title="Connected wallet groups"
@@ -199,7 +199,7 @@ export function ClustersView() {
   const cluster = clusters[safeIndex];
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+    <div className="mx-auto flex max-w-350 flex-col gap-6">
       <PageHeader
         eyebrow="Cluster analysis"
         title="Connected wallet groups"

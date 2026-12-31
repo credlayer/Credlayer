@@ -3,14 +3,18 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 from typing import Annotated
+from uuid import UUID, uuid4
 
-import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+import struct
+from fastapi import APIRouter, Depends, HTTPException, status # type: ignore
 from pydantic import Field
+from sqlalchemy.ext.asyncio import AsyncSession # type: ignore
 
 from credlayer.api.auth import require_api_key
+from credlayer.api.deps import get_db_session
 from credlayer.api.envelope import Envelope, ok
 from credlayer.api.v1.api_keys import ApiKeyDB
+from credlayer.api.v1.screening_runs import WalletScreeningRunDB
 from credlayer.cache.redis import get_redis
 from credlayer.core.config import get_settings
 from credlayer.core.errors import ServiceUnavailableError
@@ -27,6 +31,7 @@ from credlayer.sybil.models import (
     ScreeningCluster,
     SignalThresholds,
     WalletAssessment,
+    WalletSignals,
 )
 from credlayer.sybil.scorer import Scorer
 from credlayer.sybil.solana import ProviderUnavailable, SolanaWalletSignalProvider
@@ -54,15 +59,16 @@ class ScreenSummary(CamelModel):
 class ScreenSources(CamelModel):
     """Availability of each evidence source for this request."""
 
-    transactions: str  # ok | unavailable | not_configured
+    transactions: str  # ok | partial | unavailable | not_configured
     attestations: str  # ok | partial | unavailable | not_configured
 
 
 class ScreenResponse(CamelModel):
-    # "complete": transaction cohort analysis ran. "partial_attestation_only": transaction
-    # data was unavailable; only verified SAS attestations were used and no cohort
-    # analysis (shared funding, synchronized behaviour) was performed.
+    # "complete": transaction cohort analysis ran with transaction data for all wallets.
+    # "partial": cohort analysis ran, but some wallets had unavailable transaction data.
+    # "partial_attestation_only": transaction data was unavailable for the whole cohort.
     assessment_mode: str = "complete"
+    run_id: UUID | None = None
     screened_at: datetime
     sources: ScreenSources | None = None
     clusters: list[ScreeningCluster]
@@ -81,6 +87,7 @@ class ScreenResponse(CamelModel):
 async def screen_wallets(
     body: ScreenRequest,
     _api_key: Annotated[ApiKeyDB, Depends(require_api_key)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[ScreenResponse]:
     wallets = list(dict.fromkeys(body.wallets))
     invalid = [address for address in wallets if not is_solana_address(address)]
@@ -111,14 +118,41 @@ async def screen_wallets(
                 cache = None
             provider = SolanaWalletSignalProvider(settings, cache=cache)
             try:
-                results = await asyncio.gather(
+                fetched = await asyncio.gather(
                     *(provider.fetch(address) for address in wallets), return_exceptions=True
                 )
-                failure = next(
-                    (result for result in results if isinstance(result, BaseException)), None
-                )
-                if failure is not None:
-                    raise failure
+                results = []
+                successful_fetches = 0
+                for address, result in zip(wallets, fetched, strict=True):
+                    if isinstance(result, ProviderUnavailable):
+                        logger.warning(
+                            "screen_wallet_provider_failure",
+                            wallet=address,
+                            reason=result.reason,
+                            rpc_method=result.method,
+                            upstream_status=result.status,
+                        )
+                        results.append(
+                            WalletSignals(
+                                address=address,
+                                fetched_at=datetime.now(UTC),
+                                requested_history=settings.solana_history_limit,
+                                history_complete=False,
+                                funding_status="unresolved",
+                                funding_reason="rpc_error",
+                                limitations=[
+                                    "Transaction data was unavailable for this wallet because "
+                                    "the configured RPC source failed."
+                                ],
+                            )
+                        )
+                        continue
+                    if isinstance(result, BaseException):
+                        raise result
+                    results.append(result)
+                    successful_fetches += 1
+                if successful_fetches == 0:
+                    return None
                 return results
             finally:
                 close = getattr(provider, "close", None)
@@ -154,9 +188,19 @@ async def screen_wallets(
         else "ok"
     )
     sources = ScreenSources(
-        transactions="ok"
-        if normalized is not None
-        else ("unavailable" if tx_configured else "not_configured"),
+        transactions=(
+            "not_configured"
+            if not tx_configured
+            else "unavailable"
+            if normalized is None
+            else "partial"
+            if any(
+                "Transaction data was unavailable for this wallet"
+                in " ".join(wallet.limitations)
+                for wallet in normalized
+            )
+            else "ok"
+        ),
         attestations=att_state,
     )
 
@@ -167,7 +211,7 @@ async def screen_wallets(
             raise HTTPException(
                 status_code=400, detail="Signal thresholds or weights are invalid."
             ) from exc
-        mode = "complete"
+        mode = "partial" if sources.transactions == "partial" else "complete"
         if attestations is not None:
             for item in assessments:
                 item.attestation = attestations[item.address]
@@ -189,26 +233,36 @@ async def screen_wallets(
         level: sum(1 for item in assessments if item.risk_level == level)
         for level in ("high", "medium", "low", "unknown")
     }
-    return ok(
-        ScreenResponse(
-            assessment_mode=mode,
-            screened_at=datetime.now(UTC),
-            sources=sources,
-            clusters=clusters,
-            assessments=assessments,
-            summary=ScreenSummary(
-                wallets_screened=len(wallets),
-                clusters_flagged=len(clusters),
-                high_risk=counts["high"],
-                medium_risk=counts["medium"],
-                low_risk=counts["low"],
-                unknown_risk=counts["unknown"],
-                unresolved_wallets=sum(
-                    1 for item in assessments if item.funding_status == "unresolved"
-                ),
+    response = ScreenResponse(
+        assessment_mode=mode,
+        screened_at=datetime.now(UTC),
+        sources=sources,
+        clusters=clusters,
+        assessments=assessments,
+        summary=ScreenSummary(
+            wallets_screened=len(wallets),
+            clusters_flagged=len(clusters),
+            high_risk=counts["high"],
+            medium_risk=counts["medium"],
+            low_risk=counts["low"],
+            unknown_risk=counts["unknown"],
+            unresolved_wallets=sum(
+                1 for item in assessments if item.funding_status == "unresolved"
             ),
+        ),
+    )
+    run_id = uuid4()
+    response.run_id = run_id
+    db.add(
+        WalletScreeningRunDB(
+            id=run_id,
+            owner_wallet=_api_key.owner_wallet,
+            request=body.model_dump(mode="json", by_alias=True),
+            result=response.model_dump(mode="json", by_alias=True),
         )
     )
+    await db.commit()
+    return ok(response)
 
 
 def _attestation_only_assessment(address: str, evidence: AttestationEvidence) -> WalletAssessment:

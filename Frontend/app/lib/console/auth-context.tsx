@@ -31,19 +31,27 @@ const ConsoleAuthContext = createContext<ConsoleAuthValue | null>(null);
 export function ConsoleAuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const {
-    data,
-    error,
-    isLoading,
-    mutate,
-  } = useSWR<ConsoleSession>(consoleKeys.session, fetchConsoleSession, {
-    refreshInterval: 30_000,
-    revalidateOnFocus: true,
-  });
+  const isConsoleRoute =
+    pathname?.startsWith("/app") || pathname?.startsWith("/developers");
+  const { data, error, isLoading, mutate } = useSWR<ConsoleSession>(
+    isConsoleRoute ? consoleKeys.session : null,
+    fetchConsoleSession,
+    {
+      refreshInterval: 30_000,
+      revalidateOnFocus: true,
+    }
+  );
 
   const refresh = useCallback(async () => {
     await mutate();
   }, [mutate]);
+
+  const clearClientState = useCallback(async () => {
+    await mutateSwr(() => true, undefined, { revalidate: false });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("credlayer:session-cleared"));
+    }
+  }, []);
 
   const signOut = useCallback(async () => {
     let signOutError: unknown;
@@ -52,27 +60,31 @@ export function ConsoleAuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       signOutError = error;
     }
-    await mutate(undefined, { revalidate: false });
+    await clearClientState();
     router.replace("/sign-in");
     if (signOutError) throw signOutError;
-  }, [mutate, router]);
+  }, [clearClientState, router]);
 
   useEffect(() => {
-    if (error?.status === 401) {
+    if (error?.status === 401 && isConsoleRoute) {
       const returnPath = pathname?.startsWith("/") ? pathname : "/app";
       router.replace(`/sign-in?next=${encodeURIComponent(returnPath)}`);
     }
-  }, [error, pathname, router]);
+  }, [error, isConsoleRoute, pathname, router]);
 
   useEffect(() => {
     const handleExpired = () => {
-      void mutate(undefined, { revalidate: false });
-      router.replace(`/sign-in?next=${encodeURIComponent(pathname || "/app")}`);
+      void clearClientState();
+      if (isConsoleRoute) {
+        router.replace(
+          `/sign-in?next=${encodeURIComponent(pathname || "/app")}`
+        );
+      }
     };
     window.addEventListener("credlayer:session-expired", handleExpired);
     return () =>
       window.removeEventListener("credlayer:session-expired", handleExpired);
-  }, [mutate, pathname, router]);
+  }, [clearClientState, isConsoleRoute, pathname, router]);
 
   useEffect(() => {
     const handleInvalidIntegrationKey = () => {
@@ -80,12 +92,12 @@ export function ConsoleAuthProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener(
       "credlayer:integration-key-invalid",
-      handleInvalidIntegrationKey,
+      handleInvalidIntegrationKey
     );
     return () =>
       window.removeEventListener(
         "credlayer:integration-key-invalid",
-        handleInvalidIntegrationKey,
+        handleInvalidIntegrationKey
       );
   }, []);
 
@@ -111,4 +123,3 @@ export function useConsoleAuth(): ConsoleAuthValue {
   }
   return value;
 }
-

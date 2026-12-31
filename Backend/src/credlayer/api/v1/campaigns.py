@@ -395,6 +395,7 @@ async def run_campaign_screening(
                 thresholds=SignalThresholds(campaign_started_at=campaign.campaign_started_at),
             ),
             _api_key=api_key,
+            db=db,
         )
     except ServiceUnavailableError:
         screened_at = datetime.now(UTC)

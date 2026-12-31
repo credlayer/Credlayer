@@ -372,6 +372,8 @@ class Scorer:
 
     @staticmethod
     def _coverage(wallet: WalletSignals) -> float:
+        if not Scorer._usable_transactions(wallet):
+            return 0.0
         if wallet.requested_history <= 0:
             return 0.0
         if wallet.history_complete:

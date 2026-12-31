@@ -65,6 +65,8 @@ export interface ScreenSummary {
 }
 
 export interface ScreenResponse {
+  runId?: string;
+  screenedAt: string;
   assessmentMode: string;
   sources: {
     transactions: string;
@@ -99,6 +101,14 @@ export interface ScreeningRun {
   ranAt: string;
   request: ScreenRequest;
   response: ScreenResponse;
+}
+
+export interface ScreeningRunPage {
+  items: ScreeningRun[];
+  offset: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
 }
 
 export interface ReadyChecks {

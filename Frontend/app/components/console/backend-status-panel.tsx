@@ -59,8 +59,8 @@ function buildItems(
             : "danger",
       detail:
         database === "ok"
-          ? "Campaigns, API keys, and request logs are readable."
-          : "Campaigns, API keys, and request logs are unavailable until this recovers.",
+          ? "Campaigns, API keys, request logs, and screening history are readable."
+          : "Campaigns, API keys, request logs, and screening history are unavailable until this recovers.",
     },
     {
       label: "Solana data source",
@@ -77,7 +77,7 @@ function buildItems(
           : "Transaction history cannot be collected without an RPC endpoint.",
     },
     {
-      label: "Screening auth (backend)",
+      label: "API-key authentication",
       value: screeningAuth,
       tone:
         screeningAuth === "configured"
@@ -87,8 +87,10 @@ function buildItems(
             : "warning",
       detail:
         screeningAuth === "configured"
-          ? "The backend has a shared screening key configured."
-          : "The backend cannot accept screening requests.",
+          ? "The backend can authenticate owner-scoped integration API keys."
+          : screeningAuth === "unknown"
+            ? "API-key authentication readiness was not reported by the backend."
+            : "The backend cannot authenticate integration API-key requests.",
     },
     {
       label: "Redis cache",
@@ -119,7 +121,7 @@ function buildItems(
       value: attestations ? sourceStateLabel(attestations) : "not checked",
       tone: attestations ? sourceStateTone(attestations) : "neutral",
       detail: attestations
-        ? "Reported by the latest screening run in this session."
+        ? "Reported by the latest saved screening run."
         : "Run a screening to see whether SAS attestation lookups are configured.",
     },
   ];
