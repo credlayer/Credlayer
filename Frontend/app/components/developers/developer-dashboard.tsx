@@ -7,11 +7,16 @@ import { Button, SkeletonStat, SkeletonList } from "../ui";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import { useAppClient } from "../../lib/client-provider";
 import { useApiKeys, useRequestLogs, useRequestLogStats } from "../../lib/hooks";
+import { useConsoleStatus } from "../../lib/console/client";
+import { useScreeningSession } from "../../lib/console/screening-context";
+import { BackendStatusPanel } from "../console/backend-status-panel";
 
 export function DeveloperDashboardPage() {
   const client = useAppClient();
   const connectedWallet = useConnectedWallet(client);
   const walletAddress = connectedWallet?.account.address;
+  const statusQuery = useConsoleStatus();
+  const { latestRun } = useScreeningSession();
 
   const {
     data: apiKeys,
@@ -61,6 +66,12 @@ export function DeveloperDashboardPage() {
     return (
       <Shell title="Developer dashboard" eyebrow="Developer console" developer>
         <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
+          <div className="mb-5">
+            <BackendStatusPanel
+              status={statusQuery.data}
+              latestRun={latestRun}
+            />
+          </div>
           <StyledCard>
             <div className="py-12 text-center text-sm text-muted-foreground">
               Connect your wallet to view developer dashboard
@@ -74,6 +85,10 @@ export function DeveloperDashboardPage() {
   return (
     <Shell title="Developer dashboard" eyebrow="Developer console" developer>
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-10">
+        <BackendStatusPanel
+          status={statusQuery.data}
+          latestRun={latestRun}
+        />
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
           {isLoading ? (
             <>

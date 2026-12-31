@@ -22,8 +22,7 @@ import {
   formatDateTime,
   shortAddress,
 } from "../../lib/console/format";
-import { useScreeningSession } from "../../lib/console/screening-context";
-import { BackendStatusPanel } from "./backend-status-panel";
+import { BackendReadinessSummary } from "./backend-readiness-summary";
 import { RequestLogTable } from "./request-log-table";
 import {
   CopyButton,
@@ -39,7 +38,6 @@ export function DeveloperOverviewView() {
   const statusQuery = useConsoleStatus();
   const status = statusQuery.data;
   const ownerWallet = session?.walletAddress ?? null;
-  const { latestRun } = useScreeningSession();
 
   const keysQuery = useApiKeys(Boolean(ownerWallet));
   const usageQuery = useUsage(Boolean(ownerWallet));
@@ -173,7 +171,10 @@ export function DeveloperOverviewView() {
         )}
       </Panel>
 
-      <BackendStatusPanel status={status} latestRun={latestRun} />
+      <BackendReadinessSummary
+        status={status}
+        failed={Boolean(statusQuery.error)}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Metric
