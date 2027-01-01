@@ -194,7 +194,7 @@ class SolanaWalletSignalProvider:
             f"{self.endpoint or ''}:{address}:{self.history_limit}:{SIGNATURE_PAGE_SIZE}:"
             f"{self.label_version}"
         ).encode()
-        cache_key = "sybil:wallet-signals:v3:" + hashlib.sha256(cache_material).hexdigest()
+        cache_key = "sybil:wallet-signals:v4:" + hashlib.sha256(cache_material).hexdigest()
         if self.cache_ttl > 0:
             hit = _local_cache.get(cache_key)
             if hit and hit[0] > time.monotonic():
@@ -298,6 +298,7 @@ class SolanaWalletSignalProvider:
         result.funding_status = funding.status
         result.funding_reason = funding.reason
         result.funding_source = funding.source
+        result.funding_transfer_signature = funding.transfer_signature
         result.funding_amount_lamports = funding.amount_lamports
         result.funding_path = list(funding.path)
         result.funding_first_seen_at = funding.first_seen_at

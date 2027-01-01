@@ -9,7 +9,7 @@ from credlayer.sybil.scorer import Scorer
 
 NOW = datetime(2026, 12, 17, tzinfo=UTC)
 STREAMFLOW_PROGRAM = "strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m"
-SERVICE = "service-exchange-fixture"
+SERVICE = "11111111111111111111111111111113"
 WALLET = "11111111111111111111111111111111"
 FUNDER = "unlabelled-funder-fixture"
 OPERATOR = "CiDwVBFgWV9E5MvXWoLgnEgn2hK7rJikbvfWavzAQz3"
@@ -60,17 +60,49 @@ def test_exchange_funded_wallet_is_labeled_and_not_resolved_as_shared_funder():
     service_wallet = asyncio.run(resolver.resolve(SERVICE, load))
     funded_wallet = asyncio.run(resolver.resolve(WALLET, load))
     assert service_wallet.status == "known_service"
-    assert funded_wallet.status == "service_funded"
-    assert funded_wallet.source is None
-    assert funded_wallet.path == ()
+    assert funded_wallet.status == "funded_by_known_service"
+    assert funded_wallet.source == SERVICE
+    assert funded_wallet.transfer_signature == "wallet-in"
+    assert funded_wallet.path == (WALLET, SERVICE)
+    assert funded_wallet.amount_lamports == 2_000_000
+    assert funded_wallet.first_seen_at == NOW
 
 
-def test_wallets_funded_by_labeled_exchange_do_not_cluster():
+def test_wallets_funded_by_labeled_exchange_exclude_only_that_transfer_from_rules():
+    other_shared_source = SCREENED_WALLETS[3]
     wallets = [
         WalletSignals(
-            address=f"wallet-{i}",
-            transactions=[incoming(f"wallet-{i}", SERVICE, f"fund-{i}")],
-            funding_status="service_funded",
+            address=SCREENED_WALLETS[i],
+            transactions=[
+                WalletTransaction(
+                    signature=f"fund-{i}",
+                    block_index=4242,
+                    block_time=NOW,
+                    program_ids=["application-program"],
+                    amounts=[2_000_000],
+                    transfers=[
+                        Transfer(
+                            source=SERVICE,
+                            destination=SCREENED_WALLETS[i],
+                            amount=2_000_000,
+                            signature=f"service-fund-{i}",
+                            block_time=NOW,
+                        ),
+                        Transfer(
+                            source=other_shared_source,
+                            destination=SCREENED_WALLETS[i],
+                            amount=2_100_000 + i,
+                            signature=f"other-fund-{i}",
+                            block_time=NOW,
+                        ),
+                    ],
+                )
+            ],
+            funding_status="funded_by_known_service",
+            funding_source=SERVICE,
+            funding_transfer_signature=f"service-fund-{i}",
+            funding_amount_lamports=2_000_000,
+            funding_first_seen_at=NOW,
             fetched_at=NOW,
             requested_history=10,
             history_complete=True,
@@ -86,15 +118,37 @@ def test_wallets_funded_by_labeled_exchange_do_not_cluster():
         history_complete=True,
     )
 
-    assessments, clusters = Scorer().score([*wallets, service_wallet], SignalThresholds())
-    assert not clusters
+    assessments, clusters = Scorer().score(
+        [*wallets, service_wallet],
+        SignalThresholds(
+            fan_threshold=2,
+            repeated_behavior_min=2,
+            sync_wallet_count=2,
+        ),
+    )
+    assert clusters and set(clusters[0].members) == {wallet.address for wallet in wallets}
     assert all(
-        assessment.funding_status == "service_funded"
+        assessment.funding_status == "funded_by_known_service"
         for assessment in assessments[: len(wallets)]
     )
-    assert all(assessment.risk_level == "low" for assessment in assessments[: len(wallets)])
     assert assessments[-1].funding_status == "known_service"
     assert assessments[-1].risk_level == "unknown"
+    for assessment in assessments[: len(wallets)]:
+        factor_names = {factor.name for factor in assessment.factors}
+        assert "synchronized_activity" in factor_names
+        assert "repeated_identical_behavior" in factor_names
+        assert "shared_funding_source" in factor_names
+        assert "fan_in_out" not in factor_names
+        repeated = next(
+            factor for factor in assessment.factors if factor.name == "repeated_identical_behavior"
+        )
+        assert "pattern_type:program_sequence" in repeated.evidence
+        assert "pattern_type:amounts" not in repeated.evidence
+        shared = next(
+            factor for factor in assessment.factors if factor.name == "shared_funding_source"
+        )
+        assert f"wallet:{other_shared_source}" in shared.evidence
+        assert f"wallet:{SERVICE}" not in shared.evidence
 
 
 def test_three_service_funded_wallets_in_same_block_score_activity_and_unrelated_transfers():
@@ -107,29 +161,42 @@ def test_three_service_funded_wallets_in_same_block_score_activity_and_unrelated
                     signature=f"activity-{index}",
                     block_index=4242,
                     program_ids=["application-program"],
-                    transfers=(
-                        [
-                            Transfer(
-                                source=sender,
-                                destination=recipient_a,
-                                amount=2_000_000,
-                                signature="unrelated-a",
-                                block_time=NOW,
-                            ),
-                            Transfer(
-                                source=sender,
-                                destination=recipient_b,
-                                amount=2_000_001,
-                                signature="unrelated-b",
-                                block_time=NOW,
-                            ),
-                        ]
-                        if address == sender
-                        else []
-                    ),
+                    transfers=[
+                        Transfer(
+                            source=SERVICE,
+                            destination=address,
+                            amount=2_000_000,
+                            signature=f"service-fund-{index}",
+                            block_time=NOW,
+                        ),
+                        *(
+                            [
+                                Transfer(
+                                    source=sender,
+                                    destination=recipient_a,
+                                    amount=2_000_000,
+                                    signature="unrelated-a",
+                                    block_time=NOW,
+                                ),
+                                Transfer(
+                                    source=sender,
+                                    destination=recipient_b,
+                                    amount=2_000_001,
+                                    signature="unrelated-b",
+                                    block_time=NOW,
+                                ),
+                            ]
+                            if address == sender
+                            else []
+                        ),
+                    ],
                 )
             ],
-            funding_status="service_funded",
+            funding_status="funded_by_known_service",
+            funding_source=SERVICE,
+            funding_transfer_signature=f"service-fund-{index}",
+            funding_amount_lamports=2_000_000,
+            funding_first_seen_at=NOW,
             fetched_at=NOW,
             requested_history=10,
             history_complete=True,
@@ -137,8 +204,20 @@ def test_three_service_funded_wallets_in_same_block_score_activity_and_unrelated
         for index, address in enumerate((sender, recipient_a, recipient_b))
     ]
 
-    assessments, clusters = Scorer().score(wallets, SignalThresholds(fan_threshold=2))
+    service_wallet = WalletSignals(
+        address=SERVICE,
+        transactions=[WalletTransaction(signature="service-activity")],
+        funding_status="known_service",
+        fetched_at=NOW,
+        requested_history=10,
+        history_complete=True,
+    )
+    assessments, clusters = Scorer().score(
+        [*wallets, service_wallet], SignalThresholds(fan_threshold=2)
+    )
     for assessment in assessments:
+        if assessment.address == SERVICE:
+            continue
         factor_names = {factor.name for factor in assessment.factors}
         assert "synchronized_activity" in factor_names
         assert "repeated_identical_behavior" in factor_names
@@ -150,6 +229,7 @@ def test_three_service_funded_wallets_in_same_block_score_activity_and_unrelated
     )
     assert "tx:unrelated-a" in fan_factor.evidence
     assert "tx:unrelated-b" in fan_factor.evidence
+    assert f"wallet:{SERVICE}" not in fan_factor.evidence
     assert clusters and set(clusters[0].members) == {sender, recipient_a, recipient_b}
 
 

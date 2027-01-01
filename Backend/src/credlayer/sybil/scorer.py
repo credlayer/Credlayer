@@ -78,6 +78,7 @@ class Scorer:
                     risk_level=level,
                     funding_status=signals.funding_status or "unresolved",
                     funding_reason=signals.funding_reason,
+                    funding_source=signals.funding_source,
                     funding_path=signals.funding_path,
                     not_user_wallet=signals.not_user_wallet,
                     risk_score=round(score, 2) if coverage > 0 and has_transactions else None,
@@ -108,6 +109,7 @@ class Scorer:
                         transfer.destination == wallet.address
                         and (
                             wallet.funding_status is None
+                            or wallet.funding_status == "funded_by_known_service"
                             or (
                                 wallet.funding_status == "resolved"
                                 and transfer.source == wallet.funding_source
@@ -405,7 +407,15 @@ class Scorer:
         return [
             transfer
             for transfer in transaction.transfers
-            if is_ed25519_address(transfer.source) and is_ed25519_address(transfer.destination)
+            if is_ed25519_address(transfer.source)
+            and is_ed25519_address(transfer.destination)
+            and not (
+                wallet.funding_status == "funded_by_known_service"
+                and transfer.signature == wallet.funding_transfer_signature
+                and transfer.source == wallet.funding_source
+                and transfer.destination == wallet.address
+                and transfer.amount == wallet.funding_amount_lamports
+            )
         ]
 
     @staticmethod

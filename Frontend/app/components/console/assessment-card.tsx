@@ -27,7 +27,7 @@ export function AssessmentCard({
   const fundingStatus = assessment.fundingStatus ?? "unresolved";
   const fundingStatusLabel = {
     known_service: "Known service",
-    service_funded: "Service-funded",
+    funded_by_known_service: "Funded by known service",
     resolved: "Resolved",
     unresolved: "Unresolved",
   }[fundingStatus];
@@ -40,7 +40,10 @@ export function AssessmentCard({
             <span className="break-all font-mono text-xs sm:text-sm">
               {assessment.address}
             </span>
-            <CopyButton value={assessment.address} label="Copy wallet address" />
+            <CopyButton
+              value={assessment.address}
+              label="Copy wallet address"
+            />
           </div>
           <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
             <div className="flex gap-1">
@@ -71,7 +74,7 @@ export function AssessmentCard({
             <TonePill
               tone={
                 fundingStatus === "resolved" ||
-                fundingStatus === "service_funded"
+                fundingStatus === "funded_by_known_service"
                   ? "neutral"
                   : "warning"
               }
@@ -139,7 +142,9 @@ export function AssessmentCard({
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="text-muted-foreground">Attested risk level</dt>
-                <dd className="mt-0.5 font-mono">{attestation.riskLevel ?? "—"}</dd>
+                <dd className="mt-0.5 font-mono">
+                  {attestation.riskLevel ?? "—"}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Trust score</dt>
