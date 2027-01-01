@@ -1,7 +1,8 @@
 """Webhook registration and management endpoints."""
+
 from __future__ import annotations
 
-from datetime import datetime, UTC
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -23,14 +24,16 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 # ---------------------------------------------------------------------------
 # Database models
 # ---------------------------------------------------------------------------
-from sqlalchemy import Column, String, Boolean, DateTime
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID, ARRAY
+from sqlalchemy import Boolean, Column, DateTime, String
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+
 from credlayer.db.base import Base
 
 
 class WebhookDB(Base):
     __tablename__ = "webhooks"
-    
+
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     owner_wallet = Column(String(64), nullable=False, index=True)
     url = Column(String(512), nullable=False)
@@ -51,7 +54,7 @@ EventType = Literal["score_change", "credential_verified", "risk_flag", "connect
 
 class Webhook(CamelModel):
     """Registered webhook configuration."""
-    
+
     id: UUID
     owner_wallet: str
     url: str
@@ -65,7 +68,7 @@ class Webhook(CamelModel):
 
 class RegisterWebhookRequest(CamelModel):
     """Request body to register webhook."""
-    
+
     owner_wallet: str
     url: str
     event_types: list[EventType]
@@ -75,6 +78,7 @@ class RegisterWebhookRequest(CamelModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.post(
     "",
@@ -89,9 +93,9 @@ async def register_webhook(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Webhook]:
     """Register a new webhook."""
-    
+
     require_session_owner(principal, body.owner_wallet)
-    
+
     webhook = WebhookDB(
         owner_wallet=principal.wallet_address,
         url=body.url,
@@ -99,13 +103,13 @@ async def register_webhook(
         is_active=True,
         secret=body.secret,
     )
-    
+
     db.add(webhook)
     await db.commit()
     await db.refresh(webhook)
-    
+
     logger.info("webhook_registered", id=str(webhook.id))
-    
+
     return ok(_webhook_response(webhook))
 
 
@@ -121,17 +125,17 @@ async def list_webhooks(
     owner_wallet: str | None = Query(default=None),
 ) -> Envelope[list[Webhook]]:
     """List all webhooks for a wallet."""
-    
+
     if owner_wallet is not None:
         require_session_owner(principal, owner_wallet)
-    
+
     result = await db.execute(
         select(WebhookDB)
         .where(WebhookDB.owner_wallet == principal.wallet_address)
         .order_by(WebhookDB.created_at.desc())
     )
     webhooks = result.scalars().all()
-    
+
     return ok([_webhook_response(webhook) for webhook in webhooks])
 
 
@@ -147,9 +151,9 @@ async def delete_webhook(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[dict]:
     """Delete a webhook."""
-    
+
     logger.info("delete_webhook", webhook_id=str(webhook_id))
-    
+
     result = await db.execute(
         select(WebhookDB).where(
             WebhookDB.id == webhook_id,
@@ -157,18 +161,18 @@ async def delete_webhook(
         )
     )
     webhook = result.scalar_one_or_none()
-    
+
     if not webhook:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Webhook not found.",
         )
-    
+
     await db.delete(webhook)
     await db.commit()
-    
+
     logger.info("webhook_deleted", webhook_id=str(webhook_id))
-    
+
     return ok({"deleted": True, "webhook_id": str(webhook_id)})
 
 

@@ -1,12 +1,13 @@
 """User settings persistence endpoints."""
+
 from __future__ import annotations
 
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,14 +24,16 @@ router = APIRouter(prefix="/settings", tags=["settings"])
 # ---------------------------------------------------------------------------
 # Database models
 # ---------------------------------------------------------------------------
-from sqlalchemy import Column, String, DateTime
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy import Column, DateTime, String
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+
 from credlayer.db.base import Base
 
 
 class SettingsDB(Base):
     __tablename__ = "settings"
-    
+
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     wallet_address = Column(String(64), nullable=False, unique=True, index=True)
     preferences = Column(JSONB, nullable=False)
@@ -44,9 +47,10 @@ class SettingsDB(Base):
 # Response schemas
 # ---------------------------------------------------------------------------
 
+
 class Settings(CamelModel):
     """User settings with preferences, notifications, and privacy."""
-    
+
     id: UUID
     wallet_address: str
     preferences: dict
@@ -58,7 +62,7 @@ class Settings(CamelModel):
 
 class UpdateSettingsRequest(CamelModel):
     """Request body to update settings."""
-    
+
     preferences: dict | None = None
     notifications: dict | None = None
     privacy: dict | None = None
@@ -67,6 +71,7 @@ class UpdateSettingsRequest(CamelModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/{wallet}",
@@ -80,18 +85,16 @@ async def get_settings(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Settings]:
     """Get user settings from database."""
-    
+
     require_session_owner(principal, wallet)
-    
-    result = await db.execute(
-        select(SettingsDB).where(SettingsDB.wallet_address == wallet)
-    )
+
+    result = await db.execute(select(SettingsDB).where(SettingsDB.wallet_address == wallet))
     settings = result.scalar_one_or_none()
-    
+
     if not settings:
         # Return default settings if none exist
         default_settings = Settings(
-            id=UUID('00000000-0000-0000-0000-000000000000'),
+            id=UUID("00000000-0000-0000-0000-000000000000"),
             wallet_address=wallet,
             preferences={},
             notifications={"email": False, "push": False, "webhook": False},
@@ -100,7 +103,7 @@ async def get_settings(
             updated_at=datetime.now(UTC),
         )
         return ok(default_settings)
-    
+
     return ok(Settings.model_validate(settings, from_attributes=True))
 
 
@@ -117,14 +120,12 @@ async def update_settings(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Settings]:
     """Update and persist user settings."""
-    
+
     require_session_owner(principal, wallet)
-    
-    result = await db.execute(
-        select(SettingsDB).where(SettingsDB.wallet_address == wallet)
-    )
+
+    result = await db.execute(select(SettingsDB).where(SettingsDB.wallet_address == wallet))
     settings = result.scalar_one_or_none()
-    
+
     if settings:
         # Update existing settings
         if body.preferences is not None:
@@ -143,10 +144,10 @@ async def update_settings(
             privacy=body.privacy or {"public_profile": False, "show_connections": True},
         )
         db.add(settings)
-    
+
     await db.commit()
     await db.refresh(settings)
-    
+
     logger.info("settings_updated", wallet=wallet, id=str(settings.id))
-    
+
     return ok(Settings.model_validate(settings, from_attributes=True))

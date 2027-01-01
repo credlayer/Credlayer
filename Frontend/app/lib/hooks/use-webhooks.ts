@@ -2,10 +2,11 @@
  * Hooks for webhook management (Developer Portal)
  */
 
-import useSWR, { mutate } from 'swr';
-import { apiClient, unwrap, type ApiEnvelope } from '../api-client';
+import useSWR, { mutate } from "swr";
+import { apiClient, unwrap, type ApiEnvelope } from "../api-client";
 
-export type EventType = 'score_change' | 'credential_verified' | 'risk_flag' | 'connection_added';
+export type EventType =
+  "score_change" | "credential_verified" | "risk_flag" | "connection_added";
 
 export interface Webhook {
   id: string;
@@ -29,8 +30,13 @@ export interface RegisterWebhookRequest {
 /**
  * Register a new webhook
  */
-export async function registerWebhook(data: RegisterWebhookRequest): Promise<Webhook> {
-  const response = await apiClient.post<ApiEnvelope<Webhook>>('/webhooks', data);
+export async function registerWebhook(
+  data: RegisterWebhookRequest
+): Promise<Webhook> {
+  const response = await apiClient.post<ApiEnvelope<Webhook>>(
+    "/webhooks",
+    data
+  );
   const result = unwrap(response.data);
   // Revalidate after mutation
   mutate(`/webhooks?owner_wallet=${data.ownerWallet}`);
@@ -41,7 +47,7 @@ export async function registerWebhook(data: RegisterWebhookRequest): Promise<Web
  * Fetch all webhooks for a wallet
  */
 async function fetchWebhooks(ownerWallet: string): Promise<Webhook[]> {
-  const response = await apiClient.get<ApiEnvelope<Webhook[]>>('/webhooks', {
+  const response = await apiClient.get<ApiEnvelope<Webhook[]>>("/webhooks", {
     params: { owner_wallet: ownerWallet },
   });
   return unwrap(response.data);
@@ -50,8 +56,13 @@ async function fetchWebhooks(ownerWallet: string): Promise<Webhook[]> {
 /**
  * Delete a webhook
  */
-export async function deleteWebhook(webhookId: string, ownerWallet: string): Promise<{ deleted: boolean; webhookId: string }> {
-  const response = await apiClient.delete<ApiEnvelope<{ deleted: boolean; webhookId: string }>>(`/webhooks/${webhookId}`);
+export async function deleteWebhook(
+  webhookId: string,
+  ownerWallet: string
+): Promise<{ deleted: boolean; webhookId: string }> {
+  const response = await apiClient.delete<
+    ApiEnvelope<{ deleted: boolean; webhookId: string }>
+  >(`/webhooks/${webhookId}`);
   const result = unwrap(response.data);
   // Revalidate after mutation
   mutate(`/webhooks?owner_wallet=${ownerWallet}`);

@@ -248,10 +248,7 @@ The transaction pooler is only for serverless functions, not containers.
 
 ### Deployment Troubleshooting
 
-See detailed guides:
-- `RAILWAY_SETUP.md` - Complete Railway deployment guide
-- `SUPABASE_RESET_GUIDE.md` - Fix schema issues
-- `QUICK_FIX.md` - Common error solutions
+See the repository deployment configuration and migration scripts in this directory.
 
 ---
 
@@ -376,12 +373,12 @@ PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py"
 
 ## 12. Helpful Resources
 
-- **Deployment:** `RAILWAY_SETUP.md`
-- **Database Issues:** `SUPABASE_RESET_GUIDE.md`
-- **Quick Fixes:** `QUICK_FIX.md`
+- **Deployment:** `railway.toml` and `Dockerfile`
+- **Database checks:** `scripts/check_migrations.py`
+- **Migration safety:** Use `scripts/safe_migrate.py` only for the intended database
 - **Scripts:** `scripts/README.md`
 - **API Spec:** `docs/backend-ai-specification.md`
-- **Supabase Setup:** Run `supabase_setup.sql` in SQL Editor
+- **Supabase setup:** Treat `supabase_setup.sql` as a destructive reset artifact; do not run it against retained data
 
 ---
 
@@ -413,7 +410,7 @@ uv run alembic upgrade head
 ## 14. Common Issues
 
 ### "Column does not exist" errors
-Schema mismatch. See `SUPABASE_RESET_GUIDE.md` or run `scripts/check_migrations.py`.
+Schema mismatch. Run `scripts/check_migrations.py` and review migrations before applying any change.
 
 ### "Network is unreachable" on Railway
 Check DATABASE_URL uses direct connection (port 5432, not 6543).

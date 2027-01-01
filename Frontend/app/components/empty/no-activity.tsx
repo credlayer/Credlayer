@@ -10,7 +10,8 @@ export function NoActivity() {
       </div>
       <h3 className="text-lg font-semibold mb-2">No Activity Yet</h3>
       <p className="text-sm text-muted-foreground max-w-md">
-        No recent activity to display. Activity will appear here as you interact with CredLayer services.
+        No recent activity to display. Activity will appear here as you interact
+        with CredLayer services.
       </p>
     </div>
   );

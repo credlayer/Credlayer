@@ -65,9 +65,9 @@ export function OverviewView() {
   const campaignsIssue = campaignsQuery.error
     ? toClientIssue(campaignsQuery.error)
     : null;
-  const usageIssue = usageQuery.data?.logsError ?? (
-    usageQuery.error ? toClientIssue(usageQuery.error) : null
-  );
+  const usageIssue =
+    usageQuery.data?.logsError ??
+    (usageQuery.error ? toClientIssue(usageQuery.error) : null);
 
   const summary = latestRun?.response.summary;
   const campaignsByStatus = campaigns
@@ -161,9 +161,7 @@ export function OverviewView() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Metric
           label="Campaigns"
-          value={
-            !operatorConnected ? "—" : campaigns ? campaigns.length : "—"
-          }
+          value={!operatorConnected ? "—" : campaigns ? campaigns.length : "—"}
           hint={
             !operatorConnected
               ? "Connect an operator API key to load campaigns."
@@ -187,9 +185,7 @@ export function OverviewView() {
         />
         <Metric
           label="Flagged wallets"
-          value={
-            summary ? summary.highRisk + summary.mediumRisk : "—"
-          }
+          value={summary ? summary.highRisk + summary.mediumRisk : "—"}
           hint={
             summary
               ? `${summary.highRisk} high · ${summary.mediumRisk} medium`
@@ -282,7 +278,11 @@ export function OverviewView() {
           ) : (
             <Empty
               icon={Activity}
-              title={runsLoading ? "Loading screening history" : "No saved screening runs"}
+              title={
+                runsLoading
+                  ? "Loading screening history"
+                  : "No saved screening runs"
+              }
               description="Run a wallet cohort screening to save an assessment and see its risk distribution."
             />
           )}
@@ -412,8 +412,8 @@ export function OverviewView() {
                           toast.error(
                             error instanceof Error
                               ? error.message
-                              : "Could not open this screening run.",
-                          ),
+                              : "Could not open this screening run."
+                          )
                         );
                     }}
                   >
@@ -425,7 +425,9 @@ export function OverviewView() {
                     </p>
                   </button>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <TonePill tone="danger">{run.response.summary.highRisk} high</TonePill>
+                    <TonePill tone="danger">
+                      {run.response.summary.highRisk} high
+                    </TonePill>
                     <TonePill tone="warning">
                       {run.response.summary.mediumRisk} medium
                     </TonePill>
@@ -441,8 +443,8 @@ export function OverviewView() {
                           toast.error(
                             error instanceof Error
                               ? error.message
-                              : "Could not delete this screening run.",
-                          ),
+                              : "Could not delete this screening run."
+                          )
                         );
                       }}
                     >

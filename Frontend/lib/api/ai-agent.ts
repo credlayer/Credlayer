@@ -3,12 +3,12 @@
  * Endpoints for AI agent reputation and trust scoring
  */
 
-import { apiClient } from './client';
+import { apiClient } from "./client";
 import type {
   AgentTrust,
   AgentBehavior,
   AgentAnalysisRequest,
-} from '@/types/ai-agent';
+} from "@/types/ai-agent";
 
 /**
  * Analyze an AI agent's trust score
@@ -16,7 +16,7 @@ import type {
 export async function analyzeAgent(
   request: AgentAnalysisRequest
 ): Promise<AgentTrust> {
-  return apiClient.post<AgentTrust>('/ai-agent/analyze', request);
+  return apiClient.post<AgentTrust>("/ai-agent/analyze", request);
 }
 
 /**

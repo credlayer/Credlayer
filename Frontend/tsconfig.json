@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2020",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -23,9 +19,7 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"]
     }
   },
   "include": [
@@ -36,15 +30,8 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": [
-    "node_modules",
-    "../blockchain"
-  ],
+  "exclude": ["node_modules", "../blockchain"],
   "watchOptions": {
-    "excludeDirectories": [
-      "node_modules",
-      ".next",
-      "../blockchain"
-    ]
+    "excludeDirectories": ["node_modules", ".next", "../blockchain"]
   }
 }

@@ -12,7 +12,14 @@ export interface DialogProps {
   className?: string;
 }
 
-export function Dialog({ open, onOpenChange, title, description, children, className = "" }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  className = "",
+}: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -59,9 +66,16 @@ export function Dialog({ open, onOpenChange, title, description, children, class
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-border">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold text-foreground">{title}</h2>
+            <h2 id={titleId} className="text-lg font-semibold text-foreground">
+              {title}
+            </h2>
             {description && (
-              <p id={descriptionId} className="text-sm text-muted-foreground mt-1">{description}</p>
+              <p
+                id={descriptionId}
+                className="text-sm text-muted-foreground mt-1"
+              >
+                {description}
+              </p>
             )}
           </div>
           <button
@@ -107,7 +121,12 @@ export function ConfirmDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={title} description={description}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      description={description}
+    >
       <div className="flex gap-3 justify-end">
         <button
           onClick={() => onOpenChange(false)}

@@ -10,7 +10,8 @@ export function NoCredentials() {
       </div>
       <h3 className="text-lg font-semibold mb-2">No Credentials Found</h3>
       <p className="text-sm text-muted-foreground max-w-md">
-        No verifiable credentials have been issued for this wallet yet. Credentials will appear here once they are created.
+        No verifiable credentials have been issued for this wallet yet.
+        Credentials will appear here once they are created.
       </p>
     </div>
   );

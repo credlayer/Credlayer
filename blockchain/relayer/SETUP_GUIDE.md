@@ -71,7 +71,7 @@ PRIVATE_KEY=<your_base58_private_key>
 ### Step 3: Create Schema
 
 ```bash
-npm run create-schema
+npx ts-node src/create-schema.ts
 ```
 
 **Copy the Schema PDA** from the output. It will look like:
@@ -82,7 +82,7 @@ Schema created: ABC123xyz...
 ### Step 4: Create Credential
 
 ```bash
-npm run create-credential
+npx ts-node src/create-credential.ts
 ```
 
 **Copy the Credential PDA** from the output.
@@ -158,7 +158,7 @@ curl -X POST http://localhost:3001/api/v1/attestations/issue \
 **Solution**: 
 ```bash
 cd ../sas
-npm run create-credential
+npx ts-node src/create-credential.ts
 # Copy the output PDA to relayer/.env
 ```
 
@@ -169,7 +169,7 @@ npm run create-credential
 **Solution**:
 ```bash
 cd ../sas
-npm run create-schema
+npx ts-node src/create-schema.ts
 # Copy the output PDA to relayer/.env
 ```
 

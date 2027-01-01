@@ -128,9 +128,7 @@ def test_screening_history_delete_only_removes_owned_run():
 
     with _client(database) as client:
         deleted = client.delete(f"/api/v1/developer/screening-runs/{owned.id}")
-        foreign_delete = client.delete(
-            f"/api/v1/developer/screening-runs/{foreign.id}"
-        )
+        foreign_delete = client.delete(f"/api/v1/developer/screening-runs/{foreign.id}")
 
     assert deleted.status_code == 200
     assert deleted.json()["data"]["deleted"] is True

@@ -8,14 +8,18 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
-  if (from && typeof from === "object" || typeof from === "function") {
+  if ((from && typeof from === "object") || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
       if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+        __defProp(to, key, {
+          get: () => from[key],
+          enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable,
+        });
   }
   return to;
 };
-var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __toCommonJS = (mod) =>
+  __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // src/index.ts
 var index_exports = {};
@@ -23,12 +27,14 @@ __export(index_exports, {
   CredLayerClient: () => CredLayerClient,
   DEFAULT_CREDENTIAL_PDA: () => DEFAULT_CREDENTIAL_PDA,
   DEFAULT_ISSUER_PUBLIC_KEY: () => DEFAULT_ISSUER_PUBLIC_KEY,
-  DEFAULT_SCHEMA_PDA: () => DEFAULT_SCHEMA_PDA
+  DEFAULT_SCHEMA_PDA: () => DEFAULT_SCHEMA_PDA,
 });
 module.exports = __toCommonJS(index_exports);
 var import_web3 = require("@solana/web3.js");
 var import_sas_lib = require("sas-lib");
-var SAS_PROGRAM_ID = new import_web3.PublicKey("22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG");
+var SAS_PROGRAM_ID = new import_web3.PublicKey(
+  "22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG"
+);
 var DEFAULT_CREDENTIAL_PDA = "HqbQLD9XKhT8rWi3MehEEEJq58airnSBCRC2pV6jjcnf";
 var DEFAULT_SCHEMA_PDA = "SZiSwcQBLUQcmfhqzuczN55aWvD9LwfTtEZYZhib5H2";
 var DEFAULT_ISSUER_PUBLIC_KEY = "CnEdG5B2bNiaWLWB7vop3oyR37DThiic8QepJca1ZNJr";
@@ -37,7 +43,11 @@ var CredLayerClient = class {
   // We store these as pure strings to avoid the v1 vs v2 PublicKey/Address conflict
   CREDENTIAL_PDA;
   SCHEMA_PDA;
-  constructor(rpcUrl = "https://api.devnet.solana.com", credentialPdaStr = DEFAULT_CREDENTIAL_PDA, schemaPdaStr = DEFAULT_SCHEMA_PDA) {
+  constructor(
+    rpcUrl = "https://api.devnet.solana.com",
+    credentialPdaStr = DEFAULT_CREDENTIAL_PDA,
+    schemaPdaStr = DEFAULT_SCHEMA_PDA
+  ) {
     this.connection = new import_web3.Connection(rpcUrl, "confirmed");
     this.CREDENTIAL_PDA = credentialPdaStr;
     this.SCHEMA_PDA = schemaPdaStr;
@@ -48,11 +58,15 @@ var CredLayerClient = class {
    */
   async getScore(walletAddress) {
     try {
-      const targetWalletStr = typeof walletAddress === "string" ? walletAddress : walletAddress.toBase58();
-      const [attestationPdaStr] = await (0, import_sas_lib.deriveAttestationPda)({
+      const targetWalletStr =
+        typeof walletAddress === "string"
+          ? walletAddress
+          : walletAddress.toBase58();
+      const [attestationPdaStr] = await (0,
+      import_sas_lib.deriveAttestationPda)({
         credential: this.CREDENTIAL_PDA,
         schema: this.SCHEMA_PDA,
-        nonce: targetWalletStr
+        nonce: targetWalletStr,
       });
       const attestationPda = new import_web3.PublicKey(attestationPdaStr);
       const accountInfo = await this.connection.getAccountInfo(attestationPda);
@@ -60,11 +74,21 @@ var CredLayerClient = class {
         return null;
       }
       if (!accountInfo.owner.equals(SAS_PROGRAM_ID)) {
-        throw new Error("Attestation account is owned by an unexpected program");
+        throw new Error(
+          "Attestation account is owned by an unexpected program"
+        );
       }
-      const decoded = (0, import_sas_lib.getAttestationDecoder)().decode(new Uint8Array(accountInfo.data));
-      if (decoded.nonce !== targetWalletStr || decoded.credential !== this.CREDENTIAL_PDA || decoded.schema !== this.SCHEMA_PDA) {
-        throw new Error("Attestation account identity does not match the request");
+      const decoded = (0, import_sas_lib.getAttestationDecoder)().decode(
+        new Uint8Array(accountInfo.data)
+      );
+      if (
+        decoded.nonce !== targetWalletStr ||
+        decoded.credential !== this.CREDENTIAL_PDA ||
+        decoded.schema !== this.SCHEMA_PDA
+      ) {
+        throw new Error(
+          "Attestation account identity does not match the request"
+        );
       }
       const payload = Buffer.from(decoded.data);
       if (payload.length < 6) {
@@ -87,7 +111,7 @@ var CredLayerClient = class {
         riskLevel,
         isValid: !isExpired,
         expiry,
-        isExpired
+        isExpired,
       };
     } catch (error) {
       throw error;
@@ -103,9 +127,10 @@ var CredLayerClient = class {
   }
 };
 // Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {
-  CredLayerClient,
-  DEFAULT_CREDENTIAL_PDA,
-  DEFAULT_ISSUER_PUBLIC_KEY,
-  DEFAULT_SCHEMA_PDA
-});
+0 &&
+  (module.exports = {
+    CredLayerClient,
+    DEFAULT_CREDENTIAL_PDA,
+    DEFAULT_ISSUER_PUBLIC_KEY,
+    DEFAULT_SCHEMA_PDA,
+  });

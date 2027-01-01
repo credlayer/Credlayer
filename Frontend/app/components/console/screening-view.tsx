@@ -12,10 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui";
 import { Empty } from "../shared/common-components";
-import {
-  runScreening,
-  toClientIssue,
-} from "../../lib/console/client";
+import { runScreening, toClientIssue } from "../../lib/console/client";
 import { downloadJson, safeFilenamePart } from "../../lib/console/download";
 import {
   assessmentModeLabel,
@@ -61,15 +58,69 @@ const thresholdFields: {
   min: number;
   max: number;
 }[] = [
-  { key: "mediumRiskThreshold", label: "Medium-risk threshold", placeholder: DEFAULT_THRESHOLDS.mediumRiskThreshold, min: 0, max: 100 },
-  { key: "highRiskThreshold", label: "High-risk threshold", placeholder: DEFAULT_THRESHOLDS.highRiskThreshold, min: 0, max: 100 },
-  { key: "syncWalletCount", label: "Sync wallet count", placeholder: DEFAULT_THRESHOLDS.syncWalletCount, min: 2, max: 100 },
-  { key: "repeatedBehaviorMin", label: "Repeated behavior minimum", placeholder: DEFAULT_THRESHOLDS.repeatedBehaviorMin, min: 2, max: 100 },
-  { key: "fanThreshold", label: "Fan-in / fan-out threshold", placeholder: DEFAULT_THRESHOLDS.fanThreshold, min: 2, max: 100 },
-  { key: "lowHistoryTransactions", label: "Low-history transaction count", placeholder: DEFAULT_THRESHOLDS.lowHistoryTransactions, min: 0, max: 1000 },
-  { key: "fundingWindowSeconds", label: "Funding window (seconds)", placeholder: DEFAULT_THRESHOLDS.fundingWindowSeconds, min: 1, max: 604800 },
-  { key: "syncWindowSeconds", label: "Sync window (seconds)", placeholder: DEFAULT_THRESHOLDS.syncWindowSeconds, min: 1, max: 3600 },
-  { key: "freshnessWindowSeconds", label: "Freshness window (seconds)", placeholder: DEFAULT_THRESHOLDS.freshnessWindowSeconds, min: 1, max: 2592000 },
+  {
+    key: "mediumRiskThreshold",
+    label: "Medium-risk threshold",
+    placeholder: DEFAULT_THRESHOLDS.mediumRiskThreshold,
+    min: 0,
+    max: 100,
+  },
+  {
+    key: "highRiskThreshold",
+    label: "High-risk threshold",
+    placeholder: DEFAULT_THRESHOLDS.highRiskThreshold,
+    min: 0,
+    max: 100,
+  },
+  {
+    key: "syncWalletCount",
+    label: "Sync wallet count",
+    placeholder: DEFAULT_THRESHOLDS.syncWalletCount,
+    min: 2,
+    max: 100,
+  },
+  {
+    key: "repeatedBehaviorMin",
+    label: "Repeated behavior minimum",
+    placeholder: DEFAULT_THRESHOLDS.repeatedBehaviorMin,
+    min: 2,
+    max: 100,
+  },
+  {
+    key: "fanThreshold",
+    label: "Fan-in / fan-out threshold",
+    placeholder: DEFAULT_THRESHOLDS.fanThreshold,
+    min: 2,
+    max: 100,
+  },
+  {
+    key: "lowHistoryTransactions",
+    label: "Low-history transaction count",
+    placeholder: DEFAULT_THRESHOLDS.lowHistoryTransactions,
+    min: 0,
+    max: 1000,
+  },
+  {
+    key: "fundingWindowSeconds",
+    label: "Funding window (seconds)",
+    placeholder: DEFAULT_THRESHOLDS.fundingWindowSeconds,
+    min: 1,
+    max: 604800,
+  },
+  {
+    key: "syncWindowSeconds",
+    label: "Sync window (seconds)",
+    placeholder: DEFAULT_THRESHOLDS.syncWindowSeconds,
+    min: 1,
+    max: 3600,
+  },
+  {
+    key: "freshnessWindowSeconds",
+    label: "Freshness window (seconds)",
+    placeholder: DEFAULT_THRESHOLDS.freshnessWindowSeconds,
+    min: 1,
+    max: 2592000,
+  },
 ];
 
 type RiskFilter = "all" | RiskLevel;
@@ -136,16 +187,14 @@ export function ScreeningView() {
   const { latestRun, recordRun, deleteRun } = useScreeningSession();
 
   const [walletInput, setWalletInput] = useState("");
-  const [values, setValues] = useState<ScreeningFormValues>(EMPTY_SCREENING_FORM);
+  const [values, setValues] =
+    useState<ScreeningFormValues>(EMPTY_SCREENING_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<ApiIssue | null>(null);
   const [filter, setFilter] = useState<RiskFilter>("all");
 
   const parsed = useMemo(() => parseAddressList(walletInput), [walletInput]);
-  const thresholdResult = useMemo(
-    () => buildThresholds(values),
-    [values],
-  );
+  const thresholdResult = useMemo(() => buildThresholds(values), [values]);
 
   const tooManyWallets = parsed.addresses.length > MAX_SCREEN_WALLETS;
   const canSubmit =
@@ -170,10 +219,9 @@ export function ScreeningView() {
       filter === "all"
         ? assessments
         : assessments.filter(
-            (assessment) =>
-              normalizeRiskLevel(assessment.riskLevel) === filter,
+            (assessment) => normalizeRiskLevel(assessment.riskLevel) === filter
           ),
-    [assessments, filter],
+    [assessments, filter]
   );
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -194,7 +242,7 @@ export function ScreeningView() {
       await recordRun(request, response);
       setFilter("all");
       toast.success(
-        `Screened ${response.summary.walletsScreened} wallet${response.summary.walletsScreened === 1 ? "" : "s"}`,
+        `Screened ${response.summary.walletsScreened} wallet${response.summary.walletsScreened === 1 ? "" : "s"}`
       );
     } catch (error) {
       setSubmitError(toClientIssue(error));
@@ -227,7 +275,11 @@ export function ScreeningView() {
           { value: "high", label: "High", count: summary.highRisk },
           { value: "medium", label: "Medium", count: summary.mediumRisk },
           { value: "low", label: "Low", count: summary.lowRisk },
-          { value: "unknown", label: "Unknown", count: summary.unknownRisk ?? 0 },
+          {
+            value: "unknown",
+            label: "Unknown",
+            count: summary.unknownRisk ?? 0,
+          },
         ]
       : [];
 
@@ -358,16 +410,19 @@ export function ScreeningView() {
               </div>
             )}
             <p className="px-4 pb-4 text-[11px] leading-4 text-muted-foreground">
-              Signal weights stay at backend defaults here. Custom weights can be
-              sent directly to the API with the <code className="font-mono">weights</code>{" "}
-              object.
+              Signal weights stay at backend defaults here. Custom weights can
+              be sent directly to the API with the{" "}
+              <code className="font-mono">weights</code> object.
             </p>
           </details>
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={!canSubmit}>
               {submitting ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <ScanSearch className="size-4" aria-hidden="true" />
               )}
@@ -417,8 +472,8 @@ export function ScreeningView() {
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Run at {formatDateTime(latestRun.ranAt)} ·{" "}
-                {latestRun.request.wallets.length} wallets submitted · saved
-                in owner-scoped history
+                {latestRun.request.wallets.length} wallets submitted · saved in
+                owner-scoped history
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -444,7 +499,7 @@ export function ScreeningView() {
                       setSubmitError(null);
                     })
                     .catch((issue: unknown) =>
-                      toast.error(toClientIssue(issue).message),
+                      toast.error(toClientIssue(issue).message)
                     );
                 }}
               >
@@ -458,17 +513,14 @@ export function ScreeningView() {
               tone="warning"
               title="Partial assessment — attestation only"
             >
-              Solana transaction data was unavailable for this run. Only verified
-              SAS attestations were used; no cohort analysis (shared funding,
-              synchronized activity) was performed. Wallets without a verified
-              attestation are reported as unknown, not high risk.
+              Solana transaction data was unavailable for this run. Only
+              verified SAS attestations were used; no cohort analysis (shared
+              funding, synchronized activity) was performed. Wallets without a
+              verified attestation are reported as unknown, not high risk.
             </InlineAlert>
           )}
           {latestRun.response.assessmentMode === "partial" && (
-            <InlineAlert
-              tone="warning"
-              title="Partial transaction coverage"
-            >
+            <InlineAlert tone="warning" title="Partial transaction coverage">
               Some wallet RPC lookups failed. Those wallets remain unknown and
               were excluded from evidence-based scoring; review the per-wallet
               limitations before acting on this cohort.
@@ -488,10 +540,7 @@ export function ScreeningView() {
             </TonePill>
             {sources && (
               <>
-                <TonePill
-                  tone={sourceStateTone(sources.transactions)}
-                  dot
-                >
+                <TonePill tone={sourceStateTone(sources.transactions)} dot>
                   Transactions: {sourceStateLabel(sources.transactions)}
                 </TonePill>
                 <TonePill tone={sourceStateTone(sources.attestations)} dot>

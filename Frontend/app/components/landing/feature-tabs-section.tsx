@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { FaChartLine, FaRobot, FaShieldAlt, FaClock, FaCog, FaCode } from "react-icons/fa";
+import Link from "next/link";
+import {
+  FaChartLine,
+  FaRobot,
+  FaShieldAlt,
+  FaClock,
+  FaCog,
+  FaCode,
+} from "react-icons/fa";
 import { FeatureVisual } from "./feature-visuals";
 
 const FEATURES = [
@@ -93,11 +101,17 @@ export function FeatureTabsSection() {
         <div className="grid md:grid-cols-2 gap-12 items-center">
           {/* Left: Description */}
           <div className="space-y-6">
-            <div 
+            <div
               className="inline-flex items-center justify-center w-16 h-16 rounded-lg border border-cyan-500/30 bg-cyan-500/5"
-              style={{ borderColor: `${activeFeature.color}30`, backgroundColor: `${activeFeature.color}0D` }}
+              style={{
+                borderColor: `${activeFeature.color}30`,
+                backgroundColor: `${activeFeature.color}0D`,
+              }}
             >
-              <Icon className="w-8 h-8" style={{ color: activeFeature.color }} />
+              <Icon
+                className="w-8 h-8"
+                style={{ color: activeFeature.color }}
+              />
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold text-white">
               {activeFeature.title}
@@ -112,19 +126,27 @@ export function FeatureTabsSection() {
               >
                 Open {activeFeature.title}
               </a>
-              <a
+              <Link
                 href="/about"
                 className="inline-flex items-center px-6 py-3 border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-white font-semibold rounded-lg transition-colors"
               >
                 Learn more
-              </a>
+              </Link>
             </div>
           </div>
 
           {/* Right: Visual */}
           <div className="relative h-96 rounded-lg border border-gray-800 overflow-hidden">
-            <FeatureVisual 
-              type={activeFeature.id as "analysis" | "agents" | "credentials" | "activity" | "settings" | "developers"} 
+            <FeatureVisual
+              type={
+                activeFeature.id as
+                  | "analysis"
+                  | "agents"
+                  | "credentials"
+                  | "activity"
+                  | "settings"
+                  | "developers"
+              }
               className="w-full h-full"
             />
           </div>

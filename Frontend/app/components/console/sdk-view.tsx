@@ -168,25 +168,34 @@ export function SdkView() {
           <CodeBlock code={campaignExample} title="Import campaign wallets" />
           <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-5 text-muted-foreground">
             <li>
-              <code className="font-mono">POST /api/v1/campaigns</code> to create
-              a campaign for your allocation round.
+              <code className="font-mono">POST /api/v1/campaigns</code> to
+              create a campaign for your allocation round.
             </li>
             <li>
-              <code className="font-mono">POST /api/v1/campaigns/&#123;id&#125;/wallets/import</code>{" "}
+              <code className="font-mono">
+                POST /api/v1/campaigns/&#123;id&#125;/wallets/import
+              </code>{" "}
               with validated Solana addresses.
             </li>
             <li>
-              <code className="font-mono">POST /api/v1/campaigns/&#123;id&#125;/screening/run</code>{" "}
+              <code className="font-mono">
+                POST /api/v1/campaigns/&#123;id&#125;/screening/run
+              </code>{" "}
               to run campaign screening. The current backend records{" "}
               <code className="font-mono">unknown</code> when real transaction
               data is unavailable.
             </li>
             <li>
-              <code className="font-mono">PATCH /api/v1/campaigns/&#123;id&#125;/wallets/&#123;wallet_id&#125;/review</code>{" "}
+              <code className="font-mono">
+                PATCH
+                /api/v1/campaigns/&#123;id&#125;/wallets/&#123;wallet_id&#125;/review
+              </code>{" "}
               to record each reviewer decision.
             </li>
             <li>
-              <code className="font-mono">GET /api/v1/campaigns/&#123;id&#125;/export</code>{" "}
+              <code className="font-mono">
+                GET /api/v1/campaigns/&#123;id&#125;/export
+              </code>{" "}
               or <code className="font-mono">/export.csv</code> for audit
               records.
             </li>
@@ -197,10 +206,11 @@ export function SdkView() {
       <Panel title="@credlayer/sdk package">
         <div className="flex flex-col gap-3 text-xs leading-6 text-muted-foreground">
           <p>
-            The repository ships a vendored <code className="font-mono">@credlayer/sdk</code>{" "}
-            package that reads on-chain records from configured Solana accounts.
-            According to the developer guide it still contains placeholder PDAs
-            and mocked score decoding, and it is not required for screening.
+            The repository ships a vendored{" "}
+            <code className="font-mono">@credlayer/sdk</code> package that reads
+            on-chain records from configured Solana accounts. According to the
+            developer guide it still contains placeholder PDAs and mocked score
+            decoding, and it is not required for screening.
           </p>
           <p>
             Until those placeholders are replaced, integrate with the REST API

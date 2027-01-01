@@ -3,13 +3,13 @@
  * Endpoints for wallet reputation analysis
  */
 
-import { apiClient } from './client';
+import { apiClient } from "./client";
 import type {
   ReputationScore,
   ReputationHistory,
   AnalysisRequest,
   AnalysisStatus,
-} from '@/types/reputation';
+} from "@/types/reputation";
 
 /**
  * Analyze a wallet's reputation
@@ -24,7 +24,7 @@ export async function analyzeWallet(
     force_refresh: forceRefresh,
   };
 
-  return apiClient.post<ReputationScore>('/reputation/analyze', request);
+  return apiClient.post<ReputationScore>("/reputation/analyze", request);
 }
 
 /**

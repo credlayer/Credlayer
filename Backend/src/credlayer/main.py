@@ -34,10 +34,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
     def _is_excluded(self, request: Request) -> bool:
         path = request.url.path.rstrip("/") or "/"
-        return (
-            path in self._excluded_paths
-            or path.startswith(("/static/", "/assets/"))
-        )
+        return path in self._excluded_paths or path.startswith(("/static/", "/assets/"))
 
     @staticmethod
     def _presented_key(request: Request) -> str | None:
@@ -138,9 +135,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                                 if exception
                                 else (f"HTTP {status_code}" if status_code >= 500 else None)
                             ),
-                            "duration_ms": max(
-                                0, round((time.perf_counter() - started) * 1000)
-                            ),
+                            "duration_ms": max(0, round((time.perf_counter() - started) * 1000)),
                             "ip_address": request.client.host if request.client else None,
                         }
                     )

@@ -20,7 +20,7 @@ export function ConsoleAccountButton() {
       toast.error(
         issue instanceof Error
           ? issue.message
-          : "The session could not be revoked by the backend.",
+          : "The session could not be revoked by the backend."
       );
     } finally {
       setSigningOut(false);

@@ -3,8 +3,9 @@
  * These types define wallet-related structures
  */
 
-export type SolanaNetwork = 'mainnet-beta' | 'devnet' | 'testnet';
-export type WalletConnectionStatus = 'connected' | 'disconnected' | 'connecting' | 'error';
+export type SolanaNetwork = "mainnet-beta" | "devnet" | "testnet";
+export type WalletConnectionStatus =
+  "connected" | "disconnected" | "connecting" | "error";
 
 export interface WalletState {
   address: string | null;
@@ -32,11 +33,16 @@ export interface WalletActivity {
 
 export interface WalletActivityItem {
   id: string;
-  type: 'ANALYSIS' | 'CREDENTIAL_ISSUED' | 'CREDENTIAL_VERIFIED' | 'ATTESTATION' | 'API_REQUEST';
+  type:
+    | "ANALYSIS"
+    | "CREDENTIAL_ISSUED"
+    | "CREDENTIAL_VERIFIED"
+    | "ATTESTATION"
+    | "API_REQUEST";
   description: string;
   timestamp: string;
   metadata?: Record<string, unknown>;
-  status?: 'SUCCESS' | 'FAILED' | 'PENDING';
+  status?: "SUCCESS" | "FAILED" | "PENDING";
 }
 
 export interface ConnectedWallet {

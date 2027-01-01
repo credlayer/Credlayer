@@ -41,8 +41,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="bg-background" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className={`${inter.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className="bg-background"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <body
+        className={`${inter.variable} ${geistMono.variable} antialiased`}
+        suppressHydrationWarning
+      >
         <ConsoleFilter />
         <Providers>
           <ConsoleAuthProvider>

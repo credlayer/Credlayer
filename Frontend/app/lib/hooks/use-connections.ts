@@ -2,8 +2,8 @@
  * Hook for fetching trust connections
  */
 
-import useSWR from 'swr';
-import { apiClient, unwrap, type ApiEnvelope } from '../api-client';
+import useSWR from "swr";
+import { apiClient, unwrap, type ApiEnvelope } from "../api-client";
 
 export interface Connection {
   id: string;
@@ -27,7 +27,9 @@ export interface ConnectionsResponse {
  * Fetch connections for a wallet
  */
 async function fetchConnections(wallet: string): Promise<ConnectionsResponse> {
-  const response = await apiClient.get<ApiEnvelope<ConnectionsResponse>>(`/connections/${wallet}`);
+  const response = await apiClient.get<ApiEnvelope<ConnectionsResponse>>(
+    `/connections/${wallet}`
+  );
   return unwrap(response.data);
 }
 

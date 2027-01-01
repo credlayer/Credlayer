@@ -3,13 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-export function CodeBlock({
-  code,
-  title,
-}: {
-  code: string;
-  title?: string;
-}) {
+export function CodeBlock({ code, title }: { code: string; title?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {

@@ -40,7 +40,8 @@ export default function CaseStudiesPage() {
               Building in Public
             </h1>
             <p className="text-lg text-muted-foreground">
-              We&apos;re developing CredLayer in the open. Real case studies will be shared as partners adopt the platform
+              We&apos;re developing CredLayer in the open. Real case studies
+              will be shared as partners adopt the platform
             </p>
           </div>
 
@@ -60,9 +61,13 @@ export default function CaseStudiesPage() {
                           <span className="px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full border border-primary/30">
                             {study.category}
                           </span>
-                          <span className="text-sm text-muted-foreground">{study.client}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {study.client}
+                          </span>
                         </div>
-                        <h2 className="text-2xl font-bold mb-2 text-foreground">{study.title}</h2>
+                        <h2 className="text-2xl font-bold mb-2 text-foreground">
+                          {study.title}
+                        </h2>
                       </div>
                       <div className="shrink-0 ml-6">
                         <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-lg border border-primary/30">
@@ -93,7 +98,10 @@ export default function CaseStudiesPage() {
                         </h3>
                         <ul className="space-y-2 mb-6">
                           {study.results.map((result) => (
-                            <li key={result} className="flex items-start text-foreground">
+                            <li
+                              key={result}
+                              className="flex items-start text-foreground"
+                            >
                               <span className="w-1.5 h-1.5 bg-primary rounded-full mr-3 mt-2 shrink-0" />
                               {result}
                             </li>
@@ -103,7 +111,9 @@ export default function CaseStudiesPage() {
                           <div className="text-3xl font-bold text-primary mb-1">
                             {study.metrics.improvement}
                           </div>
-                          <div className="text-sm text-muted-foreground">{study.metrics.label}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {study.metrics.label}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -119,7 +129,8 @@ export default function CaseStudiesPage() {
               Interested in the development?
             </h2>
             <p className="text-muted-foreground mb-6">
-              Join the project to evaluate Solana wallet screening workflows and provide implementation feedback.
+              Join the project to evaluate Solana wallet screening workflows and
+              provide implementation feedback.
             </p>
             <Button href="/contact">
               Get Started

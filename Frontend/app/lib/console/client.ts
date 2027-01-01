@@ -121,9 +121,7 @@ export async function consoleFetch<T>(
   return payload as T;
 }
 
-export async function requestAuthNonce(
-  walletAddress: string,
-): Promise<{
+export async function requestAuthNonce(walletAddress: string): Promise<{
   walletAddress: string;
   nonce: string;
   message: string;
@@ -141,10 +139,13 @@ export async function verifyWalletSignature(input: {
   message: string;
   signature: string;
 }): Promise<ConsoleSession> {
-  const session = await consoleFetch<ConsoleSession>("/api/console/auth/verify", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+  const session = await consoleFetch<ConsoleSession>(
+    "/api/console/auth/verify",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    }
+  );
   await mutate(consoleKeys.session, session, { revalidate: false });
   return session;
 }
@@ -203,14 +204,14 @@ export function useCampaignWallets(campaignId: string) {
 export function useApiKeys(enabled = true) {
   return useSWR<ApiKeyRecord[]>(
     enabled ? consoleKeys.apiKeys : null,
-    consoleFetch,
+    consoleFetch
   );
 }
 
 export function useUsage(enabled = true) {
   return useSWR<ConsoleUsageResponse>(
     enabled ? consoleKeys.usage : null,
-    consoleFetch,
+    consoleFetch
   );
 }
 
@@ -229,10 +230,10 @@ export async function runScreening(
 
 export async function fetchScreeningRuns(
   offset = 0,
-  limit = 20,
+  limit = 20
 ): Promise<ScreeningRunPage> {
   return consoleFetch(
-    `/api/console/screening-runs?offset=${offset}&limit=${limit}`,
+    `/api/console/screening-runs?offset=${offset}&limit=${limit}`
   );
 }
 
@@ -241,12 +242,11 @@ export async function fetchScreeningRun(id: string): Promise<ScreeningRun> {
 }
 
 export async function deleteScreeningRun(
-  id: string,
+  id: string
 ): Promise<{ deleted: boolean }> {
-  return consoleFetch(
-    `/api/console/screening-runs/${encodeURIComponent(id)}`,
-    { method: "DELETE" },
-  );
+  return consoleFetch(`/api/console/screening-runs/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function createCampaign(input: {

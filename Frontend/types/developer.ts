@@ -3,8 +3,8 @@
  * These types define the structure of developer API data
  */
 
-export type ApiKeyStatus = 'ACTIVE' | 'REVOKED' | 'EXPIRED';
-export type ProjectStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+export type ApiKeyStatus = "ACTIVE" | "REVOKED" | "EXPIRED";
+export type ProjectStatus = "ACTIVE" | "SUSPENDED" | "DELETED";
 
 export interface ApiKey {
   id: string;
@@ -57,7 +57,7 @@ export interface ApiUsage {
 }
 
 export interface ApiUsageStats {
-  period: 'day' | 'week' | 'month';
+  period: "day" | "week" | "month";
   total_requests: number;
   successful: number;
   errors: number;
@@ -72,7 +72,7 @@ export interface Webhook {
   id: string;
   url: string;
   events: string[];
-  status: 'ACTIVE' | 'INACTIVE';
+  status: "ACTIVE" | "INACTIVE";
   secret: string;
   created_at: string;
   last_triggered_at?: string;

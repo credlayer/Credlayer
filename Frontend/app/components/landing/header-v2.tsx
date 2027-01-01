@@ -18,17 +18,49 @@ export function HeaderV2() {
   }
 
   const productItems = [
-    { label: "Wallet Analysis", href: "/app/analysis", desc: "Review individual wallet risk signals" },
-    { label: "Cluster Review", href: "/app/agents", desc: "Investigate potentially coordinated wallets" },
-    { label: "Attestations", href: "/app/credentials", desc: "View available assessment attestations" },
-    { label: "Activity", href: "/app/activity", desc: "Transaction and event history" },
-    { label: "Settings", href: "/app/settings", desc: "Account and preferences" },
-    { label: "Developers", href: "/developers", desc: "API documentation and tools" },
+    {
+      label: "Wallet Analysis",
+      href: "/app/analysis",
+      desc: "Review individual wallet risk signals",
+    },
+    {
+      label: "Cluster Review",
+      href: "/app/agents",
+      desc: "Investigate potentially coordinated wallets",
+    },
+    {
+      label: "Attestations",
+      href: "/app/credentials",
+      desc: "View available assessment attestations",
+    },
+    {
+      label: "Activity",
+      href: "/app/activity",
+      desc: "Transaction and event history",
+    },
+    {
+      label: "Settings",
+      href: "/app/settings",
+      desc: "Account and preferences",
+    },
+    {
+      label: "Developers",
+      href: "/developers",
+      desc: "API documentation and tools",
+    },
   ];
 
   const developersItems = [
-    { label: "API Documentation", href: "/developers/docs", desc: "Complete API reference" },
-    { label: "SDK Guide", href: "/developers/sdk", desc: "Integration libraries" },
+    {
+      label: "API Documentation",
+      href: "/developers/docs",
+      desc: "Complete API reference",
+    },
+    {
+      label: "SDK Guide",
+      href: "/developers/sdk",
+      desc: "Integration libraries",
+    },
   ];
 
   const companyItems = [
@@ -64,7 +96,9 @@ export function HeaderV2() {
                     href={item.href}
                     className="block p-3 rounded hover:bg-gray-800 transition-colors"
                   >
-                    <div className="text-sm font-medium text-white mb-1">{item.label}</div>
+                    <div className="text-sm font-medium text-white mb-1">
+                      {item.label}
+                    </div>
                     <div className="text-xs text-gray-500">{item.desc}</div>
                   </Link>
                 ))}
@@ -87,7 +121,9 @@ export function HeaderV2() {
                     href={item.href}
                     className="block p-2 rounded hover:bg-gray-800 transition-colors"
                   >
-                    <div className="text-sm font-medium text-white">{item.label}</div>
+                    <div className="text-sm font-medium text-white">
+                      {item.label}
+                    </div>
                     <div className="text-xs text-gray-500">{item.desc}</div>
                   </Link>
                 ))}
@@ -110,7 +146,9 @@ export function HeaderV2() {
                     href={item.href}
                     className="block p-2 rounded hover:bg-gray-800 transition-colors"
                   >
-                    <div className="text-sm font-medium text-white">{item.label}</div>
+                    <div className="text-sm font-medium text-white">
+                      {item.label}
+                    </div>
                     <div className="text-xs text-gray-500">{item.desc}</div>
                   </Link>
                 ))}
@@ -136,7 +174,11 @@ export function HeaderV2() {
           aria-label="Toggle navigation"
           aria-expanded={isMenuOpen}
         >
-          {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          {isMenuOpen ? (
+            <X className="w-6 h-6" />
+          ) : (
+            <Menu className="w-6 h-6" />
+          )}
         </button>
       </div>
 
@@ -147,13 +189,21 @@ export function HeaderV2() {
             {/* Product Section - Collapsible */}
             <div>
               <button
-                onClick={() => setExpandedSection(expandedSection === 'product' ? null : 'product')}
+                onClick={() =>
+                  setExpandedSection(
+                    expandedSection === "product" ? null : "product"
+                  )
+                }
                 className="flex items-center justify-between w-full text-left px-3 py-2 rounded hover:bg-gray-900 transition-colors"
               >
-                <span className="text-sm font-semibold text-white">Product</span>
-                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expandedSection === 'product' ? 'rotate-180' : ''}`} />
+                <span className="text-sm font-semibold text-white">
+                  Product
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-gray-400 transition-transform ${expandedSection === "product" ? "rotate-180" : ""}`}
+                />
               </button>
-              {expandedSection === 'product' && (
+              {expandedSection === "product" && (
                 <div className="mt-2 space-y-2 pl-3">
                   {productItems.map((item) => (
                     <Link
@@ -162,7 +212,9 @@ export function HeaderV2() {
                       className="block p-2 rounded hover:bg-gray-900 transition-colors"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <div className="text-sm font-medium text-white">{item.label}</div>
+                      <div className="text-sm font-medium text-white">
+                        {item.label}
+                      </div>
                       <div className="text-xs text-gray-500">{item.desc}</div>
                     </Link>
                   ))}
@@ -173,13 +225,21 @@ export function HeaderV2() {
             {/* Developers Section - Collapsible */}
             <div>
               <button
-                onClick={() => setExpandedSection(expandedSection === 'developers' ? null : 'developers')}
+                onClick={() =>
+                  setExpandedSection(
+                    expandedSection === "developers" ? null : "developers"
+                  )
+                }
                 className="flex items-center justify-between w-full text-left px-3 py-2 rounded hover:bg-gray-900 transition-colors"
               >
-                <span className="text-sm font-semibold text-white">Developers</span>
-                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expandedSection === 'developers' ? 'rotate-180' : ''}`} />
+                <span className="text-sm font-semibold text-white">
+                  Developers
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-gray-400 transition-transform ${expandedSection === "developers" ? "rotate-180" : ""}`}
+                />
               </button>
-              {expandedSection === 'developers' && (
+              {expandedSection === "developers" && (
                 <div className="mt-2 space-y-2 pl-3">
                   {developersItems.map((item) => (
                     <Link
@@ -188,7 +248,9 @@ export function HeaderV2() {
                       className="block p-2 rounded hover:bg-gray-900 transition-colors"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <div className="text-sm font-medium text-white">{item.label}</div>
+                      <div className="text-sm font-medium text-white">
+                        {item.label}
+                      </div>
                       <div className="text-xs text-gray-500">{item.desc}</div>
                     </Link>
                   ))}
@@ -199,13 +261,21 @@ export function HeaderV2() {
             {/* Company Section - Collapsible */}
             <div>
               <button
-                onClick={() => setExpandedSection(expandedSection === 'company' ? null : 'company')}
+                onClick={() =>
+                  setExpandedSection(
+                    expandedSection === "company" ? null : "company"
+                  )
+                }
                 className="flex items-center justify-between w-full text-left px-3 py-2 rounded hover:bg-gray-900 transition-colors"
               >
-                <span className="text-sm font-semibold text-white">Company</span>
-                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expandedSection === 'company' ? 'rotate-180' : ''}`} />
+                <span className="text-sm font-semibold text-white">
+                  Company
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-gray-400 transition-transform ${expandedSection === "company" ? "rotate-180" : ""}`}
+                />
               </button>
-              {expandedSection === 'company' && (
+              {expandedSection === "company" && (
                 <div className="mt-2 space-y-2 pl-3">
                   {companyItems.map((item) => (
                     <Link
@@ -214,7 +284,9 @@ export function HeaderV2() {
                       className="block p-2 rounded hover:bg-gray-900 transition-colors"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <div className="text-sm font-medium text-white">{item.label}</div>
+                      <div className="text-sm font-medium text-white">
+                        {item.label}
+                      </div>
                       <div className="text-xs text-gray-500">{item.desc}</div>
                     </Link>
                   ))}

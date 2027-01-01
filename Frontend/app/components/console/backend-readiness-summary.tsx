@@ -8,7 +8,7 @@ interface ReadinessSummary {
 
 export function summarizeBackendReadiness(
   status: BackendStatusSnapshot | undefined,
-  failed = false,
+  failed = false
 ): ReadinessSummary {
   if (!status) {
     return {

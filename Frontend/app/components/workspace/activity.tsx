@@ -1,12 +1,17 @@
 "use client";
 
-import { Activity as ActivityIcon, RefreshCw, CheckCircle2 } from "lucide-react";
+import {
+  Activity as ActivityIcon,
+  RefreshCw,
+  CheckCircle2,
+} from "lucide-react";
 import { Shell } from "../layout/app-shell";
 import { Empty, Stat } from "../shared/common-components";
 import { useWalletData } from "../../hooks/use-wallet-data";
 
 export function ActivityPage() {
-  const { data, loading, error, exists, refetch, walletAddress } = useWalletData();
+  const { data, loading, error, exists, refetch, walletAddress } =
+    useWalletData();
 
   const hasAttestation = exists && data !== null;
 
@@ -23,7 +28,9 @@ export function ActivityPage() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-accent disabled:opacity-50"
             >
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`size-3.5 ${loading ? "animate-spin" : ""}`}
+              />
               Refresh
             </button>
           )}
@@ -52,18 +59,10 @@ export function ActivityPage() {
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-3 mb-6">
-              <Stat 
-                label="Total Events" 
-                value="1"
-                note="Attestation created"
-              />
-              <Stat 
-                label="Status" 
-                value="Active"
-                note="Verified on-chain"
-              />
-              <Stat 
-                label="Last Updated" 
+              <Stat label="Total Events" value="1" note="Attestation created" />
+              <Stat label="Status" value="Active" note="Verified on-chain" />
+              <Stat
+                label="Last Updated"
                 value={new Date(data.timestamp).toLocaleDateString()}
                 note={new Date(data.timestamp).toLocaleTimeString()}
               />
@@ -84,26 +83,32 @@ export function ActivityPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <CheckCircle2 className="size-4 text-primary" />
-                      <h4 className="font-semibold text-sm">Wallet Assessment Attestation</h4>
+                      <h4 className="font-semibold text-sm">
+                        Wallet Assessment Attestation
+                      </h4>
                       <span className="text-xs px-2 py-0.5 rounded bg-green-500/10 text-green-500">
                         success
                       </span>
                     </div>
-                    
+
                     <p className="text-sm text-muted-foreground mt-1">
-                      {data.attestation.alreadyExisted 
-                        ? 'Existing wallet assessment attestation verified'
-                        : 'Wallet assessment attestation created on-chain'}
+                      {data.attestation.alreadyExisted
+                        ? "Existing wallet assessment attestation verified"
+                        : "Wallet assessment attestation created on-chain"}
                     </p>
-                    
+
                     <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <span className="font-medium">Wallet Risk Score</span>
-                        <span className="font-semibold text-primary">{data.score.trustScore}</span>
+                        <span className="font-semibold text-primary">
+                          {data.score.trustScore}
+                        </span>
                       </span>
                       <span className="flex items-center gap-1">
                         <span className="font-medium">Risk</span>
-                        <span className="capitalize">{data.score.riskLevel.toLowerCase()}</span>
+                        <span className="capitalize">
+                          {data.score.riskLevel.toLowerCase()}
+                        </span>
                       </span>
                       <span>{new Date(data.timestamp).toLocaleString()}</span>
                     </div>
@@ -116,39 +121,67 @@ export function ActivityPage() {
                       <div className="mt-2 p-3 rounded bg-background border border-border">
                         <div className="space-y-2 text-xs">
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Wallet Address:</span>
-                            <span className="font-mono break-all text-right max-w-[60%]">{walletAddress}</span>
+                            <span className="text-muted-foreground">
+                              Wallet Address:
+                            </span>
+                            <span className="font-mono break-all text-right max-w-[60%]">
+                              {walletAddress}
+                            </span>
                           </div>
                           {data.attestationPda && (
                             <div className="flex justify-between">
-                              <span className="text-muted-foreground">Attestation PDA:</span>
-                              <span className="font-mono break-all text-right max-w-[60%]">{data.attestationPda}</span>
+                              <span className="text-muted-foreground">
+                                Attestation PDA:
+                              </span>
+                              <span className="font-mono break-all text-right max-w-[60%]">
+                                {data.attestationPda}
+                              </span>
                             </div>
                           )}
                           {data.txHash && (
                             <div className="flex justify-between">
-                              <span className="text-muted-foreground">Transaction:</span>
-                              <span className="font-mono break-all text-right max-w-[60%]">{data.txHash}</span>
+                              <span className="text-muted-foreground">
+                                Transaction:
+                              </span>
+                              <span className="font-mono break-all text-right max-w-[60%]">
+                                {data.txHash}
+                              </span>
                             </div>
                           )}
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Wallet Risk Score:</span>
-                            <span className="font-semibold">{data.score.trustScore} / 1000</span>
+                            <span className="text-muted-foreground">
+                              Wallet Risk Score:
+                            </span>
+                            <span className="font-semibold">
+                              {data.score.trustScore} / 1000
+                            </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Risk Level:</span>
-                            <span className="capitalize">{data.score.riskLevel.toLowerCase()}</span>
+                            <span className="text-muted-foreground">
+                              Risk Level:
+                            </span>
+                            <span className="capitalize">
+                              {data.score.riskLevel.toLowerCase()}
+                            </span>
                           </div>
                           {data.score.confidence !== undefined && (
                             <div className="flex justify-between">
-                              <span className="text-muted-foreground">Confidence:</span>
-                              <span>{(data.score.confidence * 100).toFixed(1)}%</span>
+                              <span className="text-muted-foreground">
+                                Confidence:
+                              </span>
+                              <span>
+                                {(data.score.confidence * 100).toFixed(1)}%
+                              </span>
                             </div>
                           )}
                           {data.score.network && (
                             <div className="flex justify-between">
-                              <span className="text-muted-foreground">Network:</span>
-                              <span className="capitalize">{data.score.network}</span>
+                              <span className="text-muted-foreground">
+                                Network:
+                              </span>
+                              <span className="capitalize">
+                                {data.score.network}
+                              </span>
                             </div>
                           )}
                         </div>
@@ -160,8 +193,10 @@ export function ActivityPage() {
 
               <div className="border-t border-border p-4 bg-muted/30">
                 <p className="text-xs text-muted-foreground">
-                  <strong className="text-foreground">Note:</strong> Activity tracking is currently limited to attestation events. 
-                  Future updates will include detailed transaction history, score updates, and credential lifecycle events.
+                  <strong className="text-foreground">Note:</strong> Activity
+                  tracking is currently limited to attestation events. Future
+                  updates will include detailed transaction history, score
+                  updates, and credential lifecycle events.
                 </p>
               </div>
             </div>

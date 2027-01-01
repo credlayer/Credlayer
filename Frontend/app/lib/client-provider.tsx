@@ -9,14 +9,18 @@ import { useCluster } from "../components/cluster-context";
 export function AppClientProvider({ children }: { children: ReactNode }) {
   const { cluster } = useCluster();
   const client = useMemo(() => createAppClient(cluster), [cluster]);
-  const queryClient = useMemo(() => new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 30000,
-        retry: 2,
-      },
-    },
-  }), []);
+  const queryClient = useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30000,
+            retry: 2,
+          },
+        },
+      }),
+    []
+  );
 
   return (
     <QueryClientProvider client={queryClient}>

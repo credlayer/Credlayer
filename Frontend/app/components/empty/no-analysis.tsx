@@ -20,9 +20,7 @@ export function NoAnalysis({ onAnalyze, wallet }: NoAnalysisProps) {
           ? "This wallet hasn't been assessed yet. Start wallet screening to view available risk signals."
           : "No wallet risk assessment is available for this wallet."}
       </p>
-      {onAnalyze && (
-        <Button onClick={onAnalyze}>Analyze Wallet</Button>
-      )}
+      {onAnalyze && <Button onClick={onAnalyze}>Analyze Wallet</Button>}
     </div>
   );
 }

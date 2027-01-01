@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     const offset = parseIntParam(url.searchParams.get("offset"), 0, 0, 100_000);
     const campaigns = await operatorBackendRequest<Campaign[]>(
       request,
-      `/api/v1/campaigns?limit=${limit}&offset=${offset}`,
+      `/api/v1/campaigns?limit=${limit}&offset=${offset}`
     );
     const session = await requireOperatorSession(request);
     return okResponse({ campaigns, operator: session.meta });
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     const campaign = await operatorBackendRequest<Campaign>(
       request,
       "/api/v1/campaigns",
-      { method: "POST", body: { name, description } },
+      { method: "POST", body: { name, description } }
     );
     return okResponse(campaign, 201);
   });

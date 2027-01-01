@@ -6,7 +6,8 @@ import { Empty, Stat } from "../shared/common-components";
 import { useWalletData } from "../../hooks/use-wallet-data";
 
 export function AgentsPage() {
-  const { data, loading, error, exists, refetch, walletAddress } = useWalletData();
+  const { data, loading, error, exists, refetch, walletAddress } =
+    useWalletData();
 
   const hasAttestation = exists && data !== null;
 
@@ -23,7 +24,9 @@ export function AgentsPage() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-accent disabled:opacity-50"
             >
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`size-3.5 ${loading ? "animate-spin" : ""}`}
+              />
               Refresh
             </button>
           )}
@@ -31,7 +34,9 @@ export function AgentsPage() {
 
         {loading && !data ? (
           <div className="rounded-lg border border-border bg-background/50 p-6 text-center">
-            <p className="text-sm text-muted-foreground">Loading wallet data...</p>
+            <p className="text-sm text-muted-foreground">
+              Loading wallet data...
+            </p>
           </div>
         ) : error ? (
           <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-6 text-center">
@@ -52,18 +57,18 @@ export function AgentsPage() {
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-3 mb-6">
-              <Stat 
+              <Stat
                 label="Cluster Detection"
                 value="0"
                 note="Cluster detection not available"
               />
-              <Stat 
+              <Stat
                 label="Wallet Risk Score"
                 value={data.score.trustScore.toString()}
                 note="Individual assessment"
               />
-              <Stat 
-                label="Risk Level" 
+              <Stat
+                label="Risk Level"
                 value={data.score.riskLevel}
                 note="Human review required"
               />
@@ -71,22 +76,34 @@ export function AgentsPage() {
 
             <div className="rounded-lg border border-border bg-background/50 p-8 text-center">
               <Sparkles className="size-12 mx-auto mb-4 text-primary" />
-              <h3 className="text-lg font-semibold mb-2">Cluster detection is not available yet</h3>
+              <h3 className="text-lg font-semibold mb-2">
+                Cluster detection is not available yet
+              </h3>
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
-                CredLayer does not currently infer Sybil clusters or coordinated activity from an individual risk score.
-                A future cluster workflow will present evidence for manual review by launchpad teams.
+                CredLayer does not currently infer Sybil clusters or coordinated
+                activity from an individual risk score. A future cluster
+                workflow will present evidence for manual review by launchpad
+                teams.
               </p>
-              
+
               <div className="mt-6 pt-6 border-t border-border">
-                <h4 className="text-sm font-semibold mb-3">Your Current Trust Credentials</h4>
+                <h4 className="text-sm font-semibold mb-3">
+                  Your Current Trust Credentials
+                </h4>
                 <div className="grid gap-3 text-sm max-w-md mx-auto">
                   <div className="flex justify-between items-center py-2 border-b border-border">
-                    <span className="text-muted-foreground">Wallet Risk Score</span>
-                    <span className="font-semibold">{data.score.trustScore} / 1000</span>
+                    <span className="text-muted-foreground">
+                      Wallet Risk Score
+                    </span>
+                    <span className="font-semibold">
+                      {data.score.trustScore} / 1000
+                    </span>
                   </div>
                   <div className="flex justify-between items-center py-2 border-b border-border">
                     <span className="text-muted-foreground">Risk Level</span>
-                    <span className="capitalize">{data.score.riskLevel.toLowerCase()}</span>
+                    <span className="capitalize">
+                      {data.score.riskLevel.toLowerCase()}
+                    </span>
                   </div>
                   {data.score.confidence !== undefined && (
                     <div className="flex justify-between items-center py-2 border-b border-border">
@@ -95,7 +112,9 @@ export function AgentsPage() {
                     </div>
                   )}
                   <div className="flex justify-between items-center py-2">
-                    <span className="text-muted-foreground">Attestation Status</span>
+                    <span className="text-muted-foreground">
+                      Attestation Status
+                    </span>
                     <span className="text-green-500">Verified</span>
                   </div>
                 </div>

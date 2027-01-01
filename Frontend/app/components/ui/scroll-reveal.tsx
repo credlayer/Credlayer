@@ -11,18 +11,18 @@ interface ScrollRevealProps {
   animateOnLoad?: boolean;
 }
 
-export function ScrollReveal({ 
-  children, 
-  delay = 0, 
+export function ScrollReveal({
+  children,
+  delay = 0,
   direction = "up",
   className = "",
-  animateOnLoad = false
+  animateOnLoad = false,
 }: ScrollRevealProps) {
   const ref = useRef(null);
-  const isInView = useInView(ref, { 
-    once: true, 
+  const isInView = useInView(ref, {
+    once: true,
     margin: "-100px",
-    amount: 0.3
+    amount: 0.3,
   });
 
   const directions = {
@@ -36,19 +36,27 @@ export function ScrollReveal({
   return (
     <motion.div
       ref={ref}
-      initial={animateOnLoad ? false : {
-        opacity: 0,
-        ...directions[direction]
-      }}
-      animate={animateOnLoad || isInView ? {
-        opacity: 1,
-        y: 0,
-        x: 0
-      } : {}}
-      transition={{ 
-        duration: 0.7, 
+      initial={
+        animateOnLoad
+          ? false
+          : {
+              opacity: 0,
+              ...directions[direction],
+            }
+      }
+      animate={
+        animateOnLoad || isInView
+          ? {
+              opacity: 1,
+              y: 0,
+              x: 0,
+            }
+          : {}
+      }
+      transition={{
+        duration: 0.7,
         delay,
-        ease: [0.21, 0.45, 0.27, 0.9]
+        ease: [0.21, 0.45, 0.27, 0.9],
       }}
       className={className}
     >
@@ -63,16 +71,16 @@ interface StaggerContainerProps {
   staggerDelay?: number;
 }
 
-export function StaggerContainer({ 
-  children, 
+export function StaggerContainer({
+  children,
   className = "",
-  staggerDelay = 0.1
+  staggerDelay = 0.1,
 }: StaggerContainerProps) {
   const ref = useRef(null);
-  const isInView = useInView(ref, { 
-    once: true, 
+  const isInView = useInView(ref, {
+    once: true,
     margin: "-50px",
-    amount: 0.2
+    amount: 0.2,
   });
 
   return (
@@ -95,18 +103,24 @@ export function StaggerContainer({
   );
 }
 
-export function StaggerItem({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function StaggerItem({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <motion.div
       variants={{
         hidden: { opacity: 0, y: 20 },
-        visible: { 
-          opacity: 1, 
+        visible: {
+          opacity: 1,
           y: 0,
           transition: {
             duration: 0.6,
-            ease: [0.21, 0.45, 0.27, 0.9]
-          }
+            ease: [0.21, 0.45, 0.27, 0.9],
+          },
         },
       }}
       className={className}

@@ -37,22 +37,25 @@ app/components/
 ## Component Categories
 
 ### 1. Main Router (`credlayer-app.tsx`)
+
 - Central routing logic
 - Imports all page components
 - Maps pathnames to components
 - Clean and maintainable
 
 ### 2. Shared Components (`shared/`)
+
 - **common-components.tsx**: Reusable UI components
   - `Empty`: Empty state component
   - `StyledCard`: Styled card wrapper
   - `Stat`: Statistics card component
-  
+
 - **visuals.tsx**: Visual/graphic components
   - `NetworkVisual`: Network topology visualization
   - `SecurityLogoVisual`: Security shield visualization
 
 ### 3. Layout Components (`layout/`)
+
 - **app-shell.tsx**: Application shell and navigation
   - `Shell`: Main layout wrapper
   - `AppSidebar`: Desktop sidebar navigation
@@ -60,7 +63,9 @@ app/components/
   - Navigation constants (`appNav`, `developerNav`)
 
 ### 4. Workspace Pages (`workspace/`)
+
 User-facing application pages accessible under `/app/*`:
+
 - Overview: Main workspace dashboard
 - Dashboard: Reputation and identity dashboard
 - Profile: User profile management
@@ -71,14 +76,18 @@ User-facing application pages accessible under `/app/*`:
 - Settings: Workspace preferences
 
 ### 5. Developer Portal (`developers/`)
+
 Developer-facing pages accessible under `/developers/*`:
+
 - Developer Dashboard: API usage overview
 - API Keys: API key management
 - Documentation: API documentation with sections
 - SDK: SDK installation and guides
 
 ### 6. Public Pages (`pages/`)
+
 Other public-facing pages:
+
 - Protocol: Protocol information
 - Explorer: Public credential explorer
 - Dashboard Preview: Preview of dashboard features
@@ -99,6 +108,7 @@ Other public-facing pages:
 ### Adding a New Workspace Page
 
 1. Create file: `workspace/new-page.tsx`
+
 ```tsx
 "use client";
 
@@ -115,11 +125,13 @@ export function NewPage() {
 ```
 
 2. Export in `workspace/index.tsx`:
+
 ```tsx
 export { NewPage } from "./new-page";
 ```
 
 3. Add route in `credlayer-app.tsx`:
+
 ```tsx
 import { NewPage } from "./workspace/new-page";
 // ...

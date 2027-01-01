@@ -186,13 +186,13 @@ export function AttestationsView() {
   const attestationSource = latestRun.response.sources?.attestations;
   const queried = assessments.filter((assessment) => assessment.attestation);
   const verifiedCount = queried.filter(
-    (assessment) => assessment.attestation?.verified,
+    (assessment) => assessment.attestation?.verified
   ).length;
   const notFoundCount = queried.filter(
-    (assessment) => assessment.attestation?.status === "not_found",
+    (assessment) => assessment.attestation?.status === "not_found"
   ).length;
   const unavailableCount = queried.filter(
-    (assessment) => assessment.attestation?.status === "unavailable",
+    (assessment) => assessment.attestation?.status === "unavailable"
   ).length;
   const notQueriedCount = assessments.length - queried.length;
 
@@ -221,7 +221,10 @@ export function AttestationsView() {
       )}
 
       {attestationSource === "not_configured" && (
-        <InlineAlert tone="neutral" title="Attestation lookups are not configured">
+        <InlineAlert
+          tone="neutral"
+          title="Attestation lookups are not configured"
+        >
           The backend did not query the SAS relayer for this screening run.
           Assessments contain transaction signals only.
         </InlineAlert>
@@ -231,8 +234,9 @@ export function AttestationsView() {
           tone="warning"
           title="Attestation lookups were unavailable"
         >
-          Every attestation lookup failed during this run. Unavailable is not the
-          same as not found: no verified attestation information was retrieved.
+          Every attestation lookup failed during this run. Unavailable is not
+          the same as not found: no verified attestation information was
+          retrieved.
         </InlineAlert>
       )}
       {attestationSource === "partial" && (
@@ -302,7 +306,10 @@ export function AttestationsView() {
           />
         </Panel>
       ) : (
-        <section aria-labelledby="attestation-records-heading" className="flex flex-col gap-4">
+        <section
+          aria-labelledby="attestation-records-heading"
+          className="flex flex-col gap-4"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2

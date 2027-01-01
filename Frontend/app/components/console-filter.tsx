@@ -6,7 +6,7 @@ export function ConsoleFilter() {
   useEffect(() => {
     // Filter out the next-themes script tag warning
     const originalError = console.error;
-    console.error = (...args: any[]) => {
+    console.error = (...args: unknown[]) => {
       // Check if this is the next-themes script warning
       const message = args[0]?.toString() || "";
       if (

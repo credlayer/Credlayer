@@ -32,7 +32,11 @@ export interface ProtocolService {
   registerAgent(input: AgentRegistration): Promise<{ id: string }>;
 }
 
-export const supportedChains: { id: ChainId; name: string; status: "live" | "planned" }[] = [
+export const supportedChains: {
+  id: ChainId;
+  name: string;
+  status: "live" | "planned";
+}[] = [
   { id: "solana", name: "Solana", status: "live" },
   { id: "ethereum", name: "Ethereum", status: "planned" },
   { id: "base", name: "Base", status: "planned" },

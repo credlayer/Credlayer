@@ -31,13 +31,17 @@ function browserOrigin(request: Request): string {
   try {
     origin = new URL(supplied).origin;
   } catch {
-    throw new ConsoleError("INVALID_ORIGIN", 403, "The request origin is invalid.");
+    throw new ConsoleError(
+      "INVALID_ORIGIN",
+      403,
+      "The request origin is invalid."
+    );
   }
   if (origin !== requestOrigin) {
     throw new ConsoleError(
       "CROSS_ORIGIN_REQUEST",
       403,
-      "Cross-origin requests are not allowed.",
+      "Cross-origin requests are not allowed."
     );
   }
   return origin;
@@ -51,7 +55,7 @@ export async function readBrowserSessionToken(): Promise<string | null> {
 function sessionHeaders(
   token: string,
   origin: string,
-  supplied?: HeadersInit,
+  supplied?: HeadersInit
 ): Headers {
   const headers = new Headers(supplied);
   headers.set("Cookie", `${BACKEND_SESSION_COOKIE}=${token}`);
@@ -60,11 +64,15 @@ function sessionHeaders(
 }
 
 export async function requireConsoleSession(
-  request: Request,
+  request: Request
 ): Promise<AuthenticatedConsoleSession> {
   const token = await readBrowserSessionToken();
   if (!token) {
-    throw new ConsoleError("SESSION_REQUIRED", 401, "A wallet session is required.");
+    throw new ConsoleError(
+      "SESSION_REQUIRED",
+      401,
+      "A wallet session is required."
+    );
   }
 
   const origin = browserOrigin(request);
@@ -77,7 +85,7 @@ export async function requireConsoleSession(
 export async function sessionBackendRequest<T>(
   request: Request,
   path: string,
-  options: BackendRequestOptions = {},
+  options: BackendRequestOptions = {}
 ): Promise<T> {
   const session = await requireConsoleSession(request);
   return backendRequest<T>(path, {
@@ -89,31 +97,31 @@ export async function sessionBackendRequest<T>(
 export function setBrowserSessionCookie(
   response: Response,
   token: string,
-  expiresAt: string,
+  expiresAt: string
 ): void {
   const expiry = new Date(expiresAt);
   const maxAge = Math.min(
     24 * 60 * 60,
-    Math.floor((expiry.getTime() - Date.now()) / 1000),
+    Math.floor((expiry.getTime() - Date.now()) / 1000)
   );
   if (!Number.isFinite(expiry.getTime()) || maxAge <= 0) {
     throw new ConsoleError(
       "BACKEND_INVALID_RESPONSE",
       502,
-      "The backend returned an invalid session expiry.",
+      "The backend returned an invalid session expiry."
     );
   }
 
   response.headers.append(
     "Set-Cookie",
-    `${BROWSER_SESSION_COOKIE}=${token}; Path=${BROWSER_SESSION_PATH}; Max-Age=${maxAge}; Expires=${expiry.toUTCString()}; HttpOnly; SameSite=Strict${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    `${BROWSER_SESSION_COOKIE}=${token}; Path=${BROWSER_SESSION_PATH}; Max-Age=${maxAge}; Expires=${expiry.toUTCString()}; HttpOnly; SameSite=Strict${process.env.NODE_ENV === "production" ? "; Secure" : ""}`
   );
 }
 
 export function clearBrowserSessionCookie(response: Response): void {
   response.headers.append(
     "Set-Cookie",
-    `${BROWSER_SESSION_COOKIE}=; Path=${BROWSER_SESSION_PATH}; Max-Age=0; HttpOnly; SameSite=Strict${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    `${BROWSER_SESSION_COOKIE}=; Path=${BROWSER_SESSION_PATH}; Max-Age=0; HttpOnly; SameSite=Strict${process.env.NODE_ENV === "production" ? "; Secure" : ""}`
   );
 }
 
@@ -124,7 +132,7 @@ export function getBrowserOrigin(request: Request): string {
 export function createSessionBackendHeaders(
   token: string,
   origin: string,
-  supplied?: HeadersInit,
+  supplied?: HeadersInit
 ): Headers {
   return sessionHeaders(token, origin, supplied);
 }

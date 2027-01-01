@@ -1,4 +1,5 @@
 """Trust connections graph endpoints."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -21,14 +22,16 @@ router = APIRouter(prefix="/connections", tags=["connections"])
 # ---------------------------------------------------------------------------
 # Database models
 # ---------------------------------------------------------------------------
-from sqlalchemy import Column, String, Float, DateTime
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy import Column, DateTime, Float, String
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+
 from credlayer.db.base import Base
 
 
 class ConnectionDB(Base):
     __tablename__ = "connections"
-    
+
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     from_wallet = Column(String(64), nullable=False, index=True)
     to_wallet = Column(String(64), nullable=False, index=True)
@@ -50,7 +53,7 @@ ConnectionStatus = Literal["active", "inactive", "flagged"]
 
 class Connection(CamelModel):
     """Single trust connection in the graph."""
-    
+
     id: UUID
     from_wallet: str
     to_wallet: str
@@ -64,7 +67,7 @@ class Connection(CamelModel):
 
 class ConnectionsGraph(CamelModel):
     """Trust connections graph for a wallet."""
-    
+
     wallet: str
     total_connections: int
     outgoing: list[Connection]
@@ -74,6 +77,7 @@ class ConnectionsGraph(CamelModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/{wallet}",
@@ -87,9 +91,9 @@ async def get_connections(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[ConnectionsGraph]:
     """Get the trust connections graph for a wallet."""
-    
+
     require_session_owner(principal, wallet)
-    
+
     # Get outgoing connections
     outgoing_result = await db.execute(
         select(ConnectionDB)
@@ -98,7 +102,7 @@ async def get_connections(
         .order_by(ConnectionDB.trust_weight.desc())
     )
     outgoing = outgoing_result.scalars().all()
-    
+
     # Get incoming connections
     incoming_result = await db.execute(
         select(ConnectionDB)
@@ -107,14 +111,14 @@ async def get_connections(
         .order_by(ConnectionDB.trust_weight.desc())
     )
     incoming = incoming_result.scalars().all()
-    
+
     total = len(outgoing) + len(incoming)
-    
+
     graph = ConnectionsGraph(
         wallet=wallet,
         total_connections=total,
         outgoing=[Connection.model_validate(c, from_attributes=True) for c in outgoing],
         incoming=[Connection.model_validate(c, from_attributes=True) for c in incoming],
     )
-    
+
     return ok(graph)

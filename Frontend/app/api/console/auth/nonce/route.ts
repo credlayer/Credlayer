@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
     const walletAddress = requireSolanaAddress(
       body.walletAddress,
-      "walletAddress",
+      "walletAddress"
     );
     const nonce = await backendRequest<NonceResponse>("/api/v1/auth/nonce", {
       method: "POST",

@@ -9,7 +9,13 @@ import settingsImg from "../../assets/settings.jpg";
 import developersImg from "../../assets/Developers.png";
 
 interface FeatureVisualProps {
-  type: "analysis" | "agents" | "credentials" | "activity" | "settings" | "developers";
+  type:
+    | "analysis"
+    | "agents"
+    | "credentials"
+    | "activity"
+    | "settings"
+    | "developers";
   className?: string;
 }
 

@@ -30,26 +30,31 @@ components/
 ## Benefits of This Structure
 
 ### 1. **Separation of Concerns**
+
 - Each component has a single responsibility
 - Easy to locate and modify specific functionality
 - Clear dependencies between components
 
 ### 2. **Type Safety**
+
 - Proper TypeScript interfaces for all props
 - Type-safe component composition
 - Better IDE autocomplete and error checking
 
 ### 3. **Reusability**
+
 - UI components (`Button`, `Badge`, `Card`) can be used anywhere
 - Layout components (`Header`, `Brand`) are shared across pages
 - Landing components are modular and composable
 
 ### 4. **Maintainability**
+
 - Each file is focused and manageable in size
 - Changes to one component don't affect others
 - Easier to test individual components
 
 ### 5. **Code Organization**
+
 - Barrel exports (`index.ts`) provide clean imports
 - Logical grouping by feature/purpose
 - Consistent naming conventions
@@ -87,20 +92,24 @@ import { HeroSection, ServicesSection } from "@/components/landing";
 ## Component Props
 
 ### Badge
+
 - `children`: ReactNode - Content to display
 - `tone?`: "default" | "green" | "amber" - Visual style
 
 ### Button
+
 - `children`: ReactNode - Button content
 - `href?`: string - Link destination (renders as Link)
 - `variant?`: "primary" | "outline" | "ghost" - Visual style
 - `onClick?`: Function - Click handler (renders as button)
 
 ### Card
+
 - `children`: ReactNode - Card content
 - `className?`: string - Additional CSS classes
 
 ### ServiceCard
+
 - `icon`: LucideIcon - Icon component
 - `title`: string - Service title
 - `description`: string - Service description

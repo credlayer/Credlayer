@@ -1,9 +1,9 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-import httpx # pyright: ignore[reportMissingImports]
-import pytest # type: ignore
-from fastapi.testclient import TestClient # type: ignore
+import httpx  # pyright: ignore[reportMissingImports]
+import pytest  # type: ignore
+from fastapi.testclient import TestClient  # type: ignore
 
 from credlayer.api.deps import get_db_session
 from credlayer.core.config import Settings

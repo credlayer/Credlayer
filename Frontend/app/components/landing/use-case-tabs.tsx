@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { FaCoins, FaUsers, FaRobot } from "react-icons/fa";
 import Image from "next/image";
 import credentialsImg from "../../assets/Credentials.jpg";
@@ -69,7 +70,8 @@ export function UseCaseTabs() {
             Built for Your Use Case
           </h2>
           <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-            Wallet screening designed for Solana launchpads and airdrop platforms
+            Wallet screening designed for Solana launchpads and airdrop
+            platforms
           </p>
         </div>
 
@@ -98,12 +100,12 @@ export function UseCaseTabs() {
         <div className="grid md:grid-cols-2 gap-12 items-center">
           {/* Left: Description & Features */}
           <div className="space-y-6">
-            <div 
+            <div
               className="inline-flex items-center justify-center w-16 h-16 rounded-lg"
-              style={{ 
-                borderWidth: '1px',
+              style={{
+                borderWidth: "1px",
                 borderColor: `${activeCase.color}4D`,
-                backgroundColor: `${activeCase.color}0D`
+                backgroundColor: `${activeCase.color}0D`,
               }}
             >
               <Icon className="w-8 h-8" style={{ color: activeCase.color }} />
@@ -116,19 +118,22 @@ export function UseCaseTabs() {
             </p>
             <ul className="space-y-3">
               {activeCase.features.map((feature, index) => (
-                <li key={index} className="flex items-start gap-3 text-gray-300">
+                <li
+                  key={index}
+                  className="flex items-start gap-3 text-gray-300"
+                >
                   <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full mt-2 flex-shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
             <div className="pt-4">
-              <a
+              <Link
                 href="/app"
                 className="inline-flex items-center px-6 py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-colors"
               >
                 Get started
-              </a>
+              </Link>
             </div>
           </div>
 

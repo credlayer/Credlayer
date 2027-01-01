@@ -68,7 +68,7 @@ describe("wallet session client contract", () => {
 
   it("submits the server message, nonce, wallet, and base64 signature unchanged", async () => {
     fetchMock.mockResolvedValueOnce(
-      envelope({ walletAddress, expiresAt: "2026-01-01T00:15:00Z" }),
+      envelope({ walletAddress, expiresAt: "2026-01-01T00:15:00Z" })
     );
     const input = {
       walletAddress,
@@ -94,7 +94,7 @@ describe("session-owned API operations", () => {
         limit: 20,
         total: 25,
         hasMore: true,
-      }),
+      })
     );
 
     await expect(fetchScreeningRuns(20, 20)).resolves.toMatchObject({
@@ -103,7 +103,7 @@ describe("session-owned API operations", () => {
     });
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      "/api/console/screening-runs?offset=20&limit=20",
+      "/api/console/screening-runs?offset=20&limit=20"
     );
     expect(fetchMock.mock.calls[0][1]?.credentials).toBe("same-origin");
   });
@@ -117,10 +117,10 @@ describe("session-owned API operations", () => {
     await deleteScreeningRun("run-id");
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      "/api/console/screening-runs/run-id",
+      "/api/console/screening-runs/run-id"
     );
     expect(fetchMock.mock.calls[1][0]).toBe(
-      "/api/console/screening-runs/run-id",
+      "/api/console/screening-runs/run-id"
     );
     expect(fetchMock.mock.calls[1][1]?.method).toBe("DELETE");
   });
@@ -137,7 +137,7 @@ describe("session-owned API operations", () => {
         permissions: {},
         createdAt: "2026-01-01T00:00:00Z",
         expiresAt: null,
-      }),
+      })
     );
 
     await createApiKey({ name: "production" });
@@ -149,7 +149,7 @@ describe("session-owned API operations", () => {
 
   it("connects an integration key without a caller-selected owner", async () => {
     fetchMock.mockResolvedValueOnce(
-      envelope({ prefix: "sk_1234567", ownerWallet: walletAddress }),
+      envelope({ prefix: "sk_1234567", ownerWallet: walletAddress })
     );
 
     await connectOperatorKey({ key: "sk_secret" });
@@ -169,7 +169,7 @@ describe("session-owned API operations", () => {
 
     const [path, init] = fetchMock.mock.calls[0];
     expect(path).toBe(
-      "/api/console/campaigns/campaign-id/wallets/wallet-id/review",
+      "/api/console/campaigns/campaign-id/wallets/wallet-id/review"
     );
     expect(JSON.parse(String(init?.body))).toEqual({
       decision: "flag",
@@ -180,28 +180,28 @@ describe("session-owned API operations", () => {
   it("only resolves one active key owned by the authenticated wallet", () => {
     const owned = keyRecord();
     expect(findOwnedActiveApiKey([owned], owned.keyPrefix, walletAddress)).toBe(
-      owned,
+      owned
     );
     expect(
       findOwnedActiveApiKey(
         [keyRecord({ ownerWallet: "11111111111111111111111111111112" })],
         owned.keyPrefix,
-        walletAddress,
-      ),
+        walletAddress
+      )
     ).toBeNull();
     expect(
       findOwnedActiveApiKey(
         [owned, { ...owned, id: "another-id" }],
         owned.keyPrefix,
-        walletAddress,
-      ),
+        walletAddress
+      )
     ).toBeNull();
     expect(
       findOwnedActiveApiKey(
         [keyRecord({ isActive: false })],
         owned.keyPrefix,
-        walletAddress,
-      ),
+        walletAddress
+      )
     ).toBeNull();
   });
 
@@ -218,8 +218,8 @@ describe("session-owned API operations", () => {
           },
           timestamp: "2026-01-01T00:00:00Z",
         }),
-        { status: 401, headers: { "Content-Type": "application/json" } },
-      ),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      )
     );
 
     await expect(fetchConsoleSession()).rejects.toMatchObject({

@@ -9,7 +9,10 @@ import heroBackground from "../../assets/background.jpeg";
 export function HeroSection() {
   return (
     <section className="relative flex min-h-[calc(100vh-5rem)] items-center overflow-hidden bg-background px-4 pb-10 pt-28 sm:px-6 lg:px-8 lg:pb-14 lg:pt-32">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+      >
         <Image
           src={heroBackground}
           alt=""
@@ -47,7 +50,8 @@ export function HeroSection() {
 
             <ScrollReveal direction="up" delay={0.12} animateOnLoad>
               <p className="mt-6 max-w-130 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-                Flag suspicious wallets, detect Sybil activity, and assess on-chain trust before distributing tokens or allocating rewards.
+                Flag suspicious wallets, detect Sybil activity, and assess
+                on-chain trust before distributing tokens or allocating rewards.
               </p>
             </ScrollReveal>
 
@@ -87,7 +91,12 @@ export function HeroSection() {
             </ScrollReveal>
           </div>
 
-          <ScrollReveal className="relative z-0 w-full min-w-0" direction="right" delay={0.2} animateOnLoad>
+          <ScrollReveal
+            className="relative z-0 w-full min-w-0"
+            direction="right"
+            delay={0.2}
+            animateOnLoad
+          >
             <div className="relative mx-auto flex min-h-107.5 w-full max-w-155 items-center justify-center sm:min-h-120 lg:min-h-140 lg:max-w-175">
               <div className="hero-graphic-stage relative aspect-[1.28/1] w-full max-w-[760px]">
                 <div className="hero-orbit hero-orbit-one" />

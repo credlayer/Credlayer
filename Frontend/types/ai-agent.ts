@@ -3,14 +3,15 @@
  * These types define the structure of AI agent trust data
  */
 
-export type AgentRiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-export type AgentVerificationStatus = 'VERIFIED' | 'UNVERIFIED' | 'PENDING' | 'SUSPENDED';
+export type AgentRiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type AgentVerificationStatus =
+  "VERIFIED" | "UNVERIFIED" | "PENDING" | "SUSPENDED";
 
 export interface AgentSignal {
   signal_type: string;
   value: number;
   description: string;
-  severity: 'INFO' | 'WARNING' | 'CRITICAL';
+  severity: "INFO" | "WARNING" | "CRITICAL";
 }
 
 export interface AgentTrust {

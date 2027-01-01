@@ -212,14 +212,17 @@ export function ClustersView() {
       />
 
       <InlineAlert tone="neutral" title="Advisory cluster evidence">
-        Clusters group wallets that share observed screening signals (for example
-        common funding or synchronized activity). Shared behavior does not prove
-        common ownership, and these results never instruct a launchpad to reject
-        a wallet.
+        Clusters group wallets that share observed screening signals (for
+        example common funding or synchronized activity). Shared behavior does
+        not prove common ownership, and these results never instruct a launchpad
+        to reject a wallet.
       </InlineAlert>
 
       <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <nav aria-label="Clusters in this screening run" className="flex flex-col gap-2">
+        <nav
+          aria-label="Clusters in this screening run"
+          className="flex flex-col gap-2"
+        >
           {clusters.map((item, index) => {
             const active = index === safeIndex;
             return (
@@ -245,7 +248,9 @@ export function ClustersView() {
                   </span>
                 </div>
                 <p className="mt-1.5 line-clamp-2 text-[11px] leading-4 text-muted-foreground">
-                  {item.sharedSignals.map((signal) => humanizeSignal(signal.name)).join(" · ")}
+                  {item.sharedSignals
+                    .map((signal) => humanizeSignal(signal.name))
+                    .join(" · ")}
                 </p>
                 <p className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                   {(item.evidence ?? []).length} evidence refs
@@ -290,10 +295,7 @@ export function ClustersView() {
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
                 {cluster.sharedSignals.map((signal, index) => (
-                  <FactorCard
-                    key={`${signal.name}-${index}`}
-                    factor={signal}
-                  />
+                  <FactorCard key={`${signal.name}-${index}`} factor={signal} />
                 ))}
               </div>
             )}

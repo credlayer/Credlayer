@@ -18,9 +18,17 @@ export function DashboardPreviewPage() {
           <Badge tone="amber">Preview · No live data</Badge>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          <Stat label="Wallet risk score" value="—" note="Connect wallet to assess" />
+          <Stat
+            label="Wallet risk score"
+            value="—"
+            note="Connect wallet to assess"
+          />
           <Stat label="Credentials" value="—" note="No credentials issued" />
-          <Stat label="Network activity" value="—" note="Awaiting first transaction" />
+          <Stat
+            label="Network activity"
+            value="—"
+            note="Awaiting first transaction"
+          />
         </div>
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <StyledCard>
@@ -32,21 +40,27 @@ export function DashboardPreviewPage() {
               <div className="flex items-center justify-between rounded-lg border border-border bg-background/50 p-4">
                 <div>
                   <p className="text-sm font-medium">Verified signals</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Total verification events</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Total verification events
+                  </p>
                 </div>
                 <span className="text-2xl font-bold text-primary">—</span>
               </div>
               <div className="flex items-center justify-between rounded-lg border border-border bg-background/50 p-4">
                 <div>
                   <p className="text-sm font-medium">Potential relationships</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Potential wallet relationships</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Potential wallet relationships
+                  </p>
                 </div>
                 <span className="text-2xl font-bold text-primary">—</span>
               </div>
               <div className="flex items-center justify-between rounded-lg border border-border bg-background/50 p-4">
                 <div>
                   <p className="text-sm font-medium">Assessment attestations</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Third-party verifications</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Third-party verifications
+                  </p>
                 </div>
                 <span className="text-2xl font-bold text-primary">—</span>
               </div>

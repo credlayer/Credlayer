@@ -4,7 +4,14 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { FaHome, FaServicestack, FaBriefcase, FaInfoCircle, FaBlog, FaEnvelope } from "react-icons/fa";
+import {
+  FaHome,
+  FaServicestack,
+  FaBriefcase,
+  FaInfoCircle,
+  FaBlog,
+  FaEnvelope,
+} from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { Brand } from "./brand";
 import { ThemeToggle } from "../ui/theme-toggle";
@@ -18,8 +25,18 @@ interface NavItem {
 
 const navigationItems: NavItem[] = [
   { href: "/", label: "Home", icon: FaHome, color: "#3b82f6" }, // blue
-  { href: "/services", label: "Services", icon: FaServicestack, color: "#10b981" }, // green
-  { href: "/case-studies", label: "Updates", icon: FaBriefcase, color: "#8b5cf6" }, // purple
+  {
+    href: "/services",
+    label: "Services",
+    icon: FaServicestack,
+    color: "#10b981",
+  }, // green
+  {
+    href: "/case-studies",
+    label: "Updates",
+    icon: FaBriefcase,
+    color: "#8b5cf6",
+  }, // purple
   { href: "/about", label: "About", icon: FaInfoCircle, color: "#06b6d4" }, // cyan
   { href: "/blog", label: "Blog", icon: FaBlog, color: "#f59e0b" }, // orange
   { href: "/contact", label: "Contact", icon: FaEnvelope, color: "#ec4899" }, // pink
@@ -30,7 +47,8 @@ export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   // Hide header on app pages (workspace/developer console)
-  const shouldShowHeader = !pathname.startsWith("/app") && !pathname.startsWith("/developers");
+  const shouldShowHeader =
+    !pathname.startsWith("/app") && !pathname.startsWith("/developers");
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const closeMenu = () => setIsMenuOpen(false);
@@ -82,7 +100,11 @@ export function Header() {
               aria-label="Toggle navigation"
               aria-expanded={isMenuOpen}
             >
-              {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {isMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
             </button>
           </div>
         </div>
@@ -91,21 +113,23 @@ export function Header() {
       {/* Mobile Navigation Menu */}
       <div
         className={`fixed inset-0 z-40 lg:hidden transition-all duration-300 ease-in-out ${
-          isMenuOpen 
-            ? "opacity-100 pointer-events-auto" 
+          isMenuOpen
+            ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"
         }`}
       >
         {/* Backdrop */}
-        <div 
+        <div
           className="absolute inset-0 bg-background/80 backdrop-blur-sm"
           onClick={closeMenu}
         />
-        
+
         {/* Menu Panel */}
-        <div 
+        <div
           className={`absolute top-24 left-4 right-4 rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl transition-all duration-300 ease-in-out ${
-            isMenuOpen ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0"
+            isMenuOpen
+              ? "translate-y-0 opacity-100"
+              : "-translate-y-4 opacity-0"
           }`}
         >
           <nav className="flex flex-col p-2 max-h-[calc(100vh-8rem)] overflow-y-auto">
@@ -124,7 +148,7 @@ export function Header() {
                 </Link>
               );
             })}
-            
+
             {/* Mobile Actions */}
             <div className="mt-4 pt-4 px-2 border-t border-border space-y-3">
               <div className="flex justify-center">

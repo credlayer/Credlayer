@@ -10,7 +10,8 @@ import { TonePill } from "./ui";
 
 export function EvidenceRefChip({ reference }: { reference: string }) {
   const { kind, value } = parseEvidenceRef(reference);
-  const display = kind === "wallet" ? shortAddress(value, 5, 5) : shortAddress(value, 7, 5);
+  const display =
+    kind === "wallet" ? shortAddress(value, 5, 5) : shortAddress(value, 7, 5);
   return (
     <span
       title={reference}
@@ -31,7 +32,10 @@ export function EvidenceList({
 }) {
   if (references.length === 0) return null;
   return (
-    <ul className={`flex flex-wrap gap-1.5 ${className}`} aria-label="Evidence references">
+    <ul
+      className={`flex flex-wrap gap-1.5 ${className}`}
+      aria-label="Evidence references"
+    >
       {references.map((reference, index) => (
         <li key={`${reference}-${index}`} className="max-w-full">
           <EvidenceRefChip reference={reference} />

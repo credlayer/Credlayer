@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ id: string }> }
 ) {
   return runRoute(async () => {
     assertSameOrigin(request);
@@ -20,7 +20,7 @@ export async function POST(
     const campaign = await operatorBackendRequest<Campaign>(
       request,
       `/api/v1/campaigns/${campaignId}/screening/run`,
-      { method: "POST", timeoutMs: 60_000 },
+      { method: "POST", timeoutMs: 60_000 }
     );
     return okResponse(campaign);
   });

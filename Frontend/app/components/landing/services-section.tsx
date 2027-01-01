@@ -1,9 +1,20 @@
 "use client";
 
-import { Target, Layers, TrendingUp, Shield, Zap, Database } from "lucide-react";
+import {
+  Target,
+  Layers,
+  TrendingUp,
+  Shield,
+  Zap,
+  Database,
+} from "lucide-react";
 import Link from "next/link";
 import { ServiceCard } from "./service-card";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "../ui/scroll-reveal";
+import {
+  ScrollReveal,
+  StaggerContainer,
+  StaggerItem,
+} from "../ui/scroll-reveal";
 
 const CORE_SERVICES = [
   {
@@ -55,7 +66,7 @@ export function ServicesSection() {
     <section className="relative mx-auto max-w-7xl px-5 py-16 lg:px-10 lg:py-24 border-t border-border bg-background">
       {/* Decorative elements */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-16 bg-gradient-to-b from-primary/50 to-transparent" />
-      
+
       <div className="relative">
         {/* Section Header */}
         <ScrollReveal direction="up">
@@ -71,7 +82,8 @@ export function ServicesSection() {
               Solana Launchpad Risk Tools
             </h3>
             <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-              Wallet screening, risk evidence, and API integration for airdrop and token allocation workflows
+              Wallet screening, risk evidence, and API integration for airdrop
+              and token allocation workflows
             </p>
           </div>
         </ScrollReveal>
@@ -93,7 +105,7 @@ export function ServicesSection() {
             <div className="inline-flex flex-col sm:flex-row items-center gap-2 text-sm text-gray-400">
               <span>Looking for custom solutions?</span>
               <Link
-                href="/contact" 
+                href="/contact"
                 className="text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
               >
                 Talk to our team
