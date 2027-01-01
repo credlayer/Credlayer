@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ScrollReveal } from "../ui/scroll-reveal";
 import { HeroWaterGrid } from "./hero-water-grid";
+import { ProductPreview } from "./product-preview/product-preview";
 
 export function HeroSection() {
   return (
@@ -65,15 +66,8 @@ export function HeroSection() {
           animateOnLoad
         >
           <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-border/80 bg-card/80 p-2 shadow-[0_24px_100px_rgba(0,0,0,0.28)] backdrop-blur-sm sm:rounded-3xl sm:p-3">
-            <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-accent sm:rounded-2xl">
-              <Image
-                src="/credlayer-product.png"
-                alt="CredLayer wallet screening dashboard"
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 1024px"
-                className="object-cover object-top"
-              />
+            <div className="relative h-[500px] overflow-hidden rounded-xl bg-background sm:h-[500px] sm:rounded-2xl lg:h-[520px]">
+              <ProductPreview />
             </div>
           </div>
         </ScrollReveal>
