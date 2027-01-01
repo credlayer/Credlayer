@@ -14,7 +14,7 @@ STREAMFLOW_PROGRAM_ID = "strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m"
 SIGNATURE_PAGE_SIZE = 100
 LABEL_FILE = Path(__file__).with_name("funding_labels.v1.json")
 
-FundingStatus = Literal["known_service", "service_funded", "resolved", "unresolved"]
+FundingStatus = Literal["known_service", "funded_by_known_service", "resolved", "unresolved"]
 FundingReason = Literal["history_cap", "not_found", "rpc_error", "unsupported"]
 
 
@@ -38,6 +38,7 @@ class FundingResolution:
     status: FundingStatus
     reason: FundingReason | None = None
     source: str | None = None
+    transfer_signature: str | None = None
     amount_lamports: int | None = None
     path: tuple[str, ...] = ()
     first_seen_at: datetime | None = None
@@ -101,7 +102,7 @@ def is_ed25519_address(address: str) -> bool:
 
 def first_incoming_transfer(
     address: str, transactions: list[WalletTransaction]
-) -> tuple[str, datetime | None, int] | None:
+) -> tuple[str, datetime | None, int, str] | None:
     ordered = sorted(
         transactions,
         key=lambda tx: (
@@ -128,6 +129,7 @@ def first_incoming_transfer(
                 transfer.source,
                 transfer.block_time or transaction.block_time,
                 transfer.amount,
+                transfer.signature,
             )
     return None
 
@@ -165,9 +167,16 @@ class FundingResolver:
         if first is None:
             return FundingResolution(status="unresolved", reason="not_found")
 
-        source, first_seen_at, amount = first
+        source, first_seen_at, amount, signature = first
         if source in self.labels:
-            return FundingResolution(status="service_funded")
+            return FundingResolution(
+                status="funded_by_known_service",
+                source=source,
+                transfer_signature=signature,
+                amount_lamports=amount,
+                path=(address, source),
+                first_seen_at=first_seen_at,
+            )
         path = [address, source]
         current = source
         for _ in range(self.max_hops - 1):

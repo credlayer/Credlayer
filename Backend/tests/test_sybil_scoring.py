@@ -317,6 +317,211 @@ def test_synchronized_activity_signal():
     assert "synchronized_activity" in names(Scorer().score(signals, SignalThresholds()))
 
 
+def test_synchronized_activity_uses_sliding_block_time_window():
+    start = datetime.fromtimestamp(4, UTC)
+    signals = [
+        wallet(
+            f"time-window-{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"time-window-sig-{i}",
+                    block_index=100 + i,
+                    block_time=start + timedelta(seconds=offset),
+                    program_ids=["application-program"],
+                )
+            ],
+        )
+        for i, offset in enumerate((0, 1, 5))
+    ]
+
+    assert "synchronized_activity" in names(Scorer().score(signals, SignalThresholds()))
+
+
+def test_synchronized_activity_does_not_use_slot_when_block_time_exists():
+    start = datetime.fromtimestamp(0, UTC)
+    signals = [
+        wallet(
+            f"timed-slot-{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"timed-slot-sig-{i}",
+                    block_index=4242,
+                    block_time=start + timedelta(seconds=offset),
+                    program_ids=["application-program"],
+                )
+            ],
+        )
+        for i, offset in enumerate((0, 6, 12))
+    ]
+
+    assert "synchronized_activity" not in names(Scorer().score(signals, SignalThresholds()))
+
+
+def test_synchronized_activity_falls_back_to_slot_only_for_missing_block_time():
+    signals = [
+        wallet(
+            f"slot-fallback-{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"slot-fallback-sig-{i}",
+                    block_index=4242,
+                    program_ids=["application-program"],
+                )
+            ],
+        )
+        for i in range(3)
+    ]
+
+    assert "synchronized_activity" in names(Scorer().score(signals, SignalThresholds()))
+
+
+def test_synchronized_activity_does_not_mix_slot_fallback_with_block_time():
+    start = datetime.fromtimestamp(0, UTC)
+    signals = [
+        wallet(
+            "mixed-slot-a",
+            txs=[
+                WalletTransaction(
+                    signature="mixed-slot-a",
+                    block_index=4242,
+                    block_time=start,
+                    program_ids=["application-program"],
+                )
+            ],
+        ),
+        wallet(
+            "mixed-slot-b",
+            txs=[
+                WalletTransaction(
+                    signature="mixed-slot-b",
+                    block_index=4242,
+                    block_time=start + timedelta(seconds=6),
+                    program_ids=["application-program"],
+                )
+            ],
+        ),
+        wallet(
+            "mixed-slot-missing",
+            txs=[
+                WalletTransaction(
+                    signature="mixed-slot-missing",
+                    block_index=4242,
+                    program_ids=["application-program"],
+                )
+            ],
+        ),
+    ]
+
+    assert "synchronized_activity" not in names(Scorer().score(signals, SignalThresholds()))
+
+
+def test_synchronized_activity_requires_same_non_generic_program_list():
+    start = datetime.fromtimestamp(0, UTC)
+    different_programs = [
+        wallet(
+            f"different-program-{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"different-program-sig-{i}",
+                    block_time=start,
+                    program_ids=[f"application-program-{i}"],
+                )
+            ],
+        )
+        for i in range(3)
+    ]
+    generic_programs = [
+        "ComputeBudget111111111111111111111111111111",
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    ]
+    generic_only = [
+        wallet(
+            f"generic-activity-{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"generic-activity-sig-{i}",
+                    block_time=start,
+                    program_ids=generic_programs,
+                )
+            ],
+        )
+        for i in range(3)
+    ]
+
+    thresholds = SignalThresholds()
+    assert "synchronized_activity" not in names(Scorer().score(different_programs, thresholds))
+    assert "synchronized_activity" not in names(Scorer().score(generic_only, thresholds))
+
+
+def test_synchronized_activity_uses_five_second_default_window():
+    start = datetime.fromtimestamp(0, UTC)
+    signals = [
+        wallet(
+            f"default-window-{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"default-window-sig-{i}",
+                    block_time=start + timedelta(seconds=offset),
+                    program_ids=["application-program"],
+                )
+            ],
+        )
+        for i, offset in enumerate((0, 5, 10))
+    ]
+    thresholds = SignalThresholds()
+
+    assert thresholds.sync_window_seconds == 5
+    assert "synchronized_activity" not in names(Scorer().score(signals, thresholds))
+
+
+def test_synchronized_activity_adds_at_most_one_factor_per_wallet():
+    start = datetime.fromtimestamp(0, UTC)
+    signals = [
+        wallet(
+            "overlapping-a",
+            txs=[
+                WalletTransaction(
+                    signature="overlapping-a-first",
+                    block_time=start,
+                    program_ids=["application-program"],
+                ),
+                WalletTransaction(
+                    signature="overlapping-a-second",
+                    block_time=start + timedelta(seconds=40),
+                    program_ids=["application-program"],
+                ),
+            ],
+        ),
+        wallet(
+            "overlapping-b",
+            txs=[
+                WalletTransaction(
+                    signature="overlapping-b",
+                    block_time=start,
+                    program_ids=["application-program"],
+                )
+            ],
+        ),
+        wallet(
+            "overlapping-c",
+            txs=[
+                WalletTransaction(
+                    signature="overlapping-c",
+                    block_time=start + timedelta(seconds=40),
+                    program_ids=["application-program"],
+                )
+            ],
+        ),
+    ]
+
+    assessments, _ = Scorer().score(signals, SignalThresholds(sync_wallet_count=2))
+
+    assert all(
+        sum(factor.name == "synchronized_activity" for factor in assessment.factors) == 1
+        for assessment in assessments
+    )
+
+
 def test_fresh_wallet_signal_is_relative_to_campaign():
     signals = [wallet("fresh", first=NOW - timedelta(hours=2))]
     thresholds = SignalThresholds(campaign_started_at=NOW)

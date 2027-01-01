@@ -163,7 +163,7 @@ export function ApiKeysView() {
   };
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+    <div className="mx-auto flex max-w-350 flex-col gap-6">
       <PageHeader
         eyebrow="Developer console"
         title="API keys"
