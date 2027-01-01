@@ -1,300 +1,482 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import {
+  addPressure,
+  createWaterField,
+  resetWaterField,
+  sampleWater,
+  stepWater,
+  type WaterField,
+  type WaterSample,
+} from "./water-simulation";
 
-type Ripple = {
+type TimedPoint = {
   x: number;
   y: number;
-  startedAt: number;
+  time: number;
 };
 
-type TrailPoint = {
-  x: number;
-  y: number;
-  startedAt: number;
-};
-
-type HoverPoint = {
-  x: number;
-  y: number;
-  startedAt: number;
-};
-
+const CELL_SIZE = 12;
 const GRID_GAP = 32;
-const RIPPLE_DURATION = 1400;
-const TRAIL_DURATION = 520;
-const HOVER_DURATION = 800;
-const MAX_RIPPLES = 7;
-const MAX_TRAIL_POINTS = 24;
+const LINE_SAMPLE_STEP = 10;
+const MAX_PIXEL_RATIO = 1.5;
+const STEP_INTERVAL = 1000 / 60;
+const STILL_THRESHOLD = 0.003;
+const GRID_ALPHA = 0.16;
+const GRID_BEND = 42;
+const WAKE_RADIUS = 2.4;
+const SPLASH_RADIUS = 3.2;
+const CLICK_DEPTH = 1.5;
+const TOUCH_DEPTH = 1.3;
+const CREST_GAIN = 3.6;
+const CREST_CURVE = 1.35;
+const CREST_PAINT_ALPHA = 0.5;
+const MAX_EVENT_GAP = 64;
+const IDLE_GAP = 120;
 
-function useReducedMotion() {
-  const reducedMotion = useRef(false);
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => {
-      reducedMotion.current = mediaQuery.matches;
-    };
+function parseColor(value: string): [number, number, number] | null {
+  const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hex) {
+    const digits =
+      hex[1].length === 3
+        ? hex[1].replace(/./g, (digit) => digit + digit)
+        : hex[1];
+    const parsed = Number.parseInt(digits, 16);
+    return [(parsed >> 16) & 255, (parsed >> 8) & 255, parsed & 255];
+  }
+  const rgb = value.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  return null;
+}
 
-    updatePreference();
-    mediaQuery.addEventListener("change", updatePreference);
-    return () => mediaQuery.removeEventListener("change", updatePreference);
-  }, []);
+function resolvePrimaryColor(
+  hero: HTMLElement,
+  context: CanvasRenderingContext2D
+): [number, number, number] {
+  const fallback: [number, number, number] = [6, 182, 212];
+  const raw = getComputedStyle(hero).getPropertyValue("--primary").trim();
+  if (!raw) return fallback;
+  // Let the canvas normalise whatever colour syntax the theme uses.
+  context.fillStyle = "#010203";
+  context.fillStyle = raw;
+  const normalized = String(context.fillStyle);
+  if (normalized.toLowerCase() === "#010203") return fallback;
+  return parseColor(normalized) ?? fallback;
+}
 
-  return reducedMotion;
+function wakeStrength(speed: number) {
+  return clamp(speed * 0.09, 0.015, 0.4);
 }
 
 export function HeroWaterGrid() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const hero = canvas?.closest<HTMLElement>("[data-hero-water]");
-    const context = canvas?.getContext("2d", { alpha: true });
+    const context = canvas?.getContext("2d");
     if (!canvas || !hero || !context) return;
 
-    const ripples: Ripple[] = [];
-    const trail: TrailPoint[] = [];
-    const accent = getComputedStyle(hero).getPropertyValue("--primary").trim();
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
-    let hoverPoint: HoverPoint | null = null;
+    const glow = document.createElement("canvas");
+    const glowContext = glow.getContext("2d");
+    const [primaryRed, primaryGreen, primaryBlue] = resolvePrimaryColor(
+      hero,
+      context
+    );
+    const primaryStroke = `rgb(${primaryRed}, ${primaryGreen}, ${primaryBlue})`;
+
+    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+    let reduced = reducedQuery.matches;
+    let field: WaterField | null = null;
+    let glowImage: ImageData | null = null;
     let width = 0;
     let height = 0;
     let frame = 0;
-    let pointerDown = false;
-    let lastTrailPoint: TrailPoint | null = null;
     let visible = true;
+    let lastStepAt = 0;
+    let accumulated = 0;
+    let lastPeak = 0;
+    let lastMouse: TimedPoint | null = null;
+    let penDown = false;
+    const touches = new Map<number, TimedPoint>();
+    const sample: WaterSample = { height: 0, slopeX: 0, slopeY: 0 };
+
+    const paintCrests = (source: WaterField) => {
+      if (!glowContext || !glowImage) return;
+      const data = glowImage.data;
+      const heights = source.current;
+      for (let i = 0, offset = 0; i < heights.length; i += 1, offset += 4) {
+        const height = heights[i];
+        if (height > 0) {
+          const scaled = height * CREST_GAIN;
+          const alpha = (scaled >= 1 ? 1 : Math.pow(scaled, CREST_CURVE)) * 255;
+          data[offset] = primaryRed;
+          data[offset + 1] = primaryGreen;
+          data[offset + 2] = primaryBlue;
+          data[offset + 3] = alpha > 255 ? 255 : alpha;
+        } else {
+          data[offset + 3] = 0;
+        }
+      }
+      glowContext.putImageData(glowImage, 0, 0);
+      context.save();
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "low";
+      context.globalAlpha = CREST_PAINT_ALPHA;
+      context.drawImage(glow, 0, 0, width, height);
+      context.restore();
+    };
+
+    const paintGrid = (source: WaterField | null) => {
+      context.strokeStyle = primaryStroke;
+      context.lineWidth = 0.75;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.globalAlpha = GRID_ALPHA;
+      context.beginPath();
+
+      const trace = (
+        fixedX: number,
+        fixedY: number,
+        end: number,
+        vertical: boolean
+      ) => {
+        let first = true;
+        for (let position = 0; ; position += LINE_SAMPLE_STEP) {
+          const point = Math.min(position, end);
+          const x = vertical ? fixedX : point;
+          const y = vertical ? point : fixedY;
+          let px = x;
+          let py = y;
+          if (source) {
+            sampleWater(
+              source,
+              x / CELL_SIZE - 0.5,
+              y / CELL_SIZE - 0.5,
+              sample
+            );
+            px = x + sample.slopeX * GRID_BEND;
+            py = y + sample.slopeY * GRID_BEND;
+          }
+          if (first) {
+            context.moveTo(px, py);
+            first = false;
+          } else {
+            context.lineTo(px, py);
+          }
+          if (point >= end) break;
+        }
+      };
+
+      for (let x = 0; x <= width; x += GRID_GAP) trace(x, 0, height, true);
+      for (let y = 0; y <= height; y += GRID_GAP) trace(0, y, width, false);
+
+      context.stroke();
+      context.globalAlpha = 1;
+    };
+
+    const draw = () => {
+      if (width <= 0 || height <= 0) return;
+      context.clearRect(0, 0, width, height);
+      if (!field) return;
+      paintCrests(field);
+      paintGrid(field);
+    };
+
+    const drawStill = () => {
+      if (width <= 0 || height <= 0) return;
+      context.clearRect(0, 0, width, height);
+      paintGrid(null);
+    };
+
+    const stopFrame = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastStepAt = 0;
+      accumulated = 0;
+    };
+
+    const requestFrame = () => {
+      if (frame || reduced || !visible || document.hidden) return;
+      frame = requestAnimationFrame(loop);
+    };
+
+    const loop = (now: number) => {
+      frame = 0;
+      if (reduced || !visible || document.hidden || !field) return;
+      if (!lastStepAt) {
+        lastStepAt = now;
+        accumulated = STEP_INTERVAL;
+      } else {
+        accumulated += Math.min(now - lastStepAt, 50);
+        lastStepAt = now;
+      }
+      let stepped = false;
+      let steps = 0;
+      while (accumulated >= STEP_INTERVAL && steps < 2) {
+        lastPeak = stepWater(field);
+        accumulated -= STEP_INTERVAL;
+        steps += 1;
+        stepped = true;
+      }
+      draw();
+      if (!stepped || lastPeak > STILL_THRESHOLD) requestFrame();
+      else stopFrame();
+    };
+
+    const locate = (clientX: number, clientY: number) => {
+      const bounds = hero.getBoundingClientRect();
+      const x = clientX - bounds.left;
+      const y = clientY - bounds.top;
+      return {
+        x,
+        y,
+        inside: x >= 0 && y >= 0 && x <= bounds.width && y <= bounds.height,
+      };
+    };
+
+    const stampWake = (
+      fromX: number,
+      fromY: number,
+      toX: number,
+      toY: number,
+      strength: number
+    ) => {
+      if (!field) return;
+      const distance = Math.hypot(toX - fromX, toY - fromY);
+      if (distance < 1) return;
+      const spacing = WAKE_RADIUS * CELL_SIZE * 0.45;
+      const stamps = clamp(Math.round(distance / spacing), 1, 24);
+      for (let i = 1; i <= stamps; i += 1) {
+        const ratio = i / stamps;
+        const x = fromX + (toX - fromX) * ratio;
+        const y = fromY + (toY - fromY) * ratio;
+        addPressure(
+          field,
+          x / CELL_SIZE - 0.5,
+          y / CELL_SIZE - 0.5,
+          WAKE_RADIUS,
+          strength
+        );
+      }
+      requestFrame();
+    };
+
+    const splashAt = (x: number, y: number, depth: number) => {
+      if (!field) return;
+      addPressure(
+        field,
+        x / CELL_SIZE - 0.5,
+        y / CELL_SIZE - 0.5,
+        SPLASH_RADIUS,
+        depth
+      );
+      requestFrame();
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (reduced || event.pointerType === "touch") return;
+      if (event.pointerType === "pen" && !penDown) return;
+      const now = performance.now();
+      const point = locate(event.clientX, event.clientY);
+      if (!point.inside) {
+        lastMouse = null;
+        return;
+      }
+      const previous = lastMouse;
+      lastMouse = { x: point.x, y: point.y, time: now };
+      if (!previous || now - previous.time > IDLE_GAP) return;
+      const distance = Math.hypot(point.x - previous.x, point.y - previous.y);
+      if (distance < 1.2) return;
+      const elapsed = clamp(now - previous.time, 4, MAX_EVENT_GAP);
+      stampWake(
+        previous.x,
+        previous.y,
+        point.x,
+        point.y,
+        wakeStrength(distance / elapsed)
+      );
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (reduced || event.pointerType === "touch" || event.button !== 0)
+        return;
+      const point = locate(event.clientX, event.clientY);
+      if (!point.inside) return;
+      if (event.pointerType === "pen") penDown = true;
+      lastMouse = { x: point.x, y: point.y, time: performance.now() };
+      splashAt(point.x, point.y, CLICK_DEPTH);
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      if (event.pointerType === "pen") penDown = false;
+    };
+
+    // Touch listeners stay passive so vertical scrolling is never blocked, and
+    // touchmove keeps firing while the browser owns the gesture, so the wake
+    // continues even after scrolling takes over.
+    const handleTouchStart = (event: TouchEvent) => {
+      if (reduced) return;
+      const now = performance.now();
+      for (let index = 0; index < event.changedTouches.length; index += 1) {
+        const touch = event.changedTouches[index];
+        const point = locate(touch.clientX, touch.clientY);
+        if (!point.inside) continue;
+        touches.set(touch.identifier, { x: point.x, y: point.y, time: now });
+        splashAt(point.x, point.y, TOUCH_DEPTH);
+      }
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (reduced) return;
+      const now = performance.now();
+      for (let index = 0; index < event.changedTouches.length; index += 1) {
+        const touch = event.changedTouches[index];
+        const previous = touches.get(touch.identifier);
+        if (!previous) continue;
+        const point = locate(touch.clientX, touch.clientY);
+        if (!point.inside) {
+          touches.delete(touch.identifier);
+          continue;
+        }
+        const distance = Math.hypot(point.x - previous.x, point.y - previous.y);
+        if (distance < 1.2) continue;
+        const elapsed = clamp(now - previous.time, 4, MAX_EVENT_GAP);
+        touches.set(touch.identifier, { x: point.x, y: point.y, time: now });
+        stampWake(
+          previous.x,
+          previous.y,
+          point.x,
+          point.y,
+          wakeStrength(distance / elapsed)
+        );
+      }
+    };
+
+    const handleTouchEnd = (event: TouchEvent) => {
+      for (let index = 0; index < event.changedTouches.length; index += 1) {
+        touches.delete(event.changedTouches[index].identifier);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) stopFrame();
+      else requestFrame();
+    };
+
+    const handleReducedMotionChange = () => {
+      reduced = reducedQuery.matches;
+      if (reduced) {
+        stopFrame();
+        lastMouse = null;
+        penDown = false;
+        touches.clear();
+        if (field) resetWaterField(field);
+        drawStill();
+      } else {
+        requestFrame();
+      }
+    };
 
     const resize = () => {
       const bounds = hero.getBoundingClientRect();
-      width = bounds.width;
-      height = bounds.height;
-      canvas.width = Math.round(width * pixelRatio);
-      canvas.height = Math.round(height * pixelRatio);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      draw(performance.now());
-    };
-
-    const getPoint = (event: PointerEvent) => {
-      const bounds = hero.getBoundingClientRect();
-      return {
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
-      };
-    };
-
-    const addRipple = (x: number, y: number, now: number) => {
-      ripples.push({ x, y, startedAt: now });
-      if (ripples.length > MAX_RIPPLES) ripples.shift();
-      requestDraw();
-    };
-
-    const draw = (now: number) => {
-      if (width <= 0 || height <= 0) return;
-      context.clearRect(0, 0, width, height);
-
-      const activeRipples = ripples.filter(
-        (ripple) => now - ripple.startedAt < RIPPLE_DURATION
-      );
-      ripples.splice(0, ripples.length, ...activeRipples);
-      const activeTrail = trail.filter(
-        (point) => now - point.startedAt < TRAIL_DURATION
-      );
-      trail.splice(0, trail.length, ...activeTrail);
-      if (hoverPoint && now - hoverPoint.startedAt >= HOVER_DURATION) {
-        hoverPoint = null;
-      }
-
-      const displacementAt = (x: number, y: number) => {
-        let dx = 0;
-        let dy = 0;
-
-        for (const ripple of ripples) {
-          const age = (now - ripple.startedAt) / RIPPLE_DURATION;
-          const offsetX = x - ripple.x;
-          const offsetY = y - ripple.y;
-          const distance = Math.hypot(offsetX, offsetY);
-          if (distance < 1) continue;
-
-          const waveFront = age * 260;
-          const band = Math.exp(-(((distance - waveFront) / 42) ** 2));
-          const amount = Math.sin((distance - waveFront) * 0.075) * band * 10;
-          dx += (offsetX / distance) * amount;
-          dy += (offsetY / distance) * amount;
-        }
-
-        for (const point of trail) {
-          const age = (now - point.startedAt) / TRAIL_DURATION;
-          const offsetX = x - point.x;
-          const offsetY = y - point.y;
-          const distanceSquared = offsetX * offsetX + offsetY * offsetY;
-          const influence = Math.exp(-distanceSquared / 850) * (1 - age);
-          dx += offsetX * influence * 0.12;
-          dy += offsetY * influence * 0.12;
-        }
-
-        if (hoverPoint) {
-          const age = (now - hoverPoint.startedAt) / HOVER_DURATION;
-          const offsetX = x - hoverPoint.x;
-          const offsetY = y - hoverPoint.y;
-          const distance = Math.hypot(offsetX, offsetY);
-          if (distance > 1) {
-            const waveFront = age * 120;
-            const band = Math.exp(-(((distance - waveFront) / 30) ** 2));
-            const amount =
-              Math.sin((distance - waveFront) * 0.09) * band * (1 - age) * 5;
-            dx += (offsetX / distance) * amount;
-            dy += (offsetY / distance) * amount;
-          }
-        }
-
-        return { x: x + dx, y: y + dy };
-      };
-
-      context.strokeStyle = accent;
-      context.lineWidth = 0.7;
-      context.globalAlpha = 0.14;
-
-      for (let x = 0; x <= width; x += GRID_GAP) {
-        context.beginPath();
-        for (let y = 0; y <= height; y += 14) {
-          const point = displacementAt(x, y);
-          if (y === 0) context.moveTo(point.x, point.y);
-          else context.lineTo(point.x, point.y);
-        }
-        context.stroke();
-      }
-
-      for (let y = 0; y <= height; y += GRID_GAP) {
-        context.beginPath();
-        for (let x = 0; x <= width; x += 14) {
-          const point = displacementAt(x, y);
-          if (x === 0) context.moveTo(point.x, point.y);
-          else context.lineTo(point.x, point.y);
-        }
-        context.stroke();
-      }
-
-      context.globalAlpha = 1;
-      for (const ripple of ripples) {
-        const age = (now - ripple.startedAt) / RIPPLE_DURATION;
-        const radius = age * 260;
-        context.beginPath();
-        context.arc(ripple.x, ripple.y, radius, 0, Math.PI * 2);
-        context.strokeStyle = accent;
-        context.lineWidth = 1;
-        context.globalAlpha = (1 - age) * 0.24;
-        context.stroke();
-      }
-
-      for (const point of trail) {
-        const age = (now - point.startedAt) / TRAIL_DURATION;
-        context.beginPath();
-        context.arc(point.x, point.y, 3 * (1 - age), 0, Math.PI * 2);
-        context.fillStyle = accent;
-        context.globalAlpha = (1 - age) * 0.28;
-        context.fill();
-      }
-
-      if (hoverPoint) {
-        const age = (now - hoverPoint.startedAt) / HOVER_DURATION;
-        context.beginPath();
-        context.arc(hoverPoint.x, hoverPoint.y, age * 54, 0, Math.PI * 2);
-        context.strokeStyle = accent;
-        context.lineWidth = 0.8;
-        context.globalAlpha = (1 - age) * 0.16;
-        context.stroke();
-      }
-
-      context.globalAlpha = 1;
-      if (ripples.length || trail.length || hoverPoint) requestDraw();
-    };
-
-    function requestDraw() {
-      if (frame || !visible || document.hidden) return;
-      frame = requestAnimationFrame((now) => {
-        frame = 0;
-        draw(now);
-      });
-    }
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (reducedMotion.current || !hero.contains(event.target as Node)) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-
-      pointerDown = true;
-      hoverPoint = null;
-      const point = getPoint(event);
-      lastTrailPoint = { ...point, startedAt: performance.now() };
-      addRipple(point.x, point.y, performance.now());
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (reducedMotion.current) return;
-      if (!pointerDown && event.pointerType === "mouse") {
-        if (hero.contains(event.target as Node)) {
-          const point = getPoint(event);
-          hoverPoint = { ...point, startedAt: performance.now() };
-          requestDraw();
-        } else if (hoverPoint) {
-          hoverPoint = null;
-          requestDraw();
-        }
+      const nextWidth = bounds.width;
+      const nextHeight = bounds.height;
+      const backingWidth = Math.max(1, Math.round(nextWidth * pixelRatio));
+      const backingHeight = Math.max(1, Math.round(nextHeight * pixelRatio));
+      if (
+        nextWidth === width &&
+        nextHeight === height &&
+        canvas.width === backingWidth &&
+        canvas.height === backingHeight
+      ) {
         return;
       }
-      if (!pointerDown) return;
-      const point = getPoint(event);
-      const now = performance.now();
-      if (
-        lastTrailPoint &&
-        Math.hypot(point.x - lastTrailPoint.x, point.y - lastTrailPoint.y) > 16
-      ) {
-        const trailPoint = { ...point, startedAt: now };
-        trail.push(trailPoint);
-        if (trail.length > MAX_TRAIL_POINTS) trail.shift();
-        lastTrailPoint = trailPoint;
-        requestDraw();
+
+      width = nextWidth;
+      height = nextHeight;
+      canvas.width = backingWidth;
+      canvas.height = backingHeight;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(
+        backingWidth / Math.max(1, width),
+        0,
+        0,
+        backingHeight / Math.max(1, height),
+        0,
+        0
+      );
+
+      const cols = Math.max(4, Math.ceil(width / CELL_SIZE));
+      const rows = Math.max(4, Math.ceil(height / CELL_SIZE));
+      if (!field || field.cols !== cols || field.rows !== rows) {
+        field = createWaterField(cols, rows);
+        glow.width = cols;
+        glow.height = rows;
+        glowImage = glowContext
+          ? glowContext.createImageData(cols, rows)
+          : null;
+      } else {
+        resetWaterField(field);
       }
+      lastMouse = null;
+      penDown = false;
+      touches.clear();
+      lastPeak = 0;
+      stopFrame();
+      if (reduced) drawStill();
+      else draw();
     };
 
-    const stopPointer = () => {
-      pointerDown = false;
-      lastTrailPoint = null;
-    };
-
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) requestDraw();
-      else if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-      }
+    const intersectionObserver = new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      if (visible) requestFrame();
+      else stopFrame();
     });
-    visibilityObserver.observe(hero);
-
     const resizeObserver = new ResizeObserver(resize);
+
+    window.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
+    window.addEventListener("pointerdown", handlePointerDown, {
+      passive: true,
+    });
+    window.addEventListener("pointerup", handlePointerUp, { passive: true });
+    window.addEventListener("pointercancel", handlePointerUp, {
+      passive: true,
+    });
+    hero.addEventListener("touchstart", handleTouchStart, { passive: true });
+    hero.addEventListener("touchmove", handleTouchMove, { passive: true });
+    hero.addEventListener("touchend", handleTouchEnd, { passive: true });
+    hero.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    reducedQuery.addEventListener("change", handleReducedMotionChange);
+    intersectionObserver.observe(hero);
     resizeObserver.observe(hero);
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerup", stopPointer, { passive: true });
-    window.addEventListener("pointercancel", stopPointer, { passive: true });
-    document.addEventListener("visibilitychange", requestDraw);
     resize();
 
     return () => {
-      visibilityObserver.disconnect();
+      intersectionObserver.disconnect();
       resizeObserver.disconnect();
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", stopPointer);
-      window.removeEventListener("pointercancel", stopPointer);
-      document.removeEventListener("visibilitychange", requestDraw);
-      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      hero.removeEventListener("touchstart", handleTouchStart);
+      hero.removeEventListener("touchmove", handleTouchMove);
+      hero.removeEventListener("touchend", handleTouchEnd);
+      hero.removeEventListener("touchcancel", handleTouchEnd);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      reducedQuery.removeEventListener("change", handleReducedMotionChange);
+      stopFrame();
     };
-  }, [reducedMotion]);
+  }, []);
 
   return (
     <canvas
