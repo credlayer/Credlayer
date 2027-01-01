@@ -1,0 +1,135 @@
+metadata:
+  generated: "2027-01-01"
+  source_tasks: ".github/modernize/sybil-behavior-and-cleanup/.metadata/tasks.json"
+  last_updated: "2027-01-01"
+summary:
+  total_tasks: 4
+  completed_tasks: 2
+  in_progress_tasks: 0
+  pending_tasks: 2
+  completion_percentage: 50.0
+tasks:
+  - task_id: "group-1-exchange-service-funding"
+    description: "Correct known-service funding classification and rule handling."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "Backend/src/credlayer/sybil/funding.py"
+          changes:
+            - change_type: "modified"
+              description: "Return funded_by_known_service and retain source, path, time, amount, and transfer signature."
+        - file: "Backend/src/credlayer/sybil/models.py"
+          changes:
+            - change_type: "modified"
+              description: "Update status types and expose funding source in assessment response."
+        - file: "Backend/src/credlayer/sybil/scorer.py"
+          changes:
+            - change_type: "modified"
+              description: "Filter only the identified service-funding transfer from the applicable checks."
+        - file: "Backend/src/credlayer/sybil/solana.py"
+          changes:
+            - change_type: "modified"
+              description: "Carry transfer identity through provider signals and bump signal cache version."
+        - file: "Frontend/app/lib/console/types.ts"
+          changes:
+            - change_type: "modified"
+              description: "Reflect the new funding status and source in API typing."
+        - file: "Frontend/app/components/console/assessment-card.tsx"
+          changes:
+            - change_type: "modified"
+              description: "Display the distinct funding status label."
+      commit_hash: "5be5b44ea43ec8dedcb45d384ef296b6f72bfe3b"
+    verification:
+      build_passed: null
+      test_results:
+        command: "Backend pytest targeted suites + Frontend npm test"
+        passed: 63
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Also passed frontend type-check, modified-file lint/format checks, backend Ruff, and POST /api/v1/screen integration test (HTTP 200)."
+    upstream_trace:
+      plan_item: "group-1-exchange-service-funding"
+      requirements:
+        - "Own-wallet label stays known_service; funder-only label reports funded_by_known_service and preserves its source."
+        - "Behavior rules still run; only the qualifying service transfer is excluded from shared funding, fan-in/out, and repeated amounts."
+        - "Update API types and frontend labels."
+      full_trace: "Approved group-1 criteria → group-1-exchange-service-funding → funding/scoring/API/frontend implementation → 63 passing tests"
+  - task_id: "group-2-synchronized-activity"
+    description: "Correct synchronized-activity scoring."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "Backend/src/credlayer/sybil/scorer.py"
+          changes:
+            - change_type: "modified"
+              description: "Group same non-generic program lists, use sliding block-time windows with missing-time slot fallback, and limit synchronized factors per connected cohort."
+        - file: "Backend/src/credlayer/sybil/models.py"
+          changes:
+            - change_type: "modified"
+              description: "Set sync_window_seconds default to five seconds."
+        - file: "Backend/tests/test_sybil_scoring.py"
+          changes:
+            - change_type: "modified"
+              description: "Add regression coverage for all group-2 acceptance criteria."
+      commit_hash: "732761c481e04be694c93e922e6279bd746ca604"
+    verification:
+      build_passed: null
+      test_results:
+        command: "Backend\\.venv\\Scripts\\python.exe -m pytest Backend\\tests -q"
+        passed: 93
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Ruff lint and format checks passed. The full suite includes the screen API TestClient checks; POST /api/v1/screen responds with HTTP 200."
+    upstream_trace:
+      plan_item: "group-2-synchronized-activity"
+      requirements:
+        - "Use block_time sliding windows and only fall back to slot when block_time is missing."
+        - "Require the same program list and ignore generic-only shared programs."
+        - "Default synchronized activity window to five seconds."
+        - "Emit no more than one synchronized_activity factor per wallet."
+      full_trace: "Approved group-2 acceptance criteria → scorer/model changes and regression tests → 93 passing backend tests"
+pending_tasks:
+  - task_id: "group-3-cleanup"
+    description: "Apply configuration, CSV, and repository cleanup."
+    blocked_by: []
+    priority: "P1"
+  - task_id: "final-validation-and-diff-review"
+    description: "Run full validation and review grouped diff before any push."
+    blocked_by: ["group-3-cleanup"]
+    priority: "P1"
+untracked_changes: []
+traceability_chain:
+  - chain_id: "group-1-exchange-service-funding"
+    requirement: "Correct known-service funding classification and rule handling."
+    plan_phase: "group 1"
+    plan_item: "group-1-exchange-service-funding"
+    tasks:
+      - "group-1-exchange-service-funding"
+    files:
+      - "Backend/src/credlayer/sybil/funding.py"
+      - "Backend/src/credlayer/sybil/models.py"
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/src/credlayer/sybil/solana.py"
+      - "Frontend/app/lib/console/types.ts"
+      - "Frontend/app/components/console/assessment-card.tsx"
+    status: "complete"
+  - chain_id: "group-2-synchronized-activity"
+    requirement: "Correct synchronized-activity scoring."
+    plan_phase: "group 2"
+    plan_item: "group-2-synchronized-activity"
+    tasks:
+      - "group-2-synchronized-activity"
+    files:
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/src/credlayer/sybil/models.py"
+      - "Backend/tests/test_sybil_scoring.py"
+    status: "complete"
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Full frontend lint has pre-existing failures outside the changed files; changed-file lint passed."
+    - "Backend pytest emitted the existing Starlette/httpx TestClient deprecation warning; all 93 tests passed."
+  blocking_issues: []

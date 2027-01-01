@@ -1,0 +1,13 @@
+## [group-1-exchange-service-funding] Separate service-funding status from service identity
+- Codebase/domain discoveries: `FundingResolution.source` was already the provenance channel for resolved funders, but the service-funded branch dropped it. WalletSignals already carried funding source metadata; WalletAssessment did not expose it. The scorer processes user-wallet behavior even when funding is service-labelled, but its transfer selection needed a precise exclusion.
+- Wrong assumptions and corrections: A regression fixture initially lacked the resolved funding amount needed to identify the exact transfer; include status, source, signature, and amount in service-funded fixtures to reflect provider output. Use an on-curve service fixture so transfer filtering is actually exercised.
+- Debugging dead-ends and what actually worked: Running the global frontend lint surfaced unrelated existing issues; targeted ESLint on the changed files passed. The project Python virtual environment is `Backend/.venv`, while the system Python lacks pytest.
+- Techniques/patterns worth reusing: Carry the first incoming transfer signature to filter one observed transfer instead of suppressing all behavior for the wallet; version cached provider signals when their schema/semantics change.
+- Learnings consumed: [(none)]
+
+## [group-2-synchronized-activity] Tighten synchronized-activity matching
+- Codebase/domain discoveries: `block_index` was taking precedence over `block_time`, time bucketing could split transactions less than one window apart at a bucket boundary, and sync factors could repeat for a wallet across overlapping groups. The threshold default lived in `SignalThresholds` (`models.py`), outside the plan's explicitly listed scorer source path.
+- Wrong assumptions and corrections: Keep timed events and slot-fallback events in separate groups; a transaction with a known block time must never also join a slot cohort. Compare the full ordered program-id list, and skip empty or generic-only lists.
+- Debugging dead-ends and what actually worked: New regression cases failed against the original implementation for block-time precedence/sliding windows, program identity, and default window; full backend tests passed after implementation. Ruff format check initially exposed existing formatting in `scorer.py`; formatting the touched file resolved it.
+- Techniques/patterns worth reusing: Build connected components from overlapping qualifying sync groups, then emit one evidence factor per component so each wallet has at most one factor without merging disconnected cohorts.
+- Learnings consumed: [backend/precise-service-funding-transfer-filter]

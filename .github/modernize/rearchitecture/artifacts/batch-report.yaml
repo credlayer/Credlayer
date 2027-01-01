@@ -1,0 +1,166 @@
+batch_id: "group-1-and-group-2"
+completed_tasks:
+  - "group-1-exchange-service-funding"
+  - "group-2-synchronized-activity"
+blocked_tasks: []
+files_changed:
+  group-1-exchange-service-funding:
+    - file: "Backend/src/credlayer/sybil/funding.py"
+      change_type: "modified"
+      description: "Distinguish screened labelled services from wallets funded by labelled services and preserve funding transfer provenance."
+    - file: "Backend/src/credlayer/sybil/models.py"
+      change_type: "modified"
+      description: "Update funding status literals and expose the funding source on assessments."
+    - file: "Backend/src/credlayer/sybil/scorer.py"
+      change_type: "modified"
+      description: "Keep scoring funded user wallets while filtering only the identified labelled-service transfer from the relevant transfer rules."
+    - file: "Backend/src/credlayer/sybil/solana.py"
+      change_type: "modified"
+      description: "Propagate funding transfer provenance and version the cached signal contract."
+    - file: "Backend/tests/test_funding_resolver.py"
+      change_type: "modified"
+      description: "Cover status/source distinction, behavior continuity, and transfer-specific exclusions."
+    - file: "Backend/tests/test_screen_api.py"
+      change_type: "modified"
+      description: "Verify the screening API serializes the new status, source, and path."
+    - file: "Frontend/app/lib/console/types.ts"
+      change_type: "modified"
+      description: "Add the new funding status and funding source to the frontend API type."
+    - file: "Frontend/app/components/console/assessment-card.tsx"
+      change_type: "modified"
+      description: "Render the distinct known-service-funding label."
+    - file: "Frontend/app/components/console/assessment-card.test.tsx"
+      change_type: "modified"
+      description: "Verify the new funding status label and source path."
+  group-2-synchronized-activity:
+    - file: "Backend/src/credlayer/sybil/scorer.py"
+      change_type: "modified"
+      description: "Match synchronized activity using sliding block-time windows, same non-generic program lists, and separate missing-time slot fallback; cap factors by connected activity cohort."
+    - file: "Backend/src/credlayer/sybil/models.py"
+      change_type: "modified"
+      description: "Set the default synchronized-activity window to five seconds."
+    - file: "Backend/tests/test_sybil_scoring.py"
+      change_type: "modified"
+      description: "Cover sliding windows, timestamp precedence, slot fallback, program-list matching, generic-only activity, the default window, and one-factor-per-wallet behavior."
+upstream_artifacts_consumed:
+  group-1-exchange-service-funding:
+    - artifact: ".github/modernize/sybil-behavior-and-cleanup/plan.md"
+      used_for: "Approved group scope and commit boundaries."
+    - artifact: ".github/modernize/sybil-behavior-and-cleanup/.metadata/tasks.json"
+      used_for: "Group-1 acceptance criteria and required tests."
+  group-2-synchronized-activity:
+    - artifact: ".github/modernize/sybil-behavior-and-cleanup/plan.md"
+      used_for: "Approved group boundaries and separate-commit policy."
+    - artifact: ".github/modernize/sybil-behavior-and-cleanup/.metadata/tasks.json"
+      used_for: "Group-2 acceptance criteria and required tests."
+    - artifact: ".github/modernize/rearchitecture/artifacts/group-1-exchange-service-funding-backend.md"
+      used_for: "Confirmed group-1 completion and existing scoring compatibility."
+evidence_mapping:
+  group-1-exchange-service-funding:
+    - upstream: "tasks.json#group-1.acceptanceCriteria[0]"
+      output: "Backend/src/credlayer/sybil/funding.py"
+      evidence: "test_exchange_funded_wallet_is_labeled_and_not_resolved_as_shared_funder"
+    - upstream: "tasks.json#group-1.acceptanceCriteria[1]"
+      output: "Backend/src/credlayer/sybil/models.py and Backend/src/credlayer/api/v1/scores.py response serialization"
+      evidence: "test_exchange_funded_wallet_is_labeled_and_not_resolved_as_shared_funder; test_screen_exposes_known_service_funding_status_and_source_path"
+    - upstream: "tasks.json#group-1.acceptanceCriteria[2]"
+      output: "Backend/src/credlayer/sybil/scorer.py"
+      evidence: "test_wallets_funded_by_labeled_exchange_exclude_only_that_transfer_from_rules; test_three_service_funded_wallets_in_same_block_score_activity_and_unrelated_transfers"
+    - upstream: "tasks.json#group-1.acceptanceCriteria[3]"
+      output: "Frontend/app/lib/console/types.ts and Frontend/app/components/console/assessment-card.tsx"
+      evidence: "test_screen_exposes_known_service_funding_status_and_source_path; assessment-card.test.tsx"
+  group-2-synchronized-activity:
+    - upstream: "tasks.json#group-2.acceptanceCriteria[0]"
+      output: "Backend/src/credlayer/sybil/scorer.py"
+      evidence: "test_synchronized_activity_uses_sliding_block_time_window; test_synchronized_activity_does_not_use_slot_when_block_time_exists; missing-time slot fallback tests"
+    - upstream: "tasks.json#group-2.acceptanceCriteria[1]"
+      output: "Backend/src/credlayer/sybil/scorer.py"
+      evidence: "test_synchronized_activity_requires_same_non_generic_program_list"
+    - upstream: "tasks.json#group-2.acceptanceCriteria[2]"
+      output: "Backend/src/credlayer/sybil/models.py"
+      evidence: "test_synchronized_activity_uses_five_second_default_window"
+    - upstream: "tasks.json#group-2.acceptanceCriteria[3]"
+      output: "Backend/src/credlayer/sybil/scorer.py"
+      evidence: "test_synchronized_activity_adds_at_most_one_factor_per_wallet"
+traceability:
+  - requirement: "Differentiate known service from wallet funded by known service; preserve source."
+    plan_item: "group-1 acceptance criteria 1-2"
+    task: "group-1-exchange-service-funding"
+    files:
+      - "Backend/src/credlayer/sybil/funding.py"
+      - "Backend/src/credlayer/sybil/models.py"
+      - "Backend/src/credlayer/sybil/solana.py"
+      - "Backend/tests/test_funding_resolver.py"
+    status: "completed"
+  - requirement: "Run behavior rules and exclude only the qualifying service transfer from specified checks."
+    plan_item: "group-1 acceptance criterion 3"
+    task: "group-1-exchange-service-funding"
+    files:
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/tests/test_funding_resolver.py"
+    status: "completed"
+  - requirement: "Update API types and user-facing labels."
+    plan_item: "group-1 acceptance criterion 4"
+    task: "group-1-exchange-service-funding"
+    files:
+      - "Backend/src/credlayer/sybil/models.py"
+      - "Frontend/app/lib/console/types.ts"
+      - "Frontend/app/components/console/assessment-card.tsx"
+      - "Frontend/app/components/console/assessment-card.test.tsx"
+    status: "completed"
+  - requirement: "Build sliding synchronized-activity windows from block time; use slot only when time is absent."
+    plan_item: "group-2-synchronized-activity"
+    task: "group-2-synchronized-activity"
+    files:
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/tests/test_sybil_scoring.py"
+    status: "completed"
+  - requirement: "Require identical non-generic program lists for synchronized activity."
+    plan_item: "group-2-synchronized-activity"
+    task: "group-2-synchronized-activity"
+    files:
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/tests/test_sybil_scoring.py"
+    status: "completed"
+  - requirement: "Default sync window to five seconds and emit at most one synchronized factor per wallet."
+    plan_item: "group-2-synchronized-activity"
+    task: "group-2-synchronized-activity"
+    files:
+      - "Backend/src/credlayer/sybil/models.py"
+      - "Backend/src/credlayer/sybil/scorer.py"
+      - "Backend/tests/test_sybil_scoring.py"
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - severity: "WARNING"
+    message: "Full Frontend npm run lint reports 12 errors and 1 warning in unrelated pre-existing files; ESLint on all modified frontend files passes."
+  - severity: "INFO"
+    message: "Backend pytest emitted a Starlette deprecation warning about httpx-based TestClient; all tests passed."
+test_results:
+  group-1-exchange-service-funding:
+    command: "Backend pytest (4 targeted suites); Frontend npm test; frontend type-check; Ruff, changed-file ESLint, and Prettier"
+    passed: 63
+    failed: 0
+    skipped: 0
+    failures: []
+  group-2-synchronized-activity:
+    command: "Backend\\.venv\\Scripts\\python.exe -m pytest Backend\\tests -q"
+    passed: 93
+    failed: 0
+    skipped: 0
+    failures: []
+validation:
+  backend_pytest_passed: true
+  frontend_tests_passed: true
+  frontend_type_check_passed: true
+  modified_backend_ruff_passed: true
+  modified_frontend_eslint_passed: true
+  modified_frontend_prettier_passed: true
+  screening_api_runtime_status: 200
+  group2_backend_pytest_passed: true
+  group2_ruff_check_passed: true
+  group2_ruff_format_passed: true
+  group2_screening_api_tests_passed: true
+  group2_commit: "732761c481e04be694c93e922e6279bd746ca604"
+  pushed: false
