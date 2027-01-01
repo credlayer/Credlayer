@@ -19,6 +19,7 @@ class Settings(BaseSettings):
             "http://127.0.0.1:3000",
             "http://localhost:5173",
             "https://credlayer1.vercel.app",
+            "https://credlayer.vercel.app",
         ]
     )
     cors_origin_regex: str | None = Field(default=None, validation_alias="CORS_ORIGIN_REGEX")

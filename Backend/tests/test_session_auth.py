@@ -14,6 +14,13 @@ from credlayer.db.auth_models import AuthNonceDB, AuthSessionDB
 from credlayer.main import create_app
 
 
+def test_default_cors_origins_include_production_frontend():
+    origins = Settings(_env_file=None).cors_origins
+
+    assert "https://credlayer.vercel.app" in origins
+    assert "*" not in origins
+
+
 def _base58(value: bytes) -> str:
     alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
     zeroes = len(value) - len(value.lstrip(b"\0"))
