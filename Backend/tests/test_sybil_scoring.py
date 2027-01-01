@@ -474,6 +474,39 @@ def test_synchronized_activity_uses_five_second_default_window():
     assert "synchronized_activity" not in names(Scorer().score(signals, thresholds))
 
 
+def test_synchronized_program_match_is_not_counted_twice_for_risk():
+    start = datetime.fromtimestamp(100, UTC)
+    signals = []
+    for wallet_index, offset in enumerate((0, 1, 2, 3, 2, 1)):
+        transactions = [
+            WalletTransaction(
+                signature=f"launch-{wallet_index}",
+                block_time=start + timedelta(seconds=offset),
+                program_ids=["launch-program"],
+            )
+        ]
+        signals.append(wallet(f"unrelated-wallet-{wallet_index}", txs=transactions))
+
+    assessments, _ = Scorer().score(signals, SignalThresholds())
+    assert all(assessment.risk_level == "low" for assessment in assessments)
+    assert all(
+        [factor.name for factor in assessment.factors].count("synchronized_activity") == 1
+        for assessment in assessments
+    )
+    assert all(
+        "repeated_identical_behavior" not in {factor.name for factor in assessment.factors}
+        for assessment in assessments
+    )
+
+    high_sync_weight = SignalThresholds(weights={"synchronized_activity": 40})
+    weighted_assessments, _ = Scorer().score(signals, high_sync_weight)
+    assert all(assessment.risk_level == "low" for assessment in weighted_assessments)
+
+    independent_thresholds = SignalThresholds(campaign_started_at=NOW)
+    independent_assessments, _ = Scorer().score(signals, independent_thresholds)
+    assert all(assessment.risk_level == "medium" for assessment in independent_assessments)
+
+
 def test_synchronized_activity_adds_at_most_one_factor_per_wallet():
     start = datetime.fromtimestamp(0, UTC)
     signals = [
@@ -529,7 +562,19 @@ def test_fresh_wallet_signal_is_relative_to_campaign():
 
 
 def test_repeated_behavior_signal():
-    signals = [wallet(f"w{i}") for i in range(3)]
+    signals = [
+        wallet(
+            f"w{i}",
+            txs=[
+                WalletTransaction(
+                    signature=f"repeated-{i}",
+                    block_time=NOW + timedelta(seconds=10 * i),
+                    program_ids=["prog"],
+                )
+            ],
+        )
+        for i in range(3)
+    ]
     thresholds = SignalThresholds(repeated_behavior_min=3)
     assert "repeated_identical_behavior" in names(Scorer().score(signals, thresholds))
 
