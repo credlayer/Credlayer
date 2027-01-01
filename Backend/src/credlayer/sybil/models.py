@@ -37,7 +37,9 @@ class WalletSignals(CamelModel):
     requested_history: int
     history_complete: bool = False
     limitations: list[str] = Field(default_factory=list)
-    funding_status: Literal["known_service", "resolved", "unresolved"] | None = None
+    funding_status: (
+        Literal["known_service", "service_funded", "resolved", "unresolved"] | None
+    ) = None
     funding_reason: Literal["history_cap", "not_found", "rpc_error", "unsupported"] | None = None
     funding_path: list[str] = Field(default_factory=list)
     funding_source: str | None = None
@@ -88,7 +90,9 @@ class WalletAssessment(CamelModel):
     confidence: float = Field(ge=0, le=1)
     data_coverage: float = Field(ge=0, le=1)
     limitations: list[str] = Field(default_factory=list)
-    funding_status: Literal["known_service", "resolved", "unresolved"] = "unresolved"
+    funding_status: Literal[
+        "known_service", "service_funded", "resolved", "unresolved"
+    ] = "unresolved"
     funding_reason: Literal["history_cap", "not_found", "rpc_error", "unsupported"] | None = None
     funding_path: list[str] = Field(default_factory=list)
     not_user_wallet: bool = False

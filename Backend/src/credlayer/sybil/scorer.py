@@ -387,6 +387,7 @@ class Scorer:
 
     @staticmethod
     def _usable_transactions(wallet: WalletSignals) -> list:
+        # A service-funded account is still a user wallet; only labeled services are excluded.
         if wallet.funding_status == "known_service" or wallet.not_user_wallet:
             return []
         return [

@@ -56,10 +56,13 @@ def test_exchange_funded_wallet_is_labeled_and_not_resolved_as_shared_funder():
             "Example Exchange", "https://example.invalid", "2026-12-01"
         )
     }
-    resolution = asyncio.run(FundingResolver(labels).resolve(WALLET, load))
-    assert resolution.status == "known_service"
-    assert resolution.source is None
-    assert resolution.path == ()
+    resolver = FundingResolver(labels)
+    service_wallet = asyncio.run(resolver.resolve(SERVICE, load))
+    funded_wallet = asyncio.run(resolver.resolve(WALLET, load))
+    assert service_wallet.status == "known_service"
+    assert funded_wallet.status == "service_funded"
+    assert funded_wallet.source is None
+    assert funded_wallet.path == ()
 
 
 def test_wallets_funded_by_labeled_exchange_do_not_cluster():
@@ -67,17 +70,87 @@ def test_wallets_funded_by_labeled_exchange_do_not_cluster():
         WalletSignals(
             address=f"wallet-{i}",
             transactions=[incoming(f"wallet-{i}", SERVICE, f"fund-{i}")],
-            funding_status="known_service",
+            funding_status="service_funded",
             fetched_at=NOW,
             requested_history=10,
             history_complete=True,
         )
         for i in range(2)
     ]
+    service_wallet = WalletSignals(
+        address=SERVICE,
+        transactions=[WalletTransaction(signature="service-activity")],
+        funding_status="known_service",
+        fetched_at=NOW,
+        requested_history=10,
+        history_complete=True,
+    )
 
-    assessments, clusters = Scorer().score(wallets, SignalThresholds())
+    assessments, clusters = Scorer().score([*wallets, service_wallet], SignalThresholds())
     assert not clusters
-    assert all(assessment.risk_level == "unknown" for assessment in assessments)
+    assert all(
+        assessment.funding_status == "service_funded"
+        for assessment in assessments[: len(wallets)]
+    )
+    assert all(assessment.risk_level == "low" for assessment in assessments[: len(wallets)])
+    assert assessments[-1].funding_status == "known_service"
+    assert assessments[-1].risk_level == "unknown"
+
+
+def test_three_service_funded_wallets_in_same_block_score_activity_and_unrelated_transfers():
+    sender, recipient_a, recipient_b = SCREENED_WALLETS[:3]
+    wallets = [
+        WalletSignals(
+            address=address,
+            transactions=[
+                WalletTransaction(
+                    signature=f"activity-{index}",
+                    block_index=4242,
+                    program_ids=["application-program"],
+                    transfers=(
+                        [
+                            Transfer(
+                                source=sender,
+                                destination=recipient_a,
+                                amount=2_000_000,
+                                signature="unrelated-a",
+                                block_time=NOW,
+                            ),
+                            Transfer(
+                                source=sender,
+                                destination=recipient_b,
+                                amount=2_000_001,
+                                signature="unrelated-b",
+                                block_time=NOW,
+                            ),
+                        ]
+                        if address == sender
+                        else []
+                    ),
+                )
+            ],
+            funding_status="service_funded",
+            fetched_at=NOW,
+            requested_history=10,
+            history_complete=True,
+        )
+        for index, address in enumerate((sender, recipient_a, recipient_b))
+    ]
+
+    assessments, clusters = Scorer().score(wallets, SignalThresholds(fan_threshold=2))
+    for assessment in assessments:
+        factor_names = {factor.name for factor in assessment.factors}
+        assert "synchronized_activity" in factor_names
+        assert "repeated_identical_behavior" in factor_names
+    fan_factor = next(
+        factor
+        for assessment in assessments
+        for factor in assessment.factors
+        if factor.name == "fan_in_out"
+    )
+    assert "tx:unrelated-a" in fan_factor.evidence
+    assert "tx:unrelated-b" in fan_factor.evidence
+    assert clusters and set(clusters[0].members) == {sender, recipient_a, recipient_b}
 
 
 def test_capped_history_never_promotes_oldest_observed_incoming_transfer():
