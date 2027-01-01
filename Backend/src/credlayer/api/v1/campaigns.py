@@ -45,6 +45,11 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
 
+def _safe_csv_value(value: object) -> str:
+    text = "" if value is None else str(value)
+    return f"'{text}" if text.startswith(("=", "+", "-", "@")) else text
+
+
 class CampaignDB(Base):
     __tablename__ = "campaigns"
 
@@ -598,20 +603,29 @@ async def export_campaign_csv(
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
-        ["address", "screening_status", "assessment_status", "review_decision", "limitation"]
+        [
+            "address",
+            "screening_status",
+            "assessment_status",
+            "review_decision",
+            "limitation",
+            "risk_score",
+            "funding_status",
+        ]
     )
     for wallet in result.scalars():
         assessment = wallet.assessment or {}
         limitations = assessment.get("limitations", [])
-        writer.writerow(
-            [
-                wallet.address,
-                wallet.screening_status,
-                assessment.get("riskLevel", assessment.get("status", "unknown")),
-                (wallet.review_decision or {}).get("decision", ""),
-                "; ".join(limitations) if limitations else "",
-            ]
-        )
+        values = [
+            wallet.address,
+            wallet.screening_status,
+            assessment.get("riskLevel", assessment.get("status", "unknown")),
+            (wallet.review_decision or {}).get("decision", ""),
+            "; ".join(limitations) if limitations else "",
+            assessment.get("riskScore"),
+            assessment.get("fundingStatus"),
+        ]
+        writer.writerow([_safe_csv_value(value) for value in values])
     output.seek(0)
     return StreamingResponse(
         iter([output.getvalue()]),
