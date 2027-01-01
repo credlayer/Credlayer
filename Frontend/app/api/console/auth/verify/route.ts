@@ -34,7 +34,7 @@ function readBackendSessionToken(response: Response): string {
   throw new ConsoleError(
     "BACKEND_INVALID_RESPONSE",
     502,
-    "The backend did not establish a wallet session.",
+    "The backend did not establish a wallet session."
   );
 }
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
     const walletAddress = requireSolanaAddress(
       body.walletAddress,
-      "walletAddress",
+      "walletAddress"
     );
     const nonce = requireString(body.nonce, "nonce", { min: 32, max: 64 });
     const message = requireString(body.message, "message", {
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
         method: "POST",
         body: { walletAddress, nonce, message, signature },
         headers: { Origin: getBrowserOrigin(request) },
-      },
+      }
     );
     const token = readBackendSessionToken(result.response);
     const response = okResponse(result.data);

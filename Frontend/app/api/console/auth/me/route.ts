@@ -1,7 +1,4 @@
-import {
-  okResponse,
-  runRoute,
-} from "@/app/lib/console/server/http";
+import { okResponse, runRoute } from "@/app/lib/console/server/http";
 import { requireConsoleSession } from "@/app/lib/console/server/session";
 
 export const dynamic = "force-dynamic";

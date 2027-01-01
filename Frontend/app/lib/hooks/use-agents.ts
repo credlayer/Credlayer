@@ -2,8 +2,8 @@
  * Hooks for agent management
  */
 
-import useSWR, { mutate } from 'swr';
-import { apiClient, unwrap, type ApiEnvelope } from '../api-client';
+import useSWR, { mutate } from "swr";
+import { apiClient, unwrap, type ApiEnvelope } from "../api-client";
 
 export interface Agent {
   id: string;
@@ -12,7 +12,7 @@ export interface Agent {
   name: string;
   description?: string;
   permissions: Record<string, unknown>;
-  status: 'active' | 'suspended' | 'revoked';
+  status: "active" | "suspended" | "revoked";
   metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -43,8 +43,10 @@ export interface RegisterAgentRequest {
 /**
  * Register a new agent
  */
-export async function registerAgent(data: RegisterAgentRequest): Promise<Agent> {
-  const response = await apiClient.post<ApiEnvelope<Agent>>('/agents', data);
+export async function registerAgent(
+  data: RegisterAgentRequest
+): Promise<Agent> {
+  const response = await apiClient.post<ApiEnvelope<Agent>>("/agents", data);
   const result = unwrap(response.data);
   // Revalidate after mutation
   mutate(`/agents/${result.agentId}`);
@@ -55,17 +57,25 @@ export async function registerAgent(data: RegisterAgentRequest): Promise<Agent> 
  * Fetch agent details
  */
 async function fetchAgent(agentId: string): Promise<Agent> {
-  const response = await apiClient.get<ApiEnvelope<Agent>>(`/agents/${agentId}`);
+  const response = await apiClient.get<ApiEnvelope<Agent>>(
+    `/agents/${agentId}`
+  );
   return unwrap(response.data);
 }
 
 /**
  * Fetch agent activity log
  */
-async function fetchAgentActivity(agentId: string, limit = 100): Promise<AgentActivity[]> {
-  const response = await apiClient.get<ApiEnvelope<AgentActivity[]>>(`/agents/${agentId}/activity`, {
-    params: { limit },
-  });
+async function fetchAgentActivity(
+  agentId: string,
+  limit = 100
+): Promise<AgentActivity[]> {
+  const response = await apiClient.get<ApiEnvelope<AgentActivity[]>>(
+    `/agents/${agentId}/activity`,
+    {
+      params: { limit },
+    }
+  );
   return unwrap(response.data);
 }
 

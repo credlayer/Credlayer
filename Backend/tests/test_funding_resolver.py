@@ -51,11 +51,7 @@ def test_exchange_funded_wallet_is_labeled_and_not_resolved_as_shared_funder():
     async def load(address):
         return histories[address]
 
-    labels = {
-        SERVICE: ServiceLabel(
-            "Example Exchange", "https://example.invalid", "2026-12-01"
-        )
-    }
+    labels = {SERVICE: ServiceLabel("Example Exchange", "https://example.invalid", "2026-12-01")}
     resolver = FundingResolver(labels)
     service_wallet = asyncio.run(resolver.resolve(SERVICE, load))
     funded_wallet = asyncio.run(resolver.resolve(WALLET, load))
@@ -318,8 +314,7 @@ def test_shared_two_hop_unlabelled_funder_is_scored_with_paths():
     shared = [factor for assessment in assessments for factor in assessment.factors]
     assert any(f"wallet:{operator}" in factor.evidence for factor in shared)
     assert any(
-        any(item.startswith("funding-path:") for item in factor.evidence)
-        for factor in shared
+        any(item.startswith("funding-path:") for item in factor.evidence) for factor in shared
     )
     assert clusters and set(clusters[0].members) == {wallet_a, wallet_b}
 
@@ -327,14 +322,10 @@ def test_shared_two_hop_unlabelled_funder_is_scored_with_paths():
 def test_operator_remains_shared_funder_even_when_its_own_funding_is_exchange_labeled():
     async def run():
         labels = {
-            SERVICE: ServiceLabel(
-                "Example Exchange", "https://example.invalid", "2026-12-01"
-            )
+            SERVICE: ServiceLabel("Example Exchange", "https://example.invalid", "2026-12-01")
         }
         histories = {
-            address: FundingHistory(
-                [incoming(address, OPERATOR, f"fund-{i}")], complete=True
-            )
+            address: FundingHistory([incoming(address, OPERATOR, f"fund-{i}")], complete=True)
             for i, address in enumerate(SCREENED_WALLETS)
         }
         histories[OPERATOR] = FundingHistory(

@@ -3,8 +3,9 @@
  * These types define the structure of reputation data from the backend
  */
 
-export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-export type ReputationTier = 'Excellent' | 'Good' | 'Fair' | 'Poor' | 'Critical';
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type ReputationTier =
+  "Excellent" | "Good" | "Fair" | "Poor" | "Critical";
 
 export interface BehavioralMetrics {
   wallet_age: number;
@@ -49,7 +50,7 @@ export interface AnalysisRequest {
 
 export interface AnalysisStatus {
   wallet: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
+  status: "pending" | "processing" | "completed" | "failed";
   progress?: number;
   estimated_completion?: string;
   error?: string;

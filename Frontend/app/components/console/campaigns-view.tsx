@@ -4,14 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  ChevronRight,
-  Flag,
-  KeyRound,
-  Plus,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { ChevronRight, Flag, KeyRound, Plus, RefreshCw, X } from "lucide-react";
 import { Button } from "../ui";
 import { Empty } from "../shared/common-components";
 import { SkeletonList } from "../ui";
@@ -21,10 +14,7 @@ import {
   useCampaigns,
   useConsoleStatus,
 } from "../../lib/console/client";
-import {
-  formatDateTime,
-  shortAddress,
-} from "../../lib/console/format";
+import { formatDateTime, shortAddress } from "../../lib/console/format";
 import {
   CampaignStatusBadge,
   Field,
@@ -41,7 +31,9 @@ export function CampaignsView() {
   const operatorConnected = Boolean(status?.operator.connected);
   const campaignsQuery = useCampaigns(operatorConnected);
   const campaigns = campaignsQuery.data?.campaigns ?? null;
-  const issue = campaignsQuery.error ? toClientIssue(campaignsQuery.error) : null;
+  const issue = campaignsQuery.error
+    ? toClientIssue(campaignsQuery.error)
+    : null;
 
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
@@ -149,7 +141,9 @@ export function CampaignsView() {
             description="The campaign endpoints authenticate with a per-owner API key. The console stores your key in an HttpOnly cookie and calls the backend server-side, so page scripts never read it. Create a key or connect an existing one, then return here."
           />
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <Button href="/developers/api-keys">Create or connect API key</Button>
+            <Button href="/developers/api-keys">
+              Create or connect API key
+            </Button>
             <Button href="/developers/docs" variant="outline">
               Read the API reference
             </Button>
@@ -158,7 +152,10 @@ export function CampaignsView() {
       ) : (
         <>
           {showForm && (
-            <Panel title="New campaign" description="Names are scoped to the connected operator key.">
+            <Panel
+              title="New campaign"
+              description="Names are scoped to the connected operator key."
+            >
               <form onSubmit={handleCreate} className="flex flex-col gap-4">
                 <Field label="Campaign name" htmlFor="campaign-name">
                   <input
@@ -234,7 +231,11 @@ export function CampaignsView() {
                   }
                   action={
                     isOperatorRejected ? (
-                      <Button href="/developers/api-keys" variant="outline" size="sm">
+                      <Button
+                        href="/developers/api-keys"
+                        variant="outline"
+                        size="sm"
+                      >
                         Reconnect key
                       </Button>
                     ) : (
@@ -286,14 +287,20 @@ export function CampaignsView() {
                       <th scope="col" className="px-5 py-3 font-medium">
                         Updated
                       </th>
-                      <th scope="col" className="px-5 py-3 text-right font-medium">
+                      <th
+                        scope="col"
+                        className="px-5 py-3 text-right font-medium"
+                      >
                         <span className="sr-only">Open</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {campaigns.map((campaign) => (
-                      <tr key={campaign.id} className="transition hover:bg-accent/40">
+                      <tr
+                        key={campaign.id}
+                        className="transition hover:bg-accent/40"
+                      >
                         <td className="px-5 py-3.5">
                           <Link
                             href={`/app/campaigns/${campaign.id}`}
@@ -308,7 +315,9 @@ export function CampaignsView() {
                           )}
                         </td>
                         <td className="px-5 py-3.5">
-                          <CampaignStatusBadge status={campaign.screeningStatus} />
+                          <CampaignStatusBadge
+                            status={campaign.screeningStatus}
+                          />
                         </td>
                         <td className="whitespace-nowrap px-5 py-3.5 text-xs text-muted-foreground">
                           {formatDateTime(campaign.createdAt)}
@@ -322,7 +331,10 @@ export function CampaignsView() {
                             aria-label={`Open ${campaign.name}`}
                             className="inline-flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:border-primary/40 hover:text-primary"
                           >
-                            <ChevronRight className="size-4" aria-hidden="true" />
+                            <ChevronRight
+                              className="size-4"
+                              aria-hidden="true"
+                            />
                           </Link>
                         </td>
                       </tr>

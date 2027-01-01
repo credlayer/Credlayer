@@ -49,7 +49,11 @@ class Scorer:
         )
         self._freshness(wallets, thresholds, factors_by_wallet)
         self._repeated(
-            wallets, thresholds, factors_by_wallet, cluster_edges, synchronized_programs
+            wallets,
+            thresholds,
+            factors_by_wallet,
+            cluster_edges,
+            synchronized_programs,
         )
         self._fan_patterns(wallets, thresholds, factors_by_wallet, cluster_edges)
         self._history(wallets, thresholds, factors_by_wallet)
@@ -341,9 +345,14 @@ class Scorer:
         for wallet in wallets:
             for tx in self._usable_transactions(wallet):
                 patterns = []
-                if tx.program_ids and not all(
-                    program_id in _GENERIC_PROGRAM_IDS for program_id in tx.program_ids
-                ) and tuple(tx.program_ids) not in synchronized_programs:
+                if (
+                    tx.program_ids
+                    and not all(program_id in _GENERIC_PROGRAM_IDS for program_id in tx.program_ids)
+                    and (
+                        tuple(tx.program_ids) not in synchronized_programs
+                        or wallet.funding_status == "funded_by_known_service"
+                    )
+                ):
                     patterns.append(("program_sequence", *tx.program_ids))
                 amounts = (
                     [transfer.amount for transfer in self._usable_transfers(wallet, tx)]

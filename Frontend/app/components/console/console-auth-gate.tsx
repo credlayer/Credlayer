@@ -12,7 +12,9 @@ export function ConsoleAuthGate({ children }: { children: React.ReactNode }) {
         className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground"
         aria-live="polite"
       >
-        <p className="text-sm text-muted-foreground">Verifying wallet session…</p>
+        <p className="text-sm text-muted-foreground">
+          Verifying wallet session…
+        </p>
       </main>
     );
   }

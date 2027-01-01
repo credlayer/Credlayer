@@ -111,7 +111,7 @@ export function TrustScoreLiveDemo() {
     ? String(connectedWallet.account.address)
     : null;
   const [flowState, setFlowState] = useState<FlowState>(
-    walletAddress ? "wallet" : "disconnected",
+    walletAddress ? "wallet" : "disconnected"
   );
   const [result, setResult] = useState<AttestationResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -148,11 +148,13 @@ export function TrustScoreLiveDemo() {
     }
 
     console.log(`[Wallet Flow] Wallet connected: ${walletAddress}`);
-    
+
     // Check LOCAL cache first for instant display
     const cached = loadCachedResult(walletAddress);
     if (cached) {
-      console.log(`[Wallet Flow] Found cached attestation, displaying immediately`)
+      console.log(
+        `[Wallet Flow] Found cached attestation, displaying immediately`
+      );
       setLastKnownResult(cached);
       setFlowState("success");
       // Don't return — still check backend to verify cache is up-to-date
@@ -172,7 +174,7 @@ export function TrustScoreLiveDemo() {
         const checkUrl = apiClient.getUri({
           url: `/scores/${encodeURIComponent(walletAddress)}/attestation/check`,
         });
-        
+
         const checkResponse = await fetch(checkUrl, {
           method: "GET",
           headers: {
@@ -182,7 +184,9 @@ export function TrustScoreLiveDemo() {
         });
 
         if (checkResponse.ok) {
-          const checkPayload = (await checkResponse.json().catch(() => ({}))) as {
+          const checkPayload = (await checkResponse
+            .json()
+            .catch(() => ({}))) as {
             success?: boolean;
             exists?: boolean;
             attestation?: {
@@ -202,24 +206,43 @@ export function TrustScoreLiveDemo() {
           console.log(`[Wallet Flow] Check response:`, checkPayload);
 
           // If attestation exists on-chain, display it immediately
-          if (checkPayload.success && checkPayload.exists && checkPayload.attestation) {
+          if (
+            checkPayload.success &&
+            checkPayload.exists &&
+            checkPayload.attestation
+          ) {
             const trustScore = Number(checkPayload.attestation.trustScore ?? 0);
-            const riskLevel = String(checkPayload.attestation.riskLevel ?? "unknown").toUpperCase();
+            const riskLevel = String(
+              checkPayload.attestation.riskLevel ?? "unknown"
+            ).toUpperCase();
 
             if (Number.isFinite(trustScore) && riskLevel) {
-              console.log(`[Wallet Flow] Existing wallet found - trustScore: ${trustScore}, riskLevel: ${riskLevel}`);
-              
+              console.log(
+                `[Wallet Flow] Existing wallet found - trustScore: ${trustScore}, riskLevel: ${riskLevel}`
+              );
+
               // Merge with cached data to preserve all fields
               const existingResult: AttestationResult = {
                 walletAddress,
-                score: { 
-                  trustScore, 
+                score: {
+                  trustScore,
                   riskLevel,
-                  trustLevel: checkPayload.attestation.trustLevel || cached?.score.trustLevel,
-                  confidence: checkPayload.attestation.confidence ?? cached?.score.confidence,
-                  fraudProbability: checkPayload.attestation.fraudProbability ?? cached?.score.fraudProbability,
-                  network: checkPayload.attestation.network || cached?.score.network || "solana",
-                  explanation: checkPayload.attestation.explanation || cached?.score.explanation,
+                  trustLevel:
+                    checkPayload.attestation.trustLevel ||
+                    cached?.score.trustLevel,
+                  confidence:
+                    checkPayload.attestation.confidence ??
+                    cached?.score.confidence,
+                  fraudProbability:
+                    checkPayload.attestation.fraudProbability ??
+                    cached?.score.fraudProbability,
+                  network:
+                    checkPayload.attestation.network ||
+                    cached?.score.network ||
+                    "solana",
+                  explanation:
+                    checkPayload.attestation.explanation ||
+                    cached?.score.explanation,
                   address: cached?.score.address,
                 },
                 attestation: {
@@ -228,7 +251,9 @@ export function TrustScoreLiveDemo() {
                   trustScore,
                   riskLevel,
                 },
-                attestationPda: checkPayload.attestation.attestationPda || cached?.attestationPda,
+                attestationPda:
+                  checkPayload.attestation.attestationPda ||
+                  cached?.attestationPda,
                 txHash: checkPayload.attestation.txHash || cached?.txHash,
                 timestamp: Date.now(),
               };
@@ -243,18 +268,23 @@ export function TrustScoreLiveDemo() {
 
         // No existing attestation found on backend
         console.log(`[Wallet Flow] New wallet - no existing attestation found`);
-        
+
         // Only show "Assess Wallet" if we don't have cached data
         if (!cached) {
           setFlowState("wallet"); // Show the wallet assessment button
         } else {
-          console.log(`[Wallet Flow] Keeping cached data even though backend returned no attestation`);
+          console.log(
+            `[Wallet Flow] Keeping cached data even though backend returned no attestation`
+          );
           // Keep showing cached data and stay in success state
         }
       } catch (error) {
         if (controller.signal.aborted) return;
-        console.error(`[Wallet Flow] Error checking existing attestation:`, error);
-        
+        console.error(
+          `[Wallet Flow] Error checking existing attestation:`,
+          error
+        );
+
         // On error, only show button if we don't have cached data
         if (!cached) {
           setFlowState("wallet");
@@ -276,7 +306,9 @@ export function TrustScoreLiveDemo() {
     if (!walletAddress || requestController.current) return;
 
     console.log(`[Wallet Flow] User clicked wallet assessment`);
-    console.log(`[Wallet Flow] Creating attestation for wallet: ${walletAddress}`);
+    console.log(
+      `[Wallet Flow] Creating attestation for wallet: ${walletAddress}`
+    );
 
     const controller = new AbortController();
     requestController.current = controller;
@@ -291,12 +323,12 @@ export function TrustScoreLiveDemo() {
 
     try {
       // Create the attestation (we already checked existence on wallet connection)
-      console.log(`[Wallet Flow] Creating new attestation`)
+      console.log(`[Wallet Flow] Creating new attestation`);
       setFlowState("scoring");
       const url = apiClient.getUri({
         url: `/scores/${encodeURIComponent(walletAddress)}/attestation`,
       });
-      
+
       const response = await fetch(url, {
         method: "POST",
         headers: {
@@ -306,7 +338,7 @@ export function TrustScoreLiveDemo() {
         signal: controller.signal,
       });
 
-      console.log(`[Wallet Flow] POST response status: ${response.status}`)
+      console.log(`[Wallet Flow] POST response status: ${response.status}`);
 
       const payload = (await response.json().catch(() => ({}))) as {
         success?: boolean;
@@ -334,33 +366,37 @@ export function TrustScoreLiveDemo() {
         message?: string;
       };
 
-      console.log(`[Wallet Flow] Response payload:`, payload)
+      console.log(`[Wallet Flow] Response payload:`, payload);
 
       // Handle success (200 OK with success: true)
       if (response.ok && payload.success === true) {
         const trustScore = Number(
-          payload.attestation?.trustScore ?? 
-          payload.score?.trustScore ?? 
-          payload.score?.trust_score ?? 0,
+          payload.attestation?.trustScore ??
+            payload.score?.trustScore ??
+            payload.score?.trust_score ??
+            0
         );
         const riskLevel = String(
           payload.attestation?.riskLevel ??
-          payload.score?.riskLevel ?? 
-          payload.score?.risk_level ?? "unknown",
+            payload.score?.riskLevel ??
+            payload.score?.risk_level ??
+            "unknown"
         ).toUpperCase();
 
         if (!Number.isFinite(trustScore) || !riskLevel) {
           throw new Error("verification");
         }
 
-        console.log(`[Wallet Flow] SUCCESS - Attestation created/verified`)
-        console.log(`[Wallet Flow] Trust Score: ${trustScore}, Risk Level: ${riskLevel}`)
+        console.log(`[Wallet Flow] SUCCESS - Attestation created/verified`);
+        console.log(
+          `[Wallet Flow] Trust Score: ${trustScore}, Risk Level: ${riskLevel}`
+        );
 
         const finalResult: AttestationResult = {
           walletAddress,
-          score: { 
+          score: {
             address: payload.score?.address,
-            trustScore, 
+            trustScore,
             trustLevel: payload.score?.trustLevel,
             riskLevel,
             confidence: payload.score?.confidence,
@@ -386,8 +422,9 @@ export function TrustScoreLiveDemo() {
       }
 
       // Otherwise, treat as error
-      const detail = payload.detail || payload.error || payload.message || "attestation";
-      console.log(`[Wallet Flow] ERROR - ${detail}`)
+      const detail =
+        payload.detail || payload.error || payload.message || "attestation";
+      console.log(`[Wallet Flow] ERROR - ${detail}`);
       throw new Error(typeof detail === "string" ? detail : "attestation");
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -449,7 +486,8 @@ export function TrustScoreLiveDemo() {
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
             Request a wallet risk assessment and optionally create a Solana
-            attestation. The result supports human review and does not prove Sybil activity.
+            attestation. The result supports human review and does not prove
+            Sybil activity.
           </p>
         </div>
 
@@ -484,7 +522,10 @@ export function TrustScoreLiveDemo() {
               aria-hidden={isProcessing ? "false" : undefined}
             >
               {isProcessing && (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
               )}
               {isProcessing
                 ? "Working on your verification..."
@@ -501,15 +542,18 @@ export function TrustScoreLiveDemo() {
           >
             {currentSteps.map((step) => {
               const currentIndex = currentSteps.findIndex(
-                (item) => item.state === flowState,
+                (item) => item.state === flowState
               );
               const stepIndex = currentSteps.findIndex(
-                (item) => item.state === step.state,
+                (item) => item.state === step.state
               );
               const complete = stepIndex < currentIndex;
               const current = step.state === flowState;
               return (
-                <li key={step.state} className="flex items-center gap-3 text-sm">
+                <li
+                  key={step.state}
+                  className="flex items-center gap-3 text-sm"
+                >
                   {complete ? (
                     <Check className="size-4 text-primary" aria-hidden="true" />
                   ) : current ? (
@@ -581,7 +625,7 @@ export function TrustScoreLiveDemo() {
                 </p>
               </div>
             </div>
-            
+
             {/* Additional Details */}
             <div className="grid grid-cols-1 gap-4 border-b border-border py-5 sm:grid-cols-2">
               {displayedResult.score.confidence !== undefined && (
@@ -701,19 +745,38 @@ export function TrustScoreLiveDemo() {
                         signal: controller.signal,
                       });
                       if (checkResponse.ok) {
-                        const checkPayload = await checkResponse.json().catch(() => ({})) as {
+                        const checkPayload = (await checkResponse
+                          .json()
+                          .catch(() => ({}))) as {
                           success?: boolean;
                           exists?: boolean;
-                          attestation?: { trustScore?: number; riskLevel?: string; verified?: boolean; };
+                          attestation?: {
+                            trustScore?: number;
+                            riskLevel?: string;
+                            verified?: boolean;
+                          };
                         };
-                        if (checkPayload.success && checkPayload.exists && checkPayload.attestation) {
-                          const trustScore = Number(checkPayload.attestation.trustScore ?? 0);
-                          const riskLevel = String(checkPayload.attestation.riskLevel ?? "unknown").toUpperCase();
+                        if (
+                          checkPayload.success &&
+                          checkPayload.exists &&
+                          checkPayload.attestation
+                        ) {
+                          const trustScore = Number(
+                            checkPayload.attestation.trustScore ?? 0
+                          );
+                          const riskLevel = String(
+                            checkPayload.attestation.riskLevel ?? "unknown"
+                          ).toUpperCase();
                           if (Number.isFinite(trustScore) && riskLevel) {
                             const refreshedResult: AttestationResult = {
                               walletAddress: currentWallet,
                               score: { trustScore, riskLevel },
-                              attestation: { verified: true, alreadyExisted: true, trustScore, riskLevel },
+                              attestation: {
+                                verified: true,
+                                alreadyExisted: true,
+                                trustScore,
+                                riskLevel,
+                              },
                               timestamp: Date.now(),
                             };
                             setLastKnownResult(refreshedResult);
@@ -754,4 +817,3 @@ export function TrustScoreLiveDemo() {
     </section>
   );
 }
-

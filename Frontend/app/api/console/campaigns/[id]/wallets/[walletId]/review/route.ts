@@ -16,7 +16,7 @@ const ALLOWED_DECISIONS = new Set(REVIEW_DECISIONS.map((item) => item.value));
 
 export async function PATCH(
   request: Request,
-  context: { params: Promise<{ id: string; walletId: string }> },
+  context: { params: Promise<{ id: string; walletId: string }> }
 ) {
   return runRoute(async () => {
     assertSameOrigin(request);
@@ -32,14 +32,14 @@ export async function PATCH(
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "decision must be approve, flag, exclude_pending_review, or unknown.",
+        "decision must be approve, flag, exclude_pending_review, or unknown."
       );
     }
     if (typeof body.rationale !== "string") {
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "rationale must be a string.",
+        "rationale must be a string."
       );
     }
     const rationale = body.rationale.trim();
@@ -47,7 +47,7 @@ export async function PATCH(
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "rationale must contain between 1 and 4000 characters.",
+        "rationale must contain between 1 and 4000 characters."
       );
     }
 
@@ -57,7 +57,7 @@ export async function PATCH(
       {
         method: "PATCH",
         body: { decision: body.decision, rationale },
-      },
+      }
     );
     return okResponse(wallet);
   });

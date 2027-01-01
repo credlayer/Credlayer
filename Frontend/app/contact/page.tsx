@@ -26,17 +26,23 @@ export default function ContactPage() {
               Get in Touch
             </h1>
             <p className="text-lg text-muted-foreground">
-              Have questions? We'd love to hear from you. Send us a message and we'll respond as soon as possible
+              Have questions? We&apos;d love to hear from you. Send us a message
+              and we&apos;ll respond as soon as possible
             </p>
           </div>
 
           {/* Contact Form */}
           <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-8 shadow-card">
-            <h2 className="text-2xl font-bold mb-6 text-foreground">Send us a message</h2>
+            <h2 className="text-2xl font-bold mb-6 text-foreground">
+              Send us a message
+            </h2>
             <form className="space-y-6">
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <label htmlFor="firstName" className="block text-sm font-medium mb-2 text-foreground">
+                  <label
+                    htmlFor="firstName"
+                    className="block text-sm font-medium mb-2 text-foreground"
+                  >
                     First Name
                   </label>
                   <input
@@ -48,7 +54,10 @@ export default function ContactPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="lastName" className="block text-sm font-medium mb-2 text-foreground">
+                  <label
+                    htmlFor="lastName"
+                    className="block text-sm font-medium mb-2 text-foreground"
+                  >
                     Last Name
                   </label>
                   <input
@@ -62,7 +71,10 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium mb-2 text-foreground">
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-medium mb-2 text-foreground"
+                >
                   Email Address
                 </label>
                 <input
@@ -75,7 +87,10 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="company" className="block text-sm font-medium mb-2 text-foreground">
+                <label
+                  htmlFor="company"
+                  className="block text-sm font-medium mb-2 text-foreground"
+                >
                   Company (Optional)
                 </label>
                 <input
@@ -88,7 +103,10 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="inquiryType" className="block text-sm font-medium mb-2 text-foreground">
+                <label
+                  htmlFor="inquiryType"
+                  className="block text-sm font-medium mb-2 text-foreground"
+                >
                   Inquiry Type
                 </label>
                 <select
@@ -105,7 +123,10 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="message" className="block text-sm font-medium mb-2 text-foreground">
+                <label
+                  htmlFor="message"
+                  className="block text-sm font-medium mb-2 text-foreground"
+                >
                   Message
                 </label>
                 <textarea

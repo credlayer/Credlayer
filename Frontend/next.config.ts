@@ -16,7 +16,7 @@ try {
   parsedBackendUrl = new URL(backendUrlWithProtocol);
 } catch {
   throw new Error(
-    "BACKEND_URL must be a valid backend URL, for example https://api.example.com.",
+    "BACKEND_URL must be a valid backend URL, for example https://api.example.com."
   );
 }
 if (
@@ -28,7 +28,7 @@ if (
   parsedBackendUrl.hash
 ) {
   throw new Error(
-    "BACKEND_URL must use HTTP or HTTPS and must not contain credentials, a query, or a fragment.",
+    "BACKEND_URL must use HTTP or HTTPS and must not contain credentials, a query, or a fragment."
   );
 }
 const backendOrigin = `${parsedBackendUrl.origin}${parsedBackendUrl.pathname}`
@@ -40,7 +40,10 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
   {
     key: "Content-Security-Policy-Report-Only",
     value: [
@@ -68,13 +71,25 @@ const nextConfig: NextConfig = {
     return [
       // Legacy workspace URLs map to the launchpad console modules.
       { source: "/app/dashboard", destination: "/app", permanent: true },
-      { source: "/app/analysis", destination: "/app/screening", permanent: true },
+      {
+        source: "/app/analysis",
+        destination: "/app/screening",
+        permanent: true,
+      },
       { source: "/app/agents", destination: "/app/clusters", permanent: true },
-      { source: "/app/credentials", destination: "/app/attestations", permanent: true },
+      {
+        source: "/app/credentials",
+        destination: "/app/attestations",
+        permanent: true,
+      },
       { source: "/app/activity", destination: "/developers", permanent: true },
       { source: "/app/profile", destination: "/app", permanent: true },
       { source: "/app/settings", destination: "/app", permanent: true },
-      { source: "/developers/dashboard", destination: "/developers", permanent: true },
+      {
+        source: "/developers/dashboard",
+        destination: "/developers",
+        permanent: true,
+      },
       { source: "/dev", destination: "/developers", permanent: true },
     ];
   },

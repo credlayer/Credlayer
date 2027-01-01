@@ -8,10 +8,15 @@ interface BadgeProps {
   className?: string;
 }
 
-export function Badge({ children, tone = "default", className = "" }: BadgeProps) {
+export function Badge({
+  children,
+  tone = "default",
+  className = "",
+}: BadgeProps) {
   const toneStyles = {
     green: "border-primary/30 bg-primary/10 text-primary",
-    amber: "border-amber-500/30 bg-amber-400/10 text-amber-600 dark:text-amber-400",
+    amber:
+      "border-amber-500/30 bg-amber-400/10 text-amber-600 dark:text-amber-400",
     default: "border-border bg-card text-muted-foreground",
   };
 

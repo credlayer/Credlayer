@@ -11,7 +11,12 @@ interface PageLayoutProps {
   showBackLink?: boolean;
 }
 
-export function PageLayout({ children, title, description, showBackLink = true }: PageLayoutProps) {
+export function PageLayout({
+  children,
+  title,
+  description,
+  showBackLink = true,
+}: PageLayoutProps) {
   return (
     <>
       <Header />
@@ -22,9 +27,7 @@ export function PageLayout({ children, title, description, showBackLink = true }
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
               {title}
             </h1>
-            <p className="text-lg text-muted-foreground">
-              {description}
-            </p>
+            <p className="text-lg text-muted-foreground">{description}</p>
           </div>
 
           {/* Page Content */}

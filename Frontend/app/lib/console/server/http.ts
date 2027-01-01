@@ -5,7 +5,7 @@ import { ConsoleError } from "./errors";
 export function okResponse<T>(data: T, status = 200): NextResponse {
   return NextResponse.json(
     { success: true, data, timestamp: new Date().toISOString() },
-    { status, headers: { "Cache-Control": "no-store" } },
+    { status, headers: { "Cache-Control": "no-store" } }
   );
 }
 

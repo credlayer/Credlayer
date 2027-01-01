@@ -291,9 +291,11 @@ class SolanaWalletSignalProvider:
         )
         funding = await self._funding_resolver.resolve(
             address,
-            lambda candidate: asyncio.sleep(0, result=root_history)
-            if candidate == address
-            else self._cached_funding_history(candidate),
+            lambda candidate: (
+                asyncio.sleep(0, result=root_history)
+                if candidate == address
+                else self._cached_funding_history(candidate)
+            ),
         )
         result.funding_status = funding.status
         result.funding_reason = funding.reason
@@ -393,9 +395,7 @@ class SolanaWalletSignalProvider:
     async def _fetch_funding_history(self, address: str) -> FundingHistory:
         signatures, exhausted = await self._signature_history(address)
         signature_ids = [
-            item["signature"]
-            for item in signatures
-            if isinstance(item.get("signature"), str)
+            item["signature"] for item in signatures if isinstance(item.get("signature"), str)
         ]
         if len(signature_ids) != len(signatures):
             return FundingHistory([], complete=False, reason="unsupported")
@@ -436,9 +436,7 @@ class SolanaWalletSignalProvider:
             chunk_results = await asyncio.gather(*(self._batch_chunk(chunk) for chunk in chunks))
         except _BatchUnsupported:
             return list(
-                await asyncio.gather(
-                    *(self._single_transaction(sig) for sig in signatures)
-                )
+                await asyncio.gather(*(self._single_transaction(sig) for sig in signatures))
             )
         return [item for chunk in chunk_results for item in chunk]
 

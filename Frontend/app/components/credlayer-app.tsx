@@ -45,7 +45,8 @@ export default function CredLayerApp() {
   if (pathname === "/app/settings") return <SettingsPage />;
 
   // Developer portal pages
-  if (pathname === "/developers/dashboard" || pathname === "/developers") return <DeveloperDashboardPage />;
+  if (pathname === "/developers/dashboard" || pathname === "/developers")
+    return <DeveloperDashboardPage />;
   if (pathname === "/developers/api-keys") return <ApiKeysPage />;
   if (pathname === "/developers/docs") return <DocumentationPage />;
   if (pathname === "/developers/sdk") return <SdkPage />;

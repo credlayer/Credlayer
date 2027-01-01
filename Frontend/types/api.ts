@@ -47,23 +47,28 @@ export interface PaginationParams {
   page?: number;
   page_size?: number;
   sort_by?: string;
-  sort_order?: 'asc' | 'desc';
+  sort_order?: "asc" | "desc";
 }
 
 export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
-  [ApiErrorCode.UNAUTHORIZED]: 'Please connect your wallet to continue.',
-  [ApiErrorCode.FORBIDDEN]: 'You do not have permission to access this resource.',
-  [ApiErrorCode.NOT_FOUND]: 'The requested resource was not found.',
-  [ApiErrorCode.TIMEOUT]: 'Request timed out. Please try again.',
-  [ApiErrorCode.CONFLICT]: 'A conflict occurred. Please try again.',
-  [ApiErrorCode.RATE_LIMIT]: 'Too many requests. Please wait a moment and try again.',
-  [ApiErrorCode.SERVER_ERROR]: 'An error occurred on our end. Please try again later.',
-  [ApiErrorCode.BAD_GATEWAY]: 'Service temporarily unavailable. Please try again.',
-  [ApiErrorCode.SERVICE_UNAVAILABLE]: 'Service is currently unavailable. Please try again later.',
+  [ApiErrorCode.UNAUTHORIZED]: "Please connect your wallet to continue.",
+  [ApiErrorCode.FORBIDDEN]:
+    "You do not have permission to access this resource.",
+  [ApiErrorCode.NOT_FOUND]: "The requested resource was not found.",
+  [ApiErrorCode.TIMEOUT]: "Request timed out. Please try again.",
+  [ApiErrorCode.CONFLICT]: "A conflict occurred. Please try again.",
+  [ApiErrorCode.RATE_LIMIT]:
+    "Too many requests. Please wait a moment and try again.",
+  [ApiErrorCode.SERVER_ERROR]:
+    "An error occurred on our end. Please try again later.",
+  [ApiErrorCode.BAD_GATEWAY]:
+    "Service temporarily unavailable. Please try again.",
+  [ApiErrorCode.SERVICE_UNAVAILABLE]:
+    "Service is currently unavailable. Please try again later.",
 };
 
 export interface HealthCheck {
-  status: 'healthy' | 'degraded' | 'unhealthy';
+  status: "healthy" | "degraded" | "unhealthy";
   version: string;
   timestamp: string;
   services?: {

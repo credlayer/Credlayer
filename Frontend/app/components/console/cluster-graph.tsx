@@ -30,7 +30,7 @@ function ellipsePoint(
   cx: number,
   cy: number,
   rx: number,
-  ry: number,
+  ry: number
 ) {
   const angle = -Math.PI / 2 + (index / Math.max(count, 1)) * Math.PI * 2;
   return {
@@ -82,13 +82,22 @@ export function ClusterGraph({
   }));
   const externalNodes = shownExternal.map((address, index) => ({
     address,
-    ...ellipsePoint(index, shownExternal.length, cx, cy, externalRx, externalRy),
+    ...ellipsePoint(
+      index,
+      shownExternal.length,
+      cx,
+      cy,
+      externalRx,
+      externalRy
+    ),
   }));
 
   const description =
     `Cluster of ${cluster.members.length} screened wallets linked by ` +
     `${cluster.sharedSignals.length} shared signal${cluster.sharedSignals.length === 1 ? "" : "s"}: ` +
-    cluster.sharedSignals.map((signal) => signal.name.replace(/_/g, " ")).join(", ") +
+    cluster.sharedSignals
+      .map((signal) => signal.name.replace(/_/g, " "))
+      .join(", ") +
     (externalAddresses.length
       ? `. ${externalAddresses.length} additional address${externalAddresses.length === 1 ? "" : "es"} appear in the evidence outside the submitted cohort.`
       : ". No external addresses appear in the evidence.");
@@ -290,7 +299,8 @@ export function ClusterGraph({
             className="size-2.5 rounded-full border"
             style={{
               borderColor: "var(--primary)",
-              backgroundColor: "color-mix(in srgb, var(--primary) 15%, transparent)",
+              backgroundColor:
+                "color-mix(in srgb, var(--primary) 15%, transparent)",
             }}
             aria-hidden="true"
           />

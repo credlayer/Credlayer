@@ -4,27 +4,36 @@ if (typeof globalThis.DisposableStack === "undefined") {
     private stack: Array<() => void> = [];
     private disposed = false;
 
-    use<T extends { [Symbol.dispose]?: () => void } | null | undefined>(value: T): T {
-      if (this.disposed) throw new ReferenceError("Cannot add to a disposed stack.");
-      if (value != null && typeof (value as any)[Symbol.dispose] === "function") {
+    use<T extends { [Symbol.dispose]?: () => void } | null | undefined>(
+      value: T
+    ): T {
+      if (this.disposed)
+        throw new ReferenceError("Cannot add to a disposed stack.");
+      if (
+        value != null &&
+        typeof (value as any)[Symbol.dispose] === "function"
+      ) {
         this.stack.push(() => (value as any)[Symbol.dispose]());
       }
       return value;
     }
 
     adopt<T>(value: T, onDispose: (value: T) => void): T {
-      if (this.disposed) throw new ReferenceError("Cannot add to a disposed stack.");
+      if (this.disposed)
+        throw new ReferenceError("Cannot add to a disposed stack.");
       this.stack.push(() => onDispose(value));
       return value;
     }
 
     defer(onDispose: () => void): void {
-      if (this.disposed) throw new ReferenceError("Cannot add to a disposed stack.");
+      if (this.disposed)
+        throw new ReferenceError("Cannot add to a disposed stack.");
       this.stack.push(onDispose);
     }
 
     move(): DisposableStack {
-      if (this.disposed) throw new ReferenceError("Cannot move a disposed stack.");
+      if (this.disposed)
+        throw new ReferenceError("Cannot move a disposed stack.");
       const newStack = new DisposableStack();
       newStack.stack = this.stack;
       this.stack = [];
@@ -46,7 +55,10 @@ if (typeof globalThis.DisposableStack === "undefined") {
       }
       if (errors.length > 0) {
         // Technically should throw SuppressedError but this is a minimal polyfill
-        throw new Error("Errors occurred during disposal: " + errors.map(e => String(e)).join(", "));
+        throw new Error(
+          "Errors occurred during disposal: " +
+            errors.map((e) => String(e)).join(", ")
+        );
       }
     }
 

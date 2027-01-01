@@ -2,8 +2,8 @@
  * Hook for fetching trust scores
  */
 
-import useSWR from 'swr';
-import { apiClient, unwrap, type ApiEnvelope } from '../api-client';
+import useSWR from "swr";
+import { apiClient, unwrap, type ApiEnvelope } from "../api-client";
 
 export interface TrustScore {
   address: string;
@@ -22,7 +22,9 @@ export interface TrustScore {
  * Fetch trust score for a wallet address
  */
 async function fetchTrustScore(address: string): Promise<TrustScore> {
-  const response = await apiClient.get<ApiEnvelope<TrustScore>>(`/scores/${address}`);
+  const response = await apiClient.get<ApiEnvelope<TrustScore>>(
+    `/scores/${address}`
+  );
   return unwrap(response.data);
 }
 

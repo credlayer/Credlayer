@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   return runRoute(async () => {
     const keys = await sessionBackendRequest<ApiKeyRecord[]>(
       request,
-      "/api/v1/api-keys",
+      "/api/v1/api-keys"
     );
     return okResponse(keys);
   });
@@ -42,33 +42,30 @@ export async function POST(request: Request) {
         throw new ConsoleError(
           "VALIDATION_ERROR",
           400,
-          "permissions must be an object.",
+          "permissions must be an object."
         );
       }
       permissions = body.permissions as Record<string, unknown>;
     }
 
-    const created = await backendRequest<ApiKeyWithSecret>(
-      "/api/v1/api-keys",
-      {
-        method: "POST",
-        body: { name, permissions },
-        headers: createSessionBackendHeaders(session.token, session.origin),
-      },
-    );
+    const created = await backendRequest<ApiKeyWithSecret>("/api/v1/api-keys", {
+      method: "POST",
+      body: { name, permissions },
+      headers: createSessionBackendHeaders(session.token, session.origin),
+    });
 
     if (typeof created.key !== "string" || !created.key.startsWith("sk_")) {
       throw new ConsoleError(
         "BACKEND_ERROR",
         502,
-        "The backend did not return a usable API key secret.",
+        "The backend did not return a usable API key secret."
       );
     }
     if (created.ownerWallet !== session.walletAddress) {
       throw new ConsoleError(
         "BACKEND_INVALID_RESPONSE",
         502,
-        "The backend returned an API key for a different wallet.",
+        "The backend returned an API key for a different wallet."
       );
     }
 

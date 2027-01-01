@@ -130,8 +130,10 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
                 Read wallet risk attestations from Solana
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                The CredLayer SDK is a prototype for reading wallet risk attestations from Solana.
-                Payload decoding and revocation handling are incomplete; do not use it as a production security decision.
+                The CredLayer SDK is a prototype for reading wallet risk
+                attestations from Solana. Payload decoding and revocation
+                handling are incomplete; do not use it as a production security
+                decision.
               </p>
             </div>
             <Code2 className="size-8 text-primary" />
@@ -150,7 +152,8 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
             <Shield className="size-5 text-primary mb-3" />
             <h3 className="font-semibold mb-2">On-Chain Verification</h3>
             <p className="text-sm text-muted-foreground">
-              Read available assessment records directly from configured Solana accounts.
+              Read available assessment records directly from configured Solana
+              accounts.
             </p>
           </StyledCard>
 
@@ -158,9 +161,15 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
             <CheckCircle2 className="size-5 text-primary mb-3" />
             <h3 className="font-semibold mb-2">Simple Integration</h3>
             <p className="text-sm text-muted-foreground">
-              Two methods: <code className="text-xs bg-accent px-1 py-0.5 rounded">getScore()</code> for 
-              full data and <code className="text-xs bg-accent px-1 py-0.5 rounded">isApproved()</code> for 
-              quick access control.
+              Two methods:{" "}
+              <code className="text-xs bg-accent px-1 py-0.5 rounded">
+                getScore()
+              </code>{" "}
+              for full data and{" "}
+              <code className="text-xs bg-accent px-1 py-0.5 rounded">
+                isApproved()
+              </code>{" "}
+              for quick access control.
             </p>
           </StyledCard>
 
@@ -168,8 +177,8 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
             <Code2 className="size-5 text-primary mb-3" />
             <h3 className="font-semibold mb-2">TypeScript Native</h3>
             <p className="text-sm text-muted-foreground">
-              Fully typed interfaces for CredLayerScore with IntelliSense support 
-              in VS Code and other editors.
+              Fully typed interfaces for CredLayerScore with IntelliSense
+              support in VS Code and other editors.
             </p>
           </StyledCard>
         </div>
@@ -177,7 +186,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
         {/* Code Examples */}
         <div className="space-y-5">
           <h2 className="text-xl font-semibold">Code Examples</h2>
-          
+
           {codeExamples.map((example, index) => (
             <StyledCard key={index}>
               <div className="flex items-center justify-between mb-4">
@@ -213,41 +222,49 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
           <h2 className="text-xl font-semibold mb-4 border-b border-primary/20 pb-3">
             API Reference
           </h2>
-          
+
           <div className="space-y-6">
             <div>
               <h3 className="font-semibold mb-2 flex items-center gap-2">
-                <code className="text-sm bg-accent px-2 py-1 rounded">CredLayerClient</code>
+                <code className="text-sm bg-accent px-2 py-1 rounded">
+                  CredLayerClient
+                </code>
               </h3>
               <p className="text-sm text-muted-foreground mb-3">
-                Main prototype client class for reading on-chain wallet risk assessments.
+                Main prototype client class for reading on-chain wallet risk
+                assessments.
               </p>
-              
+
               <div className="space-y-3 ml-4">
                 <div>
                   <code className="text-xs bg-background border border-border px-2 py-1 rounded">
                     constructor(rpcUrl?, credentialPdaStr?, schemaPdaStr?)
                   </code>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Initialize the client. All parameters are optional and default to Devnet settings.
+                    Initialize the client. All parameters are optional and
+                    default to Devnet settings.
                   </p>
                 </div>
 
                 <div>
                   <code className="text-xs bg-background border border-border px-2 py-1 rounded">
-                    getScore(walletAddress: string | PublicKey): Promise&lt;CredLayerScore | null&gt;
+                    getScore(walletAddress: string | PublicKey):
+                    Promise&lt;CredLayerScore | null&gt;
                   </code>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Fetches available wallet risk data including trustScore, riskLevel, and isValid flag.
+                    Fetches available wallet risk data including trustScore,
+                    riskLevel, and isValid flag.
                   </p>
                 </div>
 
                 <div>
                   <code className="text-xs bg-background border border-border px-2 py-1 rounded">
-                    isApproved(walletAddress: string, minimumScore?: number): Promise&lt;boolean&gt;
+                    isApproved(walletAddress: string, minimumScore?: number):
+                    Promise&lt;boolean&gt;
                   </code>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Returns true if score exists, is valid (not revoked), and meets minimumScore (defaults to 800).
+                    Returns true if score exists, is valid (not revoked), and
+                    meets minimumScore (defaults to 800).
                   </p>
                 </div>
               </div>
@@ -255,19 +272,22 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
 
             <div>
               <h3 className="font-semibold mb-2 flex items-center gap-2">
-                <code className="text-sm bg-accent px-2 py-1 rounded">CredLayerScore</code>
+                <code className="text-sm bg-accent px-2 py-1 rounded">
+                  CredLayerScore
+                </code>
               </h3>
               <p className="text-sm text-muted-foreground mb-3">
                 Interface for trust score data returned by getScore().
               </p>
-              
+
               <div className="space-y-2 ml-4">
                 <div className="flex items-start gap-2">
                   <code className="text-xs bg-background border border-border px-2 py-1 rounded">
                     trustScore: number
                   </code>
                   <span className="text-xs text-muted-foreground">
-                    Wallet risk value returned by the configured assessment workflow
+                    Wallet risk value returned by the configured assessment
+                    workflow
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -275,7 +295,8 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
                     riskLevel: string
                   </code>
                   <span className="text-xs text-muted-foreground">
-                    Categorical risk: &quot;LOW&quot;, &quot;MEDIUM&quot;, &quot;HIGH&quot;
+                    Categorical risk: &quot;LOW&quot;, &quot;MEDIUM&quot;,
+                    &quot;HIGH&quot;
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -296,7 +317,7 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
           <h2 className="text-xl font-semibold mb-4 border-b border-primary/20 pb-3">
             Common Use Cases
           </h2>
-          
+
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-border bg-background/50 p-4">
               <h4 className="font-medium mb-2">Solana Launchpads</h4>
@@ -315,14 +336,16 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
             <div className="rounded-lg border border-border bg-background/50 p-4">
               <h4 className="font-medium mb-2">Sybil Investigations</h4>
               <p className="text-sm text-muted-foreground">
-                Investigate potentially coordinated wallet relationships. A score alone does not establish a Sybil cluster.
+                Investigate potentially coordinated wallet relationships. A
+                score alone does not establish a Sybil cluster.
               </p>
             </div>
 
             <div className="rounded-lg border border-border bg-background/50 p-4">
               <h4 className="font-medium mb-2">Allocation Workflows</h4>
               <p className="text-sm text-muted-foreground">
-                Combine wallet evidence with platform rules and documented reviewer decisions.
+                Combine wallet evidence with platform rules and documented
+                reviewer decisions.
               </p>
             </div>
           </div>
@@ -333,7 +356,8 @@ function TrustScoreDisplay({ walletAddress }: { walletAddress: string }) {
           <div className="text-center">
             <h2 className="text-xl font-semibold mb-2">Ready to integrate?</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Check out the full documentation and API reference for advanced usage.
+              Check out the full documentation and API reference for advanced
+              usage.
             </p>
             <Button href="/developers/docs">
               View documentation <ArrowRight className="size-4" />

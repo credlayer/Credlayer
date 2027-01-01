@@ -27,7 +27,7 @@ export async function POST(request: Request) {
         method: "POST",
         body: validation.value,
         timeoutMs: 90_000,
-      },
+      }
     );
     return okResponse(data);
   });

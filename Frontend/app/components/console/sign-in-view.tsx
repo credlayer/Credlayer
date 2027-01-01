@@ -140,7 +140,7 @@ export function SignInView() {
     const updateExpiry = () => {
       const remaining = Math.max(
         0,
-        Math.ceil((Date.parse(challenge.expiresAt) - Date.now()) / 1000),
+        Math.ceil((Date.parse(challenge.expiresAt) - Date.now()) / 1000)
       );
       setRemainingSeconds(remaining);
       setExpired(remaining === 0);
@@ -190,7 +190,7 @@ export function SignInView() {
     setError(null);
     try {
       const signature = await signMessage(
-        new TextEncoder().encode(challenge.message),
+        new TextEncoder().encode(challenge.message)
       );
       await verifyWalletSignature({
         walletAddress: challenge.walletAddress,
@@ -245,7 +245,10 @@ export function SignInView() {
               {wallets.length === 0 ? (
                 <div className="rounded-xl border border-border bg-background/60 p-4">
                   <p className="flex items-center gap-2 text-sm font-medium">
-                    <WalletCards className="size-4 text-primary" aria-hidden="true" />
+                    <WalletCards
+                      className="size-4 text-primary"
+                      aria-hidden="true"
+                    />
                     No wallet detected
                   </p>
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
@@ -269,15 +272,25 @@ export function SignInView() {
                     >
                       {wallet.icon ? (
                         // eslint-disable-next-line @next/next/no-img-element -- wallet-standard icons are data URIs
-                        <img src={wallet.icon} alt="" className="size-5 rounded" />
+                        <img
+                          src={wallet.icon}
+                          alt=""
+                          className="size-5 rounded"
+                        />
                       ) : (
-                        <WalletCards className="size-5 text-primary" aria-hidden="true" />
+                        <WalletCards
+                          className="size-5 text-primary"
+                          aria-hidden="true"
+                        />
                       )}
                       {wallet.name}
                     </button>
                   ))}
                   {changingWallet && (
-                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                    <p
+                      className="text-sm text-muted-foreground"
+                      aria-live="polite"
+                    >
                       Connecting to wallet…
                     </p>
                   )}
@@ -314,8 +327,14 @@ export function SignInView() {
               </div>
 
               {loadingChallenge && (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <p
+                  className="flex items-center gap-2 text-sm text-muted-foreground"
+                  aria-live="polite"
+                >
+                  <LoaderCircle
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
                   Requesting one-time sign-in message…
                 </p>
               )}
@@ -374,7 +393,8 @@ export function SignInView() {
               className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
             >
               <p>{error.message}</p>
-              {(error.status === 401 || error.code === "BACKEND_UNAVAILABLE") && (
+              {(error.status === 401 ||
+                error.code === "BACKEND_UNAVAILABLE") && (
                 <p className="mt-1 text-xs">
                   The challenge may be expired or the authentication service may
                   be unavailable. Request a fresh message and try again.

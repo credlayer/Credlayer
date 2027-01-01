@@ -1,4 +1,5 @@
 """Agent registration and activity tracking endpoints."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -23,14 +24,16 @@ router = APIRouter(prefix="/agents", tags=["agents"])
 # ---------------------------------------------------------------------------
 # Database models
 # ---------------------------------------------------------------------------
-from sqlalchemy import Column, String, Integer, Text, DateTime
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+
 from credlayer.db.base import Base
 
 
 class AgentDB(Base):
     __tablename__ = "agents"
-    
+
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     agent_id = Column(String(128), nullable=False, unique=True, index=True)
     owner_wallet = Column(String(64), nullable=False, index=True)
@@ -45,7 +48,7 @@ class AgentDB(Base):
 
 class AgentActivityDB(Base):
     __tablename__ = "agent_activity"
-    
+
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     agent_id = Column(String(128), nullable=False, index=True)
     activity_type = Column(String(64), nullable=False)
@@ -68,7 +71,7 @@ AgentStatus = Literal["active", "suspended", "revoked"]
 
 class Agent(CamelModel):
     """Registered agent with permissions."""
-    
+
     id: UUID
     agent_id: str
     owner_wallet: str
@@ -83,7 +86,7 @@ class Agent(CamelModel):
 
 class AgentActivity(CamelModel):
     """Single agent activity log entry."""
-    
+
     id: UUID
     agent_id: str
     activity_type: str
@@ -99,7 +102,7 @@ class AgentActivity(CamelModel):
 
 class RegisterAgentRequest(CamelModel):
     """Request body to register a new agent."""
-    
+
     agent_id: str
     owner_wallet: str
     name: str
@@ -110,6 +113,7 @@ class RegisterAgentRequest(CamelModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.post(
     "",
@@ -124,20 +128,18 @@ async def register_agent(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Agent]:
     """Register a new agent."""
-    
+
     require_session_owner(principal, body.owner_wallet)
     logger.info("register_agent", agent_id=body.agent_id)
-    
+
     # Check if agent_id already exists
-    existing = await db.execute(
-        select(AgentDB).where(AgentDB.agent_id == body.agent_id)
-    )
+    existing = await db.execute(select(AgentDB).where(AgentDB.agent_id == body.agent_id))
     if existing.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Agent ID '{body.agent_id}' already exists"
+            detail=f"Agent ID '{body.agent_id}' already exists",
         )
-    
+
     agent = AgentDB(
         agent_id=body.agent_id,
         owner_wallet=body.owner_wallet,
@@ -146,13 +148,13 @@ async def register_agent(
         permissions=body.permissions,
         status="active",
     )
-    
+
     db.add(agent)
     await db.commit()
     await db.refresh(agent)
-    
+
     logger.info("agent_registered", agent_id=agent.agent_id, id=str(agent.id))
-    
+
     return ok(Agent.model_validate(agent, from_attributes=True))
 
 
@@ -168,9 +170,9 @@ async def get_agent(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Envelope[Agent]:
     """Get agent details."""
-    
+
     logger.info("get_agent", agent_id=agent_id)
-    
+
     result = await db.execute(
         select(AgentDB).where(
             AgentDB.agent_id == agent_id,
@@ -178,13 +180,13 @@ async def get_agent(
         )
     )
     agent = result.scalar_one_or_none()
-    
+
     if not agent:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Agent not found.",
         )
-    
+
     return ok(Agent.model_validate(agent, from_attributes=True))
 
 
@@ -201,9 +203,9 @@ async def get_agent_activity(
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> Envelope[list[AgentActivity]]:
     """Get agent activity log with real request/response data."""
-    
+
     logger.info("get_agent_activity", agent_id=agent_id, limit=limit)
-    
+
     # Verify agent exists
     agent_result = await db.execute(
         select(AgentDB).where(
@@ -216,7 +218,7 @@ async def get_agent_activity(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Agent not found.",
         )
-    
+
     # Get activity log
     result = await db.execute(
         select(AgentActivityDB)
@@ -225,5 +227,5 @@ async def get_agent_activity(
         .limit(limit)
     )
     activities = result.scalars().all()
-    
+
     return ok([AgentActivity.model_validate(a, from_attributes=True) for a in activities])

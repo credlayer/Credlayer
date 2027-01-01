@@ -11,7 +11,7 @@ Find suspicious wallet relationships, see the evidence, and make better particip
 ![Frontend: Next.js](https://img.shields.io/badge/frontend-Next.js-000000)
 ![Chain: Solana](https://img.shields.io/badge/chain-Solana-9945FF)
 
-[Website](https://credlayer1.vercel.app) ·
+[Website](https://www.credlayer.org) ·
 [API docs](https://credlayer-production-2a8d1c04.up.railway.app/docs) ·
 [Colosseum](https://colosseum.com/arena/projects/credlayer-1) ·
 [GitHub](https://github.com/Zakariasisu5/Credlayer)

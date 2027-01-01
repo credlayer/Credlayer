@@ -134,11 +134,8 @@ cd ../sas
 npm install
 
 # Configure your .env file in the sas directory
-# Then create a schema
-npm run create-schema
-
-# Create a credential
-npm run create-credential
+npx ts-node src/create-schema.ts
+npx ts-node src/create-credential.ts
 ```
 
 The scripts will output the PDA addresses - copy them to your relayer `.env` file.

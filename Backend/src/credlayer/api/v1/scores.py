@@ -6,9 +6,9 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status # type: ignore
+from fastapi import APIRouter, Depends, HTTPException, status  # type: ignore
 from pydantic import Field
-from sqlalchemy.ext.asyncio import AsyncSession # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
 from credlayer.api.auth import require_api_key
 from credlayer.api.deps import get_db_session
@@ -195,8 +195,7 @@ async def screen_wallets(
             if normalized is None
             else "partial"
             if any(
-                "Transaction data was unavailable for this wallet"
-                in " ".join(wallet.limitations)
+                "Transaction data was unavailable for this wallet" in " ".join(wallet.limitations)
                 for wallet in normalized
             )
             else "ok"
@@ -282,8 +281,7 @@ def _attestation_only_assessment(address: str, evidence: AttestationEvidence) ->
         limitations.append(
             {
                 "not_found": (
-                    "No SAS attestation exists for this wallet; "
-                    "absence is not a risk signal."
+                    "No SAS attestation exists for this wallet; absence is not a risk signal."
                 ),
                 "unavailable": "SAS attestation lookup was unavailable for this wallet.",
             }.get(

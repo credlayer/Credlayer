@@ -12,7 +12,9 @@ export function ExplorerPage() {
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <Badge>Public explorer</Badge>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight">Explore the layer</h1>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight">
+              Explore the layer
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Search addresses, credentials, and protocol activity.
             </p>

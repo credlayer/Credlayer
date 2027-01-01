@@ -13,7 +13,8 @@ export function FinalCTABanner() {
 
         {/* Subtext */}
         <p className="text-lg sm:text-xl text-gray-400 mb-10 max-w-2xl mx-auto">
-          Evaluate suspicious Solana wallet activity and support fairer allocation decisions with evidence for human review.
+          Evaluate suspicious Solana wallet activity and support fairer
+          allocation decisions with evidence for human review.
         </p>
 
         {/* CTA Buttons */}

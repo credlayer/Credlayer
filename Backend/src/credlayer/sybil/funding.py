@@ -107,9 +107,9 @@ def first_incoming_transfer(
         transactions,
         key=lambda tx: (
             tx.block_index is None,
-            tx.block_index if tx.block_index is not None else (
-                tx.block_time.timestamp() if tx.block_time else float("inf")
-            ),
+            tx.block_index
+            if tx.block_index is not None
+            else (tx.block_time.timestamp() if tx.block_time else float("inf")),
             tx.signature,
         ),
     )
@@ -160,9 +160,7 @@ class FundingResolver:
         except Exception:
             return FundingResolution(status="unresolved", reason="rpc_error")
         if not history.complete:
-            return FundingResolution(
-                status="unresolved", reason=history.reason or "rpc_error"
-            )
+            return FundingResolution(status="unresolved", reason=history.reason or "rpc_error")
         first = first_incoming_transfer(address, history.transactions)
         if first is None:
             return FundingResolution(status="unresolved", reason="not_found")

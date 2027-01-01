@@ -2,8 +2,8 @@
  * Hooks for user settings
  */
 
-import useSWR, { mutate } from 'swr';
-import { apiClient, unwrap, type ApiEnvelope } from '../api-client';
+import useSWR, { mutate } from "swr";
+import { apiClient, unwrap, type ApiEnvelope } from "../api-client";
 
 export interface Settings {
   id: string;
@@ -39,15 +39,23 @@ export interface UpdateSettingsRequest {
  * Fetch settings for a wallet
  */
 async function fetchSettings(wallet: string): Promise<Settings> {
-  const response = await apiClient.get<ApiEnvelope<Settings>>(`/settings/${wallet}`);
+  const response = await apiClient.get<ApiEnvelope<Settings>>(
+    `/settings/${wallet}`
+  );
   return unwrap(response.data);
 }
 
 /**
  * Update settings for a wallet
  */
-export async function updateSettings(wallet: string, data: UpdateSettingsRequest): Promise<Settings> {
-  const response = await apiClient.put<ApiEnvelope<Settings>>(`/settings/${wallet}`, data);
+export async function updateSettings(
+  wallet: string,
+  data: UpdateSettingsRequest
+): Promise<Settings> {
+  const response = await apiClient.put<ApiEnvelope<Settings>>(
+    `/settings/${wallet}`,
+    data
+  );
   const result = unwrap(response.data);
   // Revalidate after mutation
   mutate(`/settings/${wallet}`);

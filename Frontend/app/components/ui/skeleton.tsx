@@ -1,4 +1,4 @@
-interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {}
+type SkeletonProps = React.HTMLAttributes<HTMLDivElement>;
 
 export function Skeleton({ className = "", ...props }: SkeletonProps) {
   return (
@@ -16,7 +16,10 @@ export function SkeletonText({ className = "", ...props }: SkeletonProps) {
 
 export function SkeletonCard({ className = "", ...props }: SkeletonProps) {
   return (
-    <div className={`rounded-xl border border-border bg-card p-6 ${className}`} {...props}>
+    <div
+      className={`rounded-xl border border-border bg-card p-6 ${className}`}
+      {...props}
+    >
       <Skeleton className="h-5 w-40 mb-4" />
       <div className="space-y-3">
         <Skeleton className="h-4 w-full" />
@@ -29,7 +32,10 @@ export function SkeletonCard({ className = "", ...props }: SkeletonProps) {
 
 export function SkeletonStat({ className = "", ...props }: SkeletonProps) {
   return (
-    <div className={`rounded-xl border border-border bg-card p-5 ${className}`} {...props}>
+    <div
+      className={`rounded-xl border border-border bg-card p-5 ${className}`}
+      {...props}
+    >
       <Skeleton className="h-3 w-24 mb-4" />
       <Skeleton className="h-10 w-32 mb-2" />
       <Skeleton className="h-3 w-40" />
@@ -37,7 +43,11 @@ export function SkeletonStat({ className = "", ...props }: SkeletonProps) {
   );
 }
 
-export function SkeletonList({ count = 3, className = "", ...props }: SkeletonProps & { count?: number }) {
+export function SkeletonList({
+  count = 3,
+  className = "",
+  ...props
+}: SkeletonProps & { count?: number }) {
   return (
     <div className={`space-y-3 ${className}`} {...props}>
       {[...Array(count)].map((_, i) => (

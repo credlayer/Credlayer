@@ -3,18 +3,18 @@
  */
 
 // Workspace hooks
-export * from './use-trust-score';
-export * from './use-credentials';
-export * from './use-connections';
-export * from './use-activity';
-export * from './use-agents';
-export * from './use-settings';
+export * from "./use-trust-score";
+export * from "./use-credentials";
+export * from "./use-connections";
+export * from "./use-activity";
+export * from "./use-agents";
+export * from "./use-settings";
 
 // Developer portal hooks
-export * from './use-api-keys';
-export * from './use-webhooks';
-export * from './use-request-logs';
+export * from "./use-api-keys";
+export * from "./use-webhooks";
+export * from "./use-request-logs";
 
 // Wallet hooks (existing)
-export * from './use-balance';
-export * from './use-send';
+export * from "./use-balance";
+export * from "./use-send";

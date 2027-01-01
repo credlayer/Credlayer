@@ -296,9 +296,7 @@ def test_unsupported_version_is_also_skipped_after_batch_fallback():
                         },
                     },
                 )
-            return httpx.Response(
-                200, json={"jsonrpc": "2.0", "id": body["id"], "result": result}
-            )
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "result": result})
 
         provider = SolanaWalletSignalProvider(
             Settings(
@@ -418,9 +416,7 @@ def test_funding_resolution_pages_mocked_rpc_history_and_finds_oldest_incoming_t
                 signature_calls.append(options.copy())
             else:
                 raise AssertionError(f"Unexpected RPC method: {body['method']}")
-            return httpx.Response(
-                200, json={"jsonrpc": "2.0", "id": body["id"], "result": result}
-            )
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "result": result})
 
         provider = SolanaWalletSignalProvider(
             Settings(
@@ -498,9 +494,7 @@ def test_upstream_history_stops_transaction_batches_after_first_incoming():
                 if body["method"] == "getSignaturesForAddress"
                 else None
             )
-            return httpx.Response(
-                200, json={"jsonrpc": "2.0", "id": body["id"], "result": result}
-            )
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "result": result})
 
         provider = SolanaWalletSignalProvider(
             Settings(

@@ -31,7 +31,7 @@ const healthyStatus: BackendStatusSnapshot = {
 describe("backend readiness summary", () => {
   it("shows ready and links to the dashboard only when required checks pass", () => {
     const markup = renderToStaticMarkup(
-      <BackendReadinessSummary status={healthyStatus} />,
+      <BackendReadinessSummary status={healthyStatus} />
     );
 
     expect(markup).toContain("All systems ready");
@@ -52,7 +52,7 @@ describe("backend readiness summary", () => {
       },
     };
     const markup = renderToStaticMarkup(
-      <BackendReadinessSummary status={status} />,
+      <BackendReadinessSummary status={status} />
     );
 
     expect(markup).toContain("Solana data source unconfigured");
@@ -73,10 +73,10 @@ describe("backend readiness summary", () => {
             database: "unknown",
           },
         },
-      }).healthy,
+      }).healthy
     ).toBe(false);
-    expect(
-      summarizeBackendReadiness(undefined, true).message,
-    ).toContain("cannot be confirmed");
+    expect(summarizeBackendReadiness(undefined, true).message).toContain(
+      "cannot be confirmed"
+    );
   });
 });

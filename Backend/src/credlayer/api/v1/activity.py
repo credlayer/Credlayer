@@ -1,4 +1,5 @@
 """Unified activity feed endpoints."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -21,14 +22,16 @@ router = APIRouter(prefix="/activity", tags=["activity"])
 # ---------------------------------------------------------------------------
 # Database models
 # ---------------------------------------------------------------------------
-from sqlalchemy import Column, String, Text, DateTime
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy import Column, DateTime, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+
 from credlayer.db.base import Base
 
 
 class ActivityDB(Base):
     __tablename__ = "activity"
-    
+
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     wallet_address = Column(String(64), nullable=False, index=True)
     event_type = Column(String(64), nullable=False)
@@ -51,7 +54,7 @@ EventStatus = Literal["success", "pending", "failed", "error"]
 
 class ActivityEvent(CamelModel):
     """Single activity event with status."""
-    
+
     id: UUID
     wallet_address: str
     event_type: str
@@ -68,6 +71,7 @@ class ActivityEvent(CamelModel):
 # Endpoints
 # ---------------------------------------------------------------------------
 
+
 @router.get(
     "/{wallet}",
     response_model=Envelope[list[ActivityEvent]],
@@ -81,9 +85,9 @@ async def get_activity(
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> Envelope[list[ActivityEvent]]:
     """Get unified activity feed for a wallet with real error states."""
-    
+
     require_session_owner(principal, wallet)
-    
+
     result = await db.execute(
         select(ActivityDB)
         .where(ActivityDB.wallet_address == wallet)
@@ -91,5 +95,5 @@ async def get_activity(
         .limit(limit)
     )
     activities = result.scalars().all()
-    
+
     return ok([ActivityEvent.model_validate(a, from_attributes=True) for a in activities])

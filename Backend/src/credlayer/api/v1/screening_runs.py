@@ -120,9 +120,7 @@ async def delete_screening_run(
     return ok({"deleted": True})
 
 
-async def _owned_run(
-    db: AsyncSession, run_id: UUID, owner_wallet: str
-) -> WalletScreeningRunDB:
+async def _owned_run(db: AsyncSession, run_id: UUID, owner_wallet: str) -> WalletScreeningRunDB:
     result = await db.execute(
         select(WalletScreeningRunDB).where(
             WalletScreeningRunDB.id == run_id,

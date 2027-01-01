@@ -42,7 +42,9 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
       )}
     </header>
   );
@@ -207,7 +209,9 @@ export function InlineAlert({
         </div>
       </div>
       {action && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {action}
+        </div>
       )}
     </div>
   );
@@ -301,7 +305,10 @@ export function Field({
         {label}
       </label>
       {hint && (
-        <p id={`${htmlFor}-hint`} className="mt-1 text-[11px] leading-4 text-muted-foreground">
+        <p
+          id={`${htmlFor}-hint`}
+          className="mt-1 text-[11px] leading-4 text-muted-foreground"
+        >
           {hint}
         </p>
       )}

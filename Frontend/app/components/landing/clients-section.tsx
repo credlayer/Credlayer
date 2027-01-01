@@ -4,29 +4,29 @@ import Link from "next/link";
 import { Code, Rocket, Database, GitBranch, ExternalLink } from "lucide-react";
 
 const MILESTONES = [
-  { 
+  {
     label: "Architecture",
     value: "Complete",
     icon: Code,
-    description: "Full-stack system designed"
+    description: "Full-stack system designed",
   },
-  { 
+  {
     label: "GNN Model",
     value: "Prototype",
     icon: Database,
-    description: "Not required for the MVP"
+    description: "Not required for the MVP",
   },
-  { 
+  {
     label: "MVP Status",
     value: "Active Dev",
     icon: Rocket,
-    description: "Building in public"
+    description: "Building in public",
   },
   {
     label: "Open Source",
     value: "Repository",
     icon: GitBranch,
-    description: "MIT licensed"
+    description: "MIT licensed",
   },
 ];
 
@@ -35,7 +35,7 @@ export function ClientsSection() {
     <section className="relative mx-auto max-w-7xl px-5 py-16 lg:px-10 lg:py-24 border-t border-border bg-background">
       {/* Background effects - subtle */}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-96 w-full max-w-4xl rounded-full bg-primary/5 blur-3xl" />
-      
+
       <div className="relative">
         {/* Section Header */}
         <div className="mb-12 text-center">
@@ -50,7 +50,8 @@ export function ClientsSection() {
             Current Development Status
           </h3>
           <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-            CredLayer is building Solana-first wallet risk and Sybil detection tools. Here is what is available in the MVP.
+            CredLayer is building Solana-first wallet risk and Sybil detection
+            tools. Here is what is available in the MVP.
           </p>
         </div>
 
@@ -62,9 +63,9 @@ export function ClientsSection() {
               <div
                 key={milestone.label}
                 className="group relative opacity-0 animate-fadeInUp"
-                style={{ 
+                style={{
                   animationDelay: `${index * 100}ms`,
-                  animationFillMode: 'forwards'
+                  animationFillMode: "forwards",
                 }}
               >
                 <div className="relative h-full rounded-xl border border-border bg-card backdrop-blur-sm p-5 shadow-card transition-all duration-300 hover:border-primary/40 hover:-translate-y-1">
@@ -72,17 +73,17 @@ export function ClientsSection() {
                   <div className="mb-3 inline-flex items-center justify-center w-12 h-12 rounded-lg border border-primary/30 bg-transparent">
                     <Icon className="size-6 text-primary" />
                   </div>
-                  
+
                   {/* Value */}
                   <div className="text-xl font-bold text-foreground mb-1">
                     {milestone.value}
                   </div>
-                  
+
                   {/* Label */}
                   <div className="text-sm text-muted-foreground font-medium mb-1">
                     {milestone.label}
                   </div>
-                  
+
                   {/* Description */}
                   <div className="text-xs text-muted-foreground">
                     {milestone.description}
@@ -102,7 +103,8 @@ export function ClientsSection() {
                   Development Build Available
                 </h4>
                 <p className="text-sm text-muted-foreground mb-6">
-                  Try the existing wallet workflow and API documentation. The launchpad screening experience is under active development.
+                  Try the existing wallet workflow and API documentation. The
+                  launchpad screening experience is under active development.
                 </p>
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                   <Link
@@ -125,33 +127,39 @@ export function ClientsSection() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-4 rounded-lg border border-border bg-card/40 hover:border-[#06b6d4]/40 transition-colors opacity-0 animate-fadeInLeft group"
-                  style={{ 
-                    animationDelay: '200ms',
-                    animationFillMode: 'forwards'
+                  style={{
+                    animationDelay: "200ms",
+                    animationFillMode: "forwards",
                   }}
                 >
-                  <span className="text-sm text-muted-foreground">Prototype GNN model</span>
+                  <span className="text-sm text-muted-foreground">
+                    Prototype GNN model
+                  </span>
                   <ExternalLink className="size-4 text-primary group-hover:translate-x-1 transition-transform" />
                 </a>
-                <div 
+                <div
                   className="flex items-center justify-between p-4 rounded-lg border border-border bg-card/40 opacity-0 animate-fadeInLeft"
-                  style={{ 
-                    animationDelay: '300ms',
-                    animationFillMode: 'forwards'
+                  style={{
+                    animationDelay: "300ms",
+                    animationFillMode: "forwards",
                   }}
                 >
                   <span className="text-sm text-muted-foreground">Status</span>
-                  <span className="text-sm font-semibold text-primary">MVP Development</span>
+                  <span className="text-sm font-semibold text-primary">
+                    MVP Development
+                  </span>
                 </div>
-                <div 
+                <div
                   className="flex items-center justify-between p-4 rounded-lg border border-border bg-card/40 opacity-0 animate-fadeInLeft"
-                  style={{ 
-                    animationDelay: '400ms',
-                    animationFillMode: 'forwards'
+                  style={{
+                    animationDelay: "400ms",
+                    animationFillMode: "forwards",
                   }}
                 >
                   <span className="text-sm text-muted-foreground">License</span>
-                  <span className="text-sm font-semibold text-primary">MIT Repository</span>
+                  <span className="text-sm font-semibold text-primary">
+                    MIT Repository
+                  </span>
                 </div>
               </div>
             </div>

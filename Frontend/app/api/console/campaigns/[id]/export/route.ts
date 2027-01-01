@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ id: string }> }
 ) {
   return runRoute(async () => {
     const { id } = await context.params;
@@ -24,7 +24,7 @@ export async function GET(
     if (format === "csv") {
       const csv = await operatorBackendRequestText(
         request,
-        `/api/v1/campaigns/${campaignId}/export.csv`,
+        `/api/v1/campaigns/${campaignId}/export.csv`
       );
       return new NextResponse(csv, {
         status: 200,
@@ -40,13 +40,13 @@ export async function GET(
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "format must be csv or json.",
+        "format must be csv or json."
       );
     }
 
     const data = await operatorBackendRequest<Record<string, unknown>>(
       request,
-      `/api/v1/campaigns/${campaignId}/export`,
+      `/api/v1/campaigns/${campaignId}/export`
     );
     return okResponse(data);
   });

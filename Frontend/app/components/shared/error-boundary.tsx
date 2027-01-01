@@ -13,7 +13,10 @@ interface ErrorBoundaryState {
   error: Error | null;
 }
 
-export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundary extends React.Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -35,7 +38,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <div className="flex items-start gap-4">
               <AlertCircle className="size-6 text-red-400 flex-shrink-0 mt-1" />
               <div className="flex-1">
-                <h2 className="font-semibold text-red-200 mb-2">Component Error</h2>
+                <h2 className="font-semibold text-red-200 mb-2">
+                  Component Error
+                </h2>
                 <p className="text-sm text-red-300 mb-2">
                   An error occurred while loading this component.
                 </p>

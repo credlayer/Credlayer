@@ -31,10 +31,14 @@ const solFormatter = new Intl.NumberFormat("en-US", {
 function formatWalletError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
-  if (normalized.includes("reject") || normalized.includes("denied")) return "Connection request was rejected.";
-  if (normalized.includes("locked")) return "Unlock your wallet extension and try again.";
-  if (normalized.includes("timeout") || normalized.includes("timed out")) return "The wallet took too long to respond. Try again.";
-  if (normalized.includes("not found") || normalized.includes("not installed")) return "Install a Solana wallet extension to continue.";
+  if (normalized.includes("reject") || normalized.includes("denied"))
+    return "Connection request was rejected.";
+  if (normalized.includes("locked"))
+    return "Unlock your wallet extension and try again.";
+  if (normalized.includes("timeout") || normalized.includes("timed out"))
+    return "The wallet took too long to respond. Try again.";
+  if (normalized.includes("not found") || normalized.includes("not installed"))
+    return "Install a Solana wallet extension to continue.";
   return message.length > 180 ? `${message.slice(0, 180)}…` : message;
 }
 
@@ -72,7 +76,8 @@ export function WalletButton() {
 
   const open = () => setIsOpen(true);
   const close = () => setIsOpen(false);
-  const isConnecting = status === "connecting" || (requestingWallet !== null && error == null);
+  const isConnecting =
+    status === "connecting" || (requestingWallet !== null && error == null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -131,26 +136,45 @@ export function WalletButton() {
             </p>
             {wallets.length === 0 ? (
               <div className="flex flex-col gap-2 text-xs text-muted">
-                <p>No wallet extension was detected. On mobile, open CredLayer inside a wallet app to connect.</p>
+                <p>
+                  No wallet extension was detected. On mobile, open CredLayer
+                  inside a wallet app to connect.
+                </p>
                 <div className="grid grid-cols-3 gap-2">
-                  {(["phantom", "solflare", "backpack"] as const).map((wallet) => (
-                    <a
-                      key={wallet}
-                      className="rounded-lg border border-border-low px-2 py-2 text-center font-medium capitalize text-foreground transition hover:bg-cream"
-                      href={getWalletBrowseUrl(wallet)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {wallet}
-                    </a>
-                  ))}
+                  {(["phantom", "solflare", "backpack"] as const).map(
+                    (wallet) => (
+                      <a
+                        key={wallet}
+                        className="rounded-lg border border-border-low px-2 py-2 text-center font-medium capitalize text-foreground transition hover:bg-cream"
+                        href={getWalletBrowseUrl(wallet)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {wallet}
+                      </a>
+                    )
+                  )}
                 </div>
                 <p className="pt-1 text-[11px] text-muted-foreground">
                   Desktop users can install a wallet extension:
                   <span className="ml-1">
-                    <a className="text-primary underline underline-offset-4" href="https://phantom.app/download" target="_blank" rel="noreferrer">Phantom</a>
+                    <a
+                      className="text-primary underline underline-offset-4"
+                      href="https://phantom.app/download"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Phantom
+                    </a>
                     {" or "}
-                    <a className="text-primary underline underline-offset-4" href="https://backpack.app/download" target="_blank" rel="noreferrer">Backpack</a>
+                    <a
+                      className="text-primary underline underline-offset-4"
+                      href="https://backpack.app/download"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Backpack
+                    </a>
                   </span>
                 </p>
               </div>
@@ -166,7 +190,15 @@ export function WalletButton() {
                       try {
                         await Promise.race([
                           Promise.resolve(connect(wallet)),
-                          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Wallet connection timed out.")), 15000)),
+                          new Promise<never>((_, reject) =>
+                            setTimeout(
+                              () =>
+                                reject(
+                                  new Error("Wallet connection timed out.")
+                                ),
+                              15000
+                            )
+                          ),
                         ]);
                       } catch (connectionError) {
                         setRequestingWallet(null);
@@ -190,7 +222,10 @@ export function WalletButton() {
               </div>
             )}
             {isConnecting && (
-              <p className="mt-2 text-xs text-muted">Connecting to {requestingWallet ?? "wallet"}… Keep this menu open.</p>
+              <p className="mt-2 text-xs text-muted">
+                Connecting to {requestingWallet ?? "wallet"}… Keep this menu
+                open.
+              </p>
             )}
             {(requestError || error != null) && (
               <p role="alert" className="mt-2 text-xs text-destructive">
@@ -213,7 +248,9 @@ export function WalletButton() {
       >
         <span className="h-2 w-2 rounded-full bg-green-500" />
         <WalletCards className="size-4 sm:hidden" aria-hidden="true" />
-        <span className="hidden font-mono sm:inline">{ellipsify(walletAddress!, 4)}</span>
+        <span className="hidden font-mono sm:inline">
+          {ellipsify(walletAddress!, 4)}
+        </span>
       </button>
 
       {isOpen && (

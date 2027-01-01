@@ -127,7 +127,7 @@ export async function clearOperatorSession(): Promise<void> {
 }
 
 export async function requireOperatorSession(
-  request: Request,
+  request: Request
 ): Promise<OperatorSession> {
   const consoleSession = await requireConsoleSession(request);
   const session = await readOperatorSession();
@@ -143,7 +143,7 @@ export async function requireOperatorSession(
     throw new ConsoleError(
       "INTEGRATION_KEY_OWNER_MISMATCH",
       403,
-      "The selected integration key does not belong to the signed-in wallet.",
+      "The selected integration key does not belong to the signed-in wallet."
     );
   }
   return session;
@@ -165,7 +165,7 @@ export async function operatorBackendRequest<T>(
       throw new ConsoleError(
         "INTEGRATION_KEY_REVOKED",
         403,
-        "The selected integration API key is invalid, revoked, or expired.",
+        "The selected integration API key is invalid, revoked, or expired."
       );
     }
     throw error;
@@ -175,7 +175,7 @@ export async function operatorBackendRequest<T>(
 export async function operatorBackendRequestText(
   request: Request,
   path: string,
-  options: BackendRequestOptions = {},
+  options: BackendRequestOptions = {}
 ): Promise<string> {
   const session = await requireOperatorSession(request);
   const headers = new Headers(options.headers);
@@ -188,7 +188,7 @@ export async function operatorBackendRequestText(
       throw new ConsoleError(
         "INTEGRATION_KEY_REVOKED",
         403,
-        "The selected integration API key is invalid, revoked, or expired.",
+        "The selected integration API key is invalid, revoked, or expired."
       );
     }
     throw error;

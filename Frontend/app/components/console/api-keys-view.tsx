@@ -25,10 +25,7 @@ import {
   useApiKeys,
   useConsoleStatus,
 } from "../../lib/console/client";
-import {
-  formatDateTime,
-  shortAddress,
-} from "../../lib/console/format";
+import { formatDateTime, shortAddress } from "../../lib/console/format";
 import { useConsoleAuth } from "../../lib/console/auth-context";
 import {
   CopyButton,
@@ -151,7 +148,7 @@ export function ApiKeysView() {
       toast.success(
         result.disconnected
           ? "API key revoked and disconnected from campaign integrations."
-          : "API key revoked",
+          : "API key revoked"
       );
       await refreshSession();
     } catch (error) {
@@ -217,10 +214,16 @@ export function ApiKeysView() {
                       }
                     }}
                   >
-                    {connecting ? "Connecting…" : "Use for console integrations"}
+                    {connecting
+                      ? "Connecting…"
+                      : "Use for console integrations"}
                   </Button>
                 )}
-                <Button variant="outline" size="sm" onClick={() => setNewKey(null)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setNewKey(null)}
+                >
                   Dismiss
                 </Button>
               </div>
@@ -232,10 +235,14 @@ export function ApiKeysView() {
               <CopyButton value={newKey.key} label="Copy new API key" />
             </div>
             <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              Prefix {newKey.prefix}… · owner {shortAddress(newKey.ownerWallet, 8, 8)}
+              Prefix {newKey.prefix}… · owner{" "}
+              {shortAddress(newKey.ownerWallet, 8, 8)}
             </p>
             {connectError && (
-              <InlineAlert tone="danger" title="Integration key was not connected">
+              <InlineAlert
+                tone="danger"
+                title="Integration key was not connected"
+              >
                 {connectError}
               </InlineAlert>
             )}
@@ -258,7 +265,10 @@ export function ApiKeysView() {
                   {status.operator.prefix}…
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  owner {status.operator.ownerWallet ? shortAddress(status.operator.ownerWallet, 6, 6) : "—"}
+                  owner{" "}
+                  {status.operator.ownerWallet
+                    ? shortAddress(status.operator.ownerWallet, 6, 6)
+                    : "—"}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   since {formatDateTime(status.operator.connectedAt)}
@@ -277,8 +287,8 @@ export function ApiKeysView() {
           </div>
         ) : (
           <InlineAlert tone="neutral" title="No integration key connected">
-            Create a key below or connect an existing key owned by your signed-in
-            wallet to use screening and campaign integrations.
+            Create a key below or connect an existing key owned by your
+            signed-in wallet to use screening and campaign integrations.
           </InlineAlert>
         )}
         {actionError && (
@@ -296,7 +306,11 @@ export function ApiKeysView() {
           description="The backend derives the owner from your authenticated wallet session, stores only a hash, and returns the secret once."
         >
           <form onSubmit={handleCreate} className="flex flex-col gap-4">
-            <Field label="Key name" htmlFor="new-key-name" hint="For your own reference, e.g. production-backend.">
+            <Field
+              label="Key name"
+              htmlFor="new-key-name"
+              hint="For your own reference, e.g. production-backend."
+            >
               <input
                 id="new-key-name"
                 value={createName}
@@ -326,7 +340,11 @@ export function ApiKeysView() {
           description="The key is validated and must belong to your authenticated wallet. It is stored separately from your dashboard session in an HttpOnly cookie."
         >
           <form onSubmit={handleConnect} className="flex flex-col gap-4">
-            <Field label="API key" htmlFor="connect-key" hint="Starts with sk_. Never paste a key into shared code or logs.">
+            <Field
+              label="API key"
+              htmlFor="connect-key"
+              hint="Starts with sk_. Never paste a key into shared code or logs."
+            >
               <div className="flex items-center gap-2">
                 <input
                   id="connect-key"
@@ -431,7 +449,9 @@ export function ApiKeysView() {
                     </TonePill>
                     {status?.operator.connected &&
                       status.operator.prefix === key.keyPrefix && (
-                          <TonePill tone="neutral">Selected integration key</TonePill>
+                        <TonePill tone="neutral">
+                          Selected integration key
+                        </TonePill>
                       )}
                   </div>
                   <code className="mt-1.5 block font-mono text-xs text-muted-foreground">
@@ -441,10 +461,13 @@ export function ApiKeysView() {
                     <span>Created {formatDateTime(key.createdAt)}</span>
                     <span>
                       Last used{" "}
-                      {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : "never"}
+                      {key.lastUsedAt
+                        ? formatDateTime(key.lastUsedAt)
+                        : "never"}
                     </span>
                     <span>
-                      Expires {key.expiresAt ? formatDateTime(key.expiresAt) : "never"}
+                      Expires{" "}
+                      {key.expiresAt ? formatDateTime(key.expiresAt) : "never"}
                     </span>
                   </div>
                   {key.permissions &&

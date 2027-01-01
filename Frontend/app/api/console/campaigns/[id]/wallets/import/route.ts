@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ id: string }> }
 ) {
   return runRoute(async () => {
     assertSameOrigin(request);
@@ -26,31 +26,31 @@ export async function POST(
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "addresses must be an array of Solana wallet addresses.",
+        "addresses must be an array of Solana wallet addresses."
       );
     }
     if (body.addresses.length === 0) {
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "Provide at least one wallet address.",
+        "Provide at least one wallet address."
       );
     }
     if (body.addresses.length > MAX_IMPORT_WALLETS) {
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        `At most ${MAX_IMPORT_WALLETS} wallets can be imported per request.`,
+        `At most ${MAX_IMPORT_WALLETS} wallets can be imported per request.`
       );
     }
     const addresses = body.addresses.map((entry, index) =>
-      requireSolanaAddress(entry, `addresses[${index}]`),
+      requireSolanaAddress(entry, `addresses[${index}]`)
     );
 
     const result = await operatorBackendRequest<ImportWalletsResult>(
       request,
       `/api/v1/campaigns/${campaignId}/wallets/import`,
-      { method: "POST", body: { addresses }, timeoutMs: 30_000 },
+      { method: "POST", body: { addresses }, timeoutMs: 30_000 }
     );
     return okResponse(result, 201);
   });

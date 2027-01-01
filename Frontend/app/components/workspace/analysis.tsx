@@ -6,7 +6,8 @@ import { Empty, Stat, StyledCard } from "../shared/common-components";
 import { useWalletData } from "../../hooks/use-wallet-data";
 
 export function AnalysisPage() {
-  const { data, loading, error, exists, refetch, walletAddress } = useWalletData();
+  const { data, loading, error, exists, refetch, walletAddress } =
+    useWalletData();
 
   const hasAttestation = exists && data !== null;
 
@@ -23,7 +24,9 @@ export function AnalysisPage() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-accent disabled:opacity-50"
             >
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`size-3.5 ${loading ? "animate-spin" : ""}`}
+              />
               Refresh
             </button>
           )}
@@ -31,7 +34,9 @@ export function AnalysisPage() {
 
         {loading && !data ? (
           <div className="rounded-lg border border-border bg-background/50 p-6 text-center">
-            <p className="text-sm text-muted-foreground">Loading analysis data...</p>
+            <p className="text-sm text-muted-foreground">
+              Loading analysis data...
+            </p>
           </div>
         ) : error ? (
           <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-6 text-center">
@@ -52,26 +57,30 @@ export function AnalysisPage() {
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-4 mb-6">
-              <Stat 
+              <Stat
                 label="Wallet Risk Score"
                 value={data.score.trustScore.toString()}
                 note={`${data.score.trustScore} / 1000`}
               />
-              <Stat 
-                label="Risk Level" 
+              <Stat
+                label="Risk Level"
                 value={data.score.riskLevel}
-                note={data.score.trustLevel ? data.score.trustLevel.toUpperCase() : undefined}
+                note={
+                  data.score.trustLevel
+                    ? data.score.trustLevel.toUpperCase()
+                    : undefined
+                }
               />
               {data.score.confidence !== undefined && (
-                <Stat 
+                <Stat
                   label="Available Confidence"
                   value={`${(data.score.confidence * 100).toFixed(1)}%`}
                   note="Model confidence"
                 />
               )}
               {data.score.fraudProbability !== undefined && (
-                <Stat 
-                  label="Fraud Risk" 
+                <Stat
+                  label="Fraud Risk"
                   value={`${(data.score.fraudProbability * 100).toFixed(1)}%`}
                   note="Fraud probability"
                 />
@@ -81,41 +90,64 @@ export function AnalysisPage() {
             <div className="grid gap-5 lg:grid-cols-2">
               {/* Wallet Risk Details */}
               <StyledCard>
-                <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">Wallet Risk Analysis</h3>
+                <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">
+                  Wallet Risk Analysis
+                </h3>
                 <div className="space-y-4">
                   <div className="text-center py-6 border-b border-border">
-                    <div className="text-5xl font-bold text-primary">{data.score.trustScore}</div>
-                    <p className="mt-2 text-sm text-muted-foreground">Individual Wallet Risk Score</p>
+                    <div className="text-5xl font-bold text-primary">
+                      {data.score.trustScore}
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Individual Wallet Risk Score
+                    </p>
                     <p className="mt-1 text-xs text-muted-foreground capitalize">
-                      {data.score.riskLevel.toLowerCase()} Risk · {data.score.trustLevel || 'Assessment'}
+                      {data.score.riskLevel.toLowerCase()} Risk ·{" "}
+                      {data.score.trustLevel || "Assessment"}
                     </p>
                   </div>
                   <div className="space-y-3">
                     {data.score.confidence !== undefined && (
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Confidence Level</span>
-                        <span className="font-semibold">{(data.score.confidence * 100).toFixed(1)}%</span>
+                        <span className="text-muted-foreground">
+                          Confidence Level
+                        </span>
+                        <span className="font-semibold">
+                          {(data.score.confidence * 100).toFixed(1)}%
+                        </span>
                       </div>
                     )}
                     {data.score.fraudProbability !== undefined && (
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Fraud Probability</span>
-                        <span className="font-semibold">{(data.score.fraudProbability * 100).toFixed(2)}%</span>
+                        <span className="text-muted-foreground">
+                          Fraud Probability
+                        </span>
+                        <span className="font-semibold">
+                          {(data.score.fraudProbability * 100).toFixed(2)}%
+                        </span>
                       </div>
                     )}
                     {data.score.network && (
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Network</span>
-                        <span className="font-semibold capitalize">{data.score.network}</span>
+                        <span className="font-semibold capitalize">
+                          {data.score.network}
+                        </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Attestation Status</span>
-                      <span className="font-semibold text-green-500">Verified</span>
+                      <span className="text-muted-foreground">
+                        Attestation Status
+                      </span>
+                      <span className="font-semibold text-green-500">
+                        Verified
+                      </span>
                     </div>
                     {data.timestamp && (
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Last Updated</span>
+                        <span className="text-muted-foreground">
+                          Last Updated
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {new Date(data.timestamp).toLocaleString()}
                         </span>
@@ -127,30 +159,43 @@ export function AnalysisPage() {
 
               {/* Wallet Risk Assessment */}
               <StyledCard>
-                <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">Risk Assessment</h3>
+                <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">
+                  Risk Assessment
+                </h3>
                 <div className="space-y-4">
                   <div className="rounded-lg border border-border bg-background/50 p-4">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-sm font-medium">Risk Category</span>
-                      <span className={`text-sm px-2 py-1 rounded ${
-                        data.score.riskLevel === 'LOW' || data.score.riskLevel === 'MINIMAL' 
-                          ? 'bg-green-500/10 text-green-500' 
-                          : data.score.riskLevel === 'MEDIUM' 
-                          ? 'bg-yellow-500/10 text-yellow-500' 
-                          : 'bg-red-500/10 text-red-500'
-                      }`}>
+                      <span
+                        className={`text-sm px-2 py-1 rounded ${
+                          data.score.riskLevel === "LOW" ||
+                          data.score.riskLevel === "MINIMAL"
+                            ? "bg-green-500/10 text-green-500"
+                            : data.score.riskLevel === "MEDIUM"
+                              ? "bg-yellow-500/10 text-yellow-500"
+                              : "bg-red-500/10 text-red-500"
+                        }`}
+                      >
                         {data.score.riskLevel}
                       </span>
                     </div>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Trust Level</span>
-                        <span className="capitalize">{data.score.trustLevel || 'Standard'}</span>
+                        <span className="text-muted-foreground">
+                          Trust Level
+                        </span>
+                        <span className="capitalize">
+                          {data.score.trustLevel || "Standard"}
+                        </span>
                       </div>
                       {data.attestationPda && (
                         <div className="flex justify-between items-center">
-                          <span className="text-muted-foreground">On-Chain</span>
-                          <span className="text-green-500 text-xs">✓ Verified</span>
+                          <span className="text-muted-foreground">
+                            On-Chain
+                          </span>
+                          <span className="text-green-500 text-xs">
+                            ✓ Verified
+                          </span>
                         </div>
                       )}
                     </div>
@@ -158,7 +203,9 @@ export function AnalysisPage() {
 
                   {data.score.explanation && (
                     <div className="rounded-lg border border-border bg-background/50 p-4">
-                      <h4 className="text-sm font-medium mb-2">Analysis Details</h4>
+                      <h4 className="text-sm font-medium mb-2">
+                        Analysis Details
+                      </h4>
                       <p className="text-xs text-muted-foreground leading-relaxed">
                         {data.score.explanation}
                       </p>
@@ -170,23 +217,31 @@ export function AnalysisPage() {
               {/* Verification Details */}
               {data.attestationPda && (
                 <StyledCard className="lg:col-span-2">
-                  <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">Verification Details</h3>
+                  <h3 className="mb-4 font-semibold border-b border-primary/20 pb-3">
+                    Verification Details
+                  </h3>
                   <div className="grid gap-3 text-sm">
                     <div className="flex items-start justify-between py-2 border-b border-border">
-                      <span className="text-muted-foreground">Wallet Address</span>
+                      <span className="text-muted-foreground">
+                        Wallet Address
+                      </span>
                       <span className="font-mono text-xs break-all text-right max-w-[60%]">
                         {walletAddress}
                       </span>
                     </div>
                     <div className="flex items-start justify-between py-2 border-b border-border">
-                      <span className="text-muted-foreground">Attestation PDA</span>
+                      <span className="text-muted-foreground">
+                        Attestation PDA
+                      </span>
                       <span className="font-mono text-xs break-all text-right max-w-[60%]">
                         {data.attestationPda}
                       </span>
                     </div>
                     {data.txHash && (
                       <div className="flex items-start justify-between py-2">
-                        <span className="text-muted-foreground">Transaction</span>
+                        <span className="text-muted-foreground">
+                          Transaction
+                        </span>
                         <span className="font-mono text-xs break-all text-right max-w-[60%]">
                           {data.txHash}
                         </span>
@@ -202,4 +257,3 @@ export function AnalysisPage() {
     </Shell>
   );
 }
-

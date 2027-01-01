@@ -16,9 +16,11 @@ print("ENVIRONMENT CONFIGURATION CHECK")
 print("=" * 60)
 print(f"Environment: {settings.environment}")
 print(f"Log Level: {settings.log_level}")
-print(f"Database URL: {settings.database_url}")
-print(f"Supabase URL: {settings.supabase_url}")
-print(f"Service Role Key: {settings.supabase_service_role_key[:20]}..." if settings.supabase_service_role_key else "Not set")
+print(f"Database URL: {'configured' if settings.database_url else 'not set'}")
+print(f"Supabase URL: {'configured' if settings.supabase_url else 'not set'}")
+print(
+    f"Service Role Key: {'configured' if settings.supabase_service_role_key else 'not set'}"
+)
 print("=" * 60)
 
 if settings.database_url == "postgresql+asyncpg://credlayer:credlayer@localhost:5432/credlayer":

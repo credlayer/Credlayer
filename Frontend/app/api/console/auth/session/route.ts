@@ -4,9 +4,7 @@ import {
   okResponse,
   runRoute,
 } from "@/app/lib/console/server/http";
-import {
-  clearOperatorSession,
-} from "@/app/lib/console/server/operator";
+import { clearOperatorSession } from "@/app/lib/console/server/operator";
 import {
   clearBrowserSessionCookie,
   getBrowserOrigin,
@@ -23,10 +21,7 @@ export async function DELETE(request: Request) {
     if (token) {
       await backendRequest<void>("/api/v1/auth/session", {
         method: "DELETE",
-        headers: createSessionBackendHeaders(
-          token,
-          getBrowserOrigin(request),
-        ),
+        headers: createSessionBackendHeaders(token, getBrowserOrigin(request)),
       });
     }
     return okResponse({ signedOut: true });

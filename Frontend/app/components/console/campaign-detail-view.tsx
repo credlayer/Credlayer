@@ -65,7 +65,9 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
   const [walletInput, setWalletInput] = useState("");
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
-  const [importResult, setImportResult] = useState<ImportWalletsResult | null>(null);
+  const [importResult, setImportResult] = useState<ImportWalletsResult | null>(
+    null
+  );
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -77,8 +79,12 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
   const [savingReview, setSavingReview] = useState(false);
 
   const parsed = useMemo(() => parseAddressList(walletInput), [walletInput]);
-  const campaignIssue = campaignQuery.error ? toClientIssue(campaignQuery.error) : null;
-  const walletsIssue = walletsQuery.error ? toClientIssue(walletsQuery.error) : null;
+  const campaignIssue = campaignQuery.error
+    ? toClientIssue(campaignQuery.error)
+    : null;
+  const walletsIssue = walletsQuery.error
+    ? toClientIssue(walletsQuery.error)
+    : null;
 
   const handleImport = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -88,7 +94,9 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
       return;
     }
     if (parsed.addresses.length > MAX_IMPORT_WALLETS) {
-      setImportError(`At most ${MAX_IMPORT_WALLETS} wallets can be imported per request.`);
+      setImportError(
+        `At most ${MAX_IMPORT_WALLETS} wallets can be imported per request.`
+      );
       return;
     }
     setImportError(null);
@@ -99,7 +107,9 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
       setWalletInput("");
       toast.success(
         `Imported ${result.added} wallet${result.added === 1 ? "" : "s"}` +
-          (result.duplicates ? ` (${result.duplicates} duplicate${result.duplicates === 1 ? "" : "s"} skipped)` : ""),
+          (result.duplicates
+            ? ` (${result.duplicates} duplicate${result.duplicates === 1 ? "" : "s"} skipped)`
+            : "")
       );
       await Promise.all([walletsQuery.mutate(), campaignQuery.mutate()]);
     } catch (error) {
@@ -114,7 +124,9 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
     setRunning(true);
     try {
       const updated = await runCampaignScreening(campaignId);
-      toast.success(`Campaign screening finished: ${campaignStatusLabel(updated.screeningStatus)}`);
+      toast.success(
+        `Campaign screening finished: ${campaignStatusLabel(updated.screeningStatus)}`
+      );
       await Promise.all([campaignQuery.mutate(), walletsQuery.mutate()]);
     } catch (error) {
       setRunError(toClientIssue(error).message);
@@ -128,9 +140,10 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
     setExporting(true);
     try {
       const data = await consoleFetch<Record<string, unknown>>(
-        `/api/console/campaigns/${campaignId}/export?format=json`,
+        `/api/console/campaigns/${campaignId}/export?format=json`
       );
-      const label = safeFilenamePart(campaign?.name ?? campaignId) || campaignId;
+      const label =
+        safeFilenamePart(campaign?.name ?? campaignId) || campaignId;
       downloadJson(`campaign-${label}.json`, data);
     } catch (error) {
       toast.error(toClientIssue(error).message);
@@ -143,7 +156,7 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
     setReviewTarget(wallet);
     setDecision(
       (wallet.reviewDecision?.decision as ReviewDecisionValue | undefined) ??
-        "approve",
+        "approve"
     );
     setRationale(wallet.reviewDecision?.rationale ?? "");
     setReviewError(null);
@@ -236,13 +249,23 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
               <Download className="size-4" aria-hidden="true" />
               Export CSV
             </a>
-            <Button variant="outline" onClick={() => void handleExportJson()} disabled={exporting}>
+            <Button
+              variant="outline"
+              onClick={() => void handleExportJson()}
+              disabled={exporting}
+            >
               <FileJson className="size-4" aria-hidden="true" />
               {exporting ? "Exporting…" : "Export JSON"}
             </Button>
-            <Button onClick={() => void handleRunScreening()} disabled={running}>
+            <Button
+              onClick={() => void handleRunScreening()}
+              disabled={running}
+            >
               {running ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <Play className="size-4" aria-hidden="true" />
               )}
@@ -319,12 +342,17 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
           </Field>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
             <span>{parsed.addresses.length} valid unique</span>
-            <span className={parsed.invalid.length ? "text-destructive" : undefined}>
+            <span
+              className={parsed.invalid.length ? "text-destructive" : undefined}
+            >
               {parsed.invalid.length} invalid
             </span>
             <span>{parsed.duplicates} duplicate</span>
             {parsed.invalid.length > 0 && (
-              <span className="font-mono text-destructive" title={parsed.invalid.join(", ")}>
+              <span
+                className="font-mono text-destructive"
+                title={parsed.invalid.join(", ")}
+              >
                 first invalid: {shortAddress(parsed.invalid[0], 6, 6)}
               </span>
             )}
@@ -335,10 +363,7 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
             </InlineAlert>
           )}
           {importResult && (
-            <InlineAlert
-              tone="primary"
-              title="Import complete"
-            >
+            <InlineAlert tone="primary" title="Import complete">
               Submitted {importResult.submitted}, added {importResult.added},
               skipped {importResult.duplicates} duplicate
               {importResult.duplicates === 1 ? "" : "s"}. Campaign now has{" "}
@@ -357,7 +382,10 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
               }
             >
               {importing ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <Plus className="size-4" aria-hidden="true" />
               )}
@@ -366,8 +394,8 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
                 : `Import ${parsed.addresses.length || ""} wallet${parsed.addresses.length === 1 ? "" : "s"}`.trim()}
             </Button>
             <p className="text-[11px] text-muted-foreground">
-              Imported wallets start as unknown until assessed. Import alone does
-              not evaluate risk.
+              Imported wallets start as unknown until assessed. Import alone
+              does not evaluate risk.
             </p>
           </div>
         </form>
@@ -436,10 +464,13 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
               </thead>
               <tbody className="divide-y divide-border">
                 {wallets.map((wallet) => {
-                  const assessmentStatus = wallet.assessment?.status ?? "unknown";
-                  const limitations = Array.isArray(wallet.assessment?.limitations)
+                  const assessmentStatus =
+                    wallet.assessment?.status ?? "unknown";
+                  const limitations = Array.isArray(
+                    wallet.assessment?.limitations
+                  )
                     ? (wallet.assessment.limitations as unknown[]).filter(
-                        (item): item is string => typeof item === "string",
+                        (item): item is string => typeof item === "string"
                       )
                     : [];
                   return (
@@ -452,7 +483,10 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
                           >
                             {shortAddress(wallet.address, 6, 6)}
                           </span>
-                          <CopyButton value={wallet.address} label="Copy wallet address" />
+                          <CopyButton
+                            value={wallet.address}
+                            label="Copy wallet address"
+                          />
                         </div>
                         <p className="mt-1 text-[11px] text-muted-foreground">
                           Submitted {formatDateTime(wallet.submittedAt)}
@@ -464,7 +498,9 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
                       <td className="max-w-[240px] px-5 py-3.5">
                         <TonePill
                           tone={
-                            assessmentStatus === "unknown" ? "neutral" : "primary"
+                            assessmentStatus === "unknown"
+                              ? "neutral"
+                              : "primary"
                           }
                         >
                           {assessmentStatus}
@@ -483,18 +519,22 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
                           <div className="flex flex-col gap-1">
                             <TonePill
                               tone={reviewDecisionTone(
-                                String(wallet.reviewDecision.decision),
+                                String(wallet.reviewDecision.decision)
                               )}
                             >
                               {reviewDecisionLabel(
-                                String(wallet.reviewDecision.decision),
+                                String(wallet.reviewDecision.decision)
                               )}
                             </TonePill>
                             <span
                               className="text-[11px] text-muted-foreground"
-                              title={String(wallet.reviewDecision.rationale ?? "")}
+                              title={String(
+                                wallet.reviewDecision.rationale ?? ""
+                              )}
                             >
-                              {String(wallet.reviewDecision.reviewer ?? "Reviewer")}
+                              {String(
+                                wallet.reviewDecision.reviewer ?? "Reviewer"
+                              )}
                               {wallet.reviewDecision.recorded_at
                                 ? ` · ${formatDateTime(String(wallet.reviewDecision.recorded_at))}`
                                 : ""}
@@ -512,7 +552,9 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
                           size="sm"
                           onClick={() => openReview(wallet)}
                         >
-                          {wallet.reviewDecision ? "Update review" : "Record review"}
+                          {wallet.reviewDecision
+                            ? "Update review"
+                            : "Record review"}
                         </Button>
                       </td>
                     </tr>
@@ -607,7 +649,11 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
               </InlineAlert>
             )}
             <div className="flex flex-wrap justify-end gap-3">
-              <Button variant="outline" onClick={closeReview} disabled={savingReview}>
+              <Button
+                variant="outline"
+                onClick={closeReview}
+                disabled={savingReview}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={savingReview}>

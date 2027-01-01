@@ -23,11 +23,14 @@ export async function POST(request: Request) {
     assertSameOrigin(request);
     const body = await readJsonBody(request);
     const consoleSession = await requireConsoleSession(request);
-    if (typeof body.key !== "string" || !API_KEY_PATTERN.test(body.key.trim())) {
+    if (
+      typeof body.key !== "string" ||
+      !API_KEY_PATTERN.test(body.key.trim())
+    ) {
       throw new ConsoleError(
         "VALIDATION_ERROR",
         400,
-        "Enter a valid CredLayer API key (it starts with sk_).",
+        "Enter a valid CredLayer API key (it starts with sk_)."
       );
     }
     const key = body.key.trim();
@@ -39,31 +42,31 @@ export async function POST(request: Request) {
       });
     } catch (error) {
       if (error instanceof ConsoleError && error.status === 401) {
-      throw new ConsoleError(
-        "INTEGRATION_KEY_REJECTED",
-        400,
-        "The integration API key was rejected. Check that it is active and not expired.",
-      );
+        throw new ConsoleError(
+          "INTEGRATION_KEY_REJECTED",
+          400,
+          "The integration API key was rejected. Check that it is active and not expired."
+        );
       }
       throw error;
     }
 
     const keys = await backendRequest<ApiKeyRecord[]>("/api/v1/api-keys", {
       headers: createSessionBackendHeaders(
-      consoleSession.token,
-      consoleSession.origin,
+        consoleSession.token,
+        consoleSession.origin
       ),
     });
     const match = findOwnedActiveApiKey(
       keys,
       prefix,
-      consoleSession.walletAddress,
+      consoleSession.walletAddress
     );
     if (!match) {
       throw new ConsoleError(
-      "INTEGRATION_KEY_OWNER_MISMATCH",
-      403,
-      "No active API key with this prefix belongs to the signed-in wallet.",
+        "INTEGRATION_KEY_OWNER_MISMATCH",
+        403,
+        "No active API key with this prefix belongs to the signed-in wallet."
       );
     }
 

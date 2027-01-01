@@ -2,8 +2,8 @@
  * Hooks for API key management (Developer Portal)
  */
 
-import useSWR, { mutate } from 'swr';
-import { apiClient, unwrap, type ApiEnvelope } from '../api-client';
+import useSWR, { mutate } from "swr";
+import { apiClient, unwrap, type ApiEnvelope } from "../api-client";
 
 export interface ApiKey {
   id: string;
@@ -30,8 +30,13 @@ export interface CreateApiKeyRequest {
 /**
  * Create a new API key
  */
-export async function createApiKey(data: CreateApiKeyRequest): Promise<ApiKeyWithSecret> {
-  const response = await apiClient.post<ApiEnvelope<ApiKeyWithSecret>>('/api-keys', data);
+export async function createApiKey(
+  data: CreateApiKeyRequest
+): Promise<ApiKeyWithSecret> {
+  const response = await apiClient.post<ApiEnvelope<ApiKeyWithSecret>>(
+    "/api-keys",
+    data
+  );
   const result = unwrap(response.data);
   // Revalidate after mutation
   mutate(`/api-keys?owner_wallet=${data.ownerWallet}`);
@@ -42,7 +47,7 @@ export async function createApiKey(data: CreateApiKeyRequest): Promise<ApiKeyWit
  * Fetch all API keys for a wallet
  */
 async function fetchApiKeys(ownerWallet: string): Promise<ApiKey[]> {
-  const response = await apiClient.get<ApiEnvelope<ApiKey[]>>('/api-keys', {
+  const response = await apiClient.get<ApiEnvelope<ApiKey[]>>("/api-keys", {
     params: { owner_wallet: ownerWallet },
   });
   return unwrap(response.data);
@@ -51,8 +56,13 @@ async function fetchApiKeys(ownerWallet: string): Promise<ApiKey[]> {
 /**
  * Revoke an API key
  */
-export async function revokeApiKey(keyId: string, ownerWallet: string): Promise<{ revoked: boolean; keyId: string }> {
-  const response = await apiClient.delete<ApiEnvelope<{ revoked: boolean; keyId: string }>>(`/api-keys/${keyId}`);
+export async function revokeApiKey(
+  keyId: string,
+  ownerWallet: string
+): Promise<{ revoked: boolean; keyId: string }> {
+  const response = await apiClient.delete<
+    ApiEnvelope<{ revoked: boolean; keyId: string }>
+  >(`/api-keys/${keyId}`);
   const result = unwrap(response.data);
   // Revalidate after mutation
   mutate(`/api-keys?owner_wallet=${ownerWallet}`);

@@ -83,14 +83,10 @@ class CampaignWalletDB(Base):
 
 class ScreeningRunDB(Base):
     __tablename__ = "screening_runs"
-    __table_args__ = (
-        Index("ix_screening_runs_campaign_created", "campaign_id", "created_at"),
-    )
+    __table_args__ = (Index("ix_screening_runs_campaign_created", "campaign_id", "created_at"),)
 
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
-    campaign_id = Column(
-        PGUUID, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False
-    )
+    campaign_id = Column(PGUUID, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False)
     status = Column(String(32), nullable=False)
     result = Column(JSONB, nullable=False, default=dict)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default="now()")
@@ -432,9 +428,7 @@ async def run_campaign_screening(
                     "unavailable" if get_settings().solana_endpoint else "not_configured"
                 ),
                 "attestations": (
-                    "unavailable"
-                    if attestations_configured(get_settings())
-                    else "not_configured"
+                    "unavailable" if attestations_configured(get_settings()) else "not_configured"
                 ),
             },
             "clusters": [],

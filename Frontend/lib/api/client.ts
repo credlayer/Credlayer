@@ -3,10 +3,10 @@
  * HTTP client with error handling, retries, and type safety
  */
 
-import { ApiError, ApiErrorCode, API_ERROR_MESSAGES } from '@/types/api';
+import { ApiError, ApiErrorCode, API_ERROR_MESSAGES } from "@/types/api";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-const API_VERSION = 'v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_VERSION = "v1";
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean>;
@@ -45,7 +45,7 @@ class ApiClient {
         ...fetchOptions,
         signal: controller.signal,
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           ...fetchOptions.headers,
         },
       });
@@ -61,10 +61,10 @@ class ApiClient {
     } catch (error) {
       clearTimeout(timeoutId);
 
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (error instanceof Error && error.name === "AbortError") {
         throw this.createError(
           ApiErrorCode.TIMEOUT,
-          'Request timeout. Please try again.'
+          "Request timeout. Please try again."
         );
       }
 
@@ -76,7 +76,7 @@ class ApiClient {
       // Network error
       throw this.createError(
         ApiErrorCode.SERVICE_UNAVAILABLE,
-        'Unable to connect to CredLayer services. Please check your connection.'
+        "Unable to connect to CredLayer services. Please check your connection."
       );
     }
   }
@@ -84,15 +84,15 @@ class ApiClient {
   private isApiError(error: unknown): error is ApiError {
     return (
       error !== null &&
-      typeof error === 'object' &&
-      'code' in error &&
-      'message' in error
+      typeof error === "object" &&
+      "code" in error &&
+      "message" in error
     );
   }
 
   private async handleErrorResponse(response: Response): Promise<ApiError> {
     const code = response.status as ApiErrorCode;
-    let message = API_ERROR_MESSAGES[code] || 'An unexpected error occurred.';
+    let message = API_ERROR_MESSAGES[code] || "An unexpected error occurred.";
     let details = null;
 
     try {
@@ -125,7 +125,7 @@ class ApiClient {
 
   // HTTP Methods
   async get<T>(endpoint: string, options?: RequestOptions): Promise<T> {
-    return this.request<T>(endpoint, { ...options, method: 'GET' });
+    return this.request<T>(endpoint, { ...options, method: "GET" });
   }
 
   async post<T>(
@@ -135,7 +135,7 @@ class ApiClient {
   ): Promise<T> {
     return this.request<T>(endpoint, {
       ...options,
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(data),
     });
   }
@@ -147,13 +147,13 @@ class ApiClient {
   ): Promise<T> {
     return this.request<T>(endpoint, {
       ...options,
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
   async delete<T>(endpoint: string, options?: RequestOptions): Promise<T> {
-    return this.request<T>(endpoint, { ...options, method: 'DELETE' });
+    return this.request<T>(endpoint, { ...options, method: "DELETE" });
   }
 
   async patch<T>(
@@ -163,7 +163,7 @@ class ApiClient {
   ): Promise<T> {
     return this.request<T>(endpoint, {
       ...options,
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(data),
     });
   }
@@ -171,9 +171,9 @@ class ApiClient {
   // Health check
   async healthCheck() {
     try {
-      return await this.get('/health');
+      return await this.get("/health");
     } catch {
-      return { status: 'unhealthy' };
+      return { status: "unhealthy" };
     }
   }
 }

@@ -1,8 +1,9 @@
-import {
-  sourceStateLabel,
-  sourceStateTone,
-} from "../../lib/console/format";
-import type { BackendStatusSnapshot, ScreeningRun, Tone } from "../../lib/console/types";
+import { sourceStateLabel, sourceStateTone } from "../../lib/console/format";
+import type {
+  BackendStatusSnapshot,
+  ScreeningRun,
+  Tone,
+} from "../../lib/console/types";
 import { Panel, TonePill } from "./ui";
 
 interface StatusItem {
@@ -14,7 +15,7 @@ interface StatusItem {
 
 function buildItems(
   status: BackendStatusSnapshot | undefined,
-  latestRun: ScreeningRun | null,
+  latestRun: ScreeningRun | null
 ): StatusItem[] {
   if (!status) {
     return [

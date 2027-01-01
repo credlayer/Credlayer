@@ -41,7 +41,12 @@ const operationsNav: NavItem[] = [
 ];
 
 const developerNav: NavItem[] = [
-  { href: "/developers", label: "Developer dashboard", icon: Terminal, exact: true },
+  {
+    href: "/developers",
+    label: "Developer dashboard",
+    icon: Terminal,
+    exact: true,
+  },
   { href: "/developers/api-keys", label: "API keys", icon: KeyRound },
   { href: "/developers/docs", label: "API reference", icon: BookText },
   { href: "/developers/sdk", label: "SDK integration", icon: Code2 },
@@ -209,7 +214,7 @@ function SidebarBody({
             }
           />
           <StatusRow
-              label="Integration key"
+            label="Integration key"
             value={screeningState}
             tone={
               screeningState === "configured"
@@ -231,8 +236,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const { data: status } = useConsoleStatus();
 
   const isDeveloper = pathname.startsWith("/developers");
-  const currentItem = (isDeveloper ? developerNav : operationsNav).find((item) =>
-    isActive(pathname, item),
+  const currentItem = (isDeveloper ? developerNav : operationsNav).find(
+    (item) => isActive(pathname, item)
   );
 
   return (
@@ -285,10 +290,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       </div>
 
       {mobileOpen && (
-        <div
-          id="console-mobile-nav"
-          className="fixed inset-0 z-50 lg:hidden"
-        >
+        <div id="console-mobile-nav" className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Close navigation"

@@ -17,13 +17,20 @@ const COMMON_SCOPES = [
   { key: "admin", label: "Admin", description: "Full administrative access" },
 ];
 
-export function PermissionsInput({ value, onChange, label = "Permissions", description }: PermissionsInputProps) {
+export function PermissionsInput({
+  value,
+  onChange,
+  label = "Permissions",
+  description,
+}: PermissionsInputProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [jsonError, setJsonError] = useState<string | null>(null);
 
   // Check if current permissions match simple scope format
-  const isSimpleFormat = Object.keys(value).every(key => 
-    COMMON_SCOPES.some(scope => scope.key === key) && typeof value[key] === 'boolean'
+  const isSimpleFormat = Object.keys(value).every(
+    (key) =>
+      COMMON_SCOPES.some((scope) => scope.key === key) &&
+      typeof value[key] === "boolean"
   );
 
   const handleScopeToggle = (scope: string) => {
@@ -52,7 +59,11 @@ export function PermissionsInput({ value, onChange, label = "Permissions", descr
       <div className="flex items-center justify-between mb-2">
         <label className="block text-sm font-medium">
           {label}
-          {description && <span className="text-xs text-muted-foreground ml-2">({description})</span>}
+          {description && (
+            <span className="text-xs text-muted-foreground ml-2">
+              ({description})
+            </span>
+          )}
         </label>
         <button
           type="button"
@@ -81,11 +92,13 @@ export function PermissionsInput({ value, onChange, label = "Permissions", descr
             placeholder='{"read": true, "write": false, "custom": {"scope": "value"}}'
             rows={6}
             className={`w-full px-3 py-2 rounded border ${
-              jsonError ? 'border-red-500' : 'border-border'
+              jsonError ? "border-red-500" : "border-border"
             } bg-background text-foreground font-mono text-xs`}
           />
           {jsonError && (
-            <p className="text-xs text-red-500 mt-1">Invalid JSON: {jsonError}</p>
+            <p className="text-xs text-red-500 mt-1">
+              Invalid JSON: {jsonError}
+            </p>
           )}
         </div>
       ) : (
@@ -103,14 +116,18 @@ export function PermissionsInput({ value, onChange, label = "Permissions", descr
               />
               <div className="flex-1">
                 <div className="text-sm font-medium">{scope.label}</div>
-                <div className="text-xs text-muted-foreground">{scope.description}</div>
+                <div className="text-xs text-muted-foreground">
+                  {scope.description}
+                </div>
               </div>
             </label>
           ))}
-          
+
           {!isSimpleFormat && Object.keys(value).length > 0 && (
             <div className="mt-3 pt-3 border-t border-border">
-              <p className="text-xs text-muted-foreground mb-2">Additional custom permissions:</p>
+              <p className="text-xs text-muted-foreground mb-2">
+                Additional custom permissions:
+              </p>
               <pre className="text-xs bg-background rounded p-2 overflow-auto">
                 {JSON.stringify(value, null, 2)}
               </pre>
@@ -123,7 +140,7 @@ export function PermissionsInput({ value, onChange, label = "Permissions", descr
               </button>
             </div>
           )}
-          
+
           {Object.keys(value).length === 0 && (
             <p className="text-xs text-muted-foreground text-center py-2">
               No permissions selected. Select at least one scope.

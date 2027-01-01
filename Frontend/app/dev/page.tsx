@@ -12,7 +12,9 @@ const schemaPda = process.env.NEXT_PUBLIC_SCHEMA_PDA;
 export default function DeveloperAttestationPage() {
   const [address, setAddress] = useState("");
   const [relayerStatus, setRelayerStatus] = useState<unknown>(null);
-  const [responses, setResponses] = useState<Array<{ action: string; data: unknown }>>([]);
+  const [responses, setResponses] = useState<
+    Array<{ action: string; data: unknown }>
+  >([]);
   const [working, setWorking] = useState<string | null>(null);
 
   const record = (action: string, data: unknown) => {
@@ -44,7 +46,8 @@ export default function DeveloperAttestationPage() {
     <Shell title="Attestation Diagnostics" eyebrow="Developer tools" developer>
       <main className="mx-auto max-w-5xl space-y-8 px-5 py-8 lg:px-10">
         <p className="text-sm text-muted-foreground">
-          Manual API and on-chain diagnostics. Technical responses are shown here for development use.
+          Manual API and on-chain diagnostics. Technical responses are shown
+          here for development use.
         </p>
 
         <section className="space-y-4 border-b border-border pb-7">
@@ -64,7 +67,15 @@ export default function DeveloperAttestationPage() {
             <button
               type="button"
               onClick={() =>
-                run("score", async () => (await apiClient.get(`/scores/${encodeURIComponent(address)}`)).data)
+                run(
+                  "score",
+                  async () =>
+                    (
+                      await apiClient.get(
+                        `/scores/${encodeURIComponent(address)}`
+                      )
+                    ).data
+                )
               }
               disabled={!address || working !== null}
               className="min-h-10 rounded-md border border-border px-4 text-sm font-medium disabled:opacity-50"
@@ -74,8 +85,14 @@ export default function DeveloperAttestationPage() {
             <button
               type="button"
               onClick={() =>
-                run("issue", async () =>
-                  (await apiClient.post(`/scores/${encodeURIComponent(address)}/attestation/issue`)).data,
+                run(
+                  "issue",
+                  async () =>
+                    (
+                      await apiClient.post(
+                        `/scores/${encodeURIComponent(address)}/attestation/issue`
+                      )
+                    ).data
                 )
               }
               disabled={!address || working !== null}
@@ -88,9 +105,15 @@ export default function DeveloperAttestationPage() {
               onClick={() =>
                 run("verify", async () => {
                   if (!rpcUrl || !credentialPda || !schemaPda) {
-                    throw new Error("Configure the Solana RPC URL, credential PDA, and schema PDA.");
+                    throw new Error(
+                      "Configure the Solana RPC URL, credential PDA, and schema PDA."
+                    );
                   }
-                  const sdk = new CredLayerClient(rpcUrl, credentialPda, schemaPda);
+                  const sdk = new CredLayerClient(
+                    rpcUrl,
+                    credentialPda,
+                    schemaPda
+                  );
                   return sdk.getScore(address);
                 })
               }
@@ -103,7 +126,9 @@ export default function DeveloperAttestationPage() {
               type="button"
               onClick={async () => {
                 try {
-                  const response = await apiClient.get("/scores/dev/relayer-status");
+                  const response = await apiClient.get(
+                    "/scores/dev/relayer-status"
+                  );
                   setRelayerStatus(response.data);
                   record("relayer status", response.data);
                 } catch (error) {

@@ -45,16 +45,17 @@ export function Footer() {
     <footer className="relative border-t border-border bg-background mt-24">
       {/* Glow effect */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 h-px w-3/4 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-      
+
       <div className="mx-auto max-w-7xl px-5 py-12 lg:px-10 lg:py-16">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand Column */}
           <div className="lg:col-span-2">
             <Brand />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Open-source wallet risk and Sybil detection tools for Solana launchpads and airdrop platforms.
+              Open-source wallet risk and Sybil detection tools for Solana
+              launchpads and airdrop platforms.
             </p>
-            
+
             {/* Social Links */}
             <div className="mt-6 flex gap-3">
               {socialLinks.map((social) => {
@@ -103,10 +104,16 @@ export function Footer() {
             © {new Date().getFullYear()} CredLayer. All rights reserved.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">
+            <Link
+              href="/privacy"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
+            >
               Privacy Policy
             </Link>
-            <Link href="/terms" className="text-sm text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">
+            <Link
+              href="/terms"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
+            >
               Terms of Service
             </Link>
           </div>

@@ -23,19 +23,16 @@ export async function GET(request: Request) {
     const session = await requireConsoleSession(request);
     const ownerWallet = session.walletAddress;
     const limit = parseIntParam(url.searchParams.get("limit"), 100, 1, 100);
-    const headers = createSessionBackendHeaders(
-      session.token,
-      session.origin,
-    );
+    const headers = createSessionBackendHeaders(session.token, session.origin);
 
     const [statsResult, logsResult] = await Promise.allSettled([
       backendRequest<RequestLogStats>(
         `/api/v1/request-logs/stats/${encodeURIComponent(ownerWallet)}`,
-        { headers },
+        { headers }
       ),
       backendRequest<RequestLog[]>(
         `/api/v1/developer/requests?owner_wallet=${encodeURIComponent(ownerWallet)}&limit=${limit}`,
-        { headers },
+        { headers }
       ),
     ]);
 
@@ -54,7 +51,7 @@ export async function GET(request: Request) {
       return toApiIssue(
         result.reason instanceof ConsoleError
           ? result.reason
-          : new ConsoleError("BACKEND_ERROR", 502, "The usage request failed."),
+          : new ConsoleError("BACKEND_ERROR", 502, "The usage request failed.")
       );
     };
 

@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ id: string }> }
 ) {
   return runRoute(async () => {
     assertSameOrigin(request);
@@ -31,7 +31,7 @@ export async function DELETE(
     const consoleSession = await requireConsoleSession(request);
     const keys = await sessionBackendRequest<ApiKeyRecord[]>(
       request,
-      "/api/v1/api-keys",
+      "/api/v1/api-keys"
     );
     const key = keys.find((candidate) => candidate.id === keyId);
     if (!key) {
@@ -44,9 +44,9 @@ export async function DELETE(
         method: "DELETE",
         headers: createSessionBackendHeaders(
           consoleSession.token,
-          consoleSession.origin,
+          consoleSession.origin
         ),
-      },
+      }
     );
 
     let disconnected = false;

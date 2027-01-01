@@ -3,13 +3,13 @@
  * Endpoints for verifiable credentials
  */
 
-import { apiClient } from './client';
+import { apiClient } from "./client";
 import type {
   Credential,
   CredentialVerification,
   CredentialRequest,
   CredentialList,
-} from '@/types/credentials';
+} from "@/types/credentials";
 
 /**
  * Get credentials for a wallet
@@ -47,5 +47,5 @@ export async function requestCredential(data: {
   type: string;
   metadata?: Record<string, unknown>;
 }) {
-  return apiClient.post('/credentials/request', data);
+  return apiClient.post("/credentials/request", data);
 }

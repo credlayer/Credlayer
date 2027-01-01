@@ -3,8 +3,9 @@
  * These types define the structure of verifiable credentials
  */
 
-export type CredentialStatus = 'ACTIVE' | 'REVOKED' | 'EXPIRED' | 'PENDING';
-export type CredentialType = 'REPUTATION' | 'TRUST' | 'VERIFICATION' | 'ACHIEVEMENT' | 'CUSTOM';
+export type CredentialStatus = "ACTIVE" | "REVOKED" | "EXPIRED" | "PENDING";
+export type CredentialType =
+  "REPUTATION" | "TRUST" | "VERIFICATION" | "ACHIEVEMENT" | "CUSTOM";
 
 export interface Credential {
   id: string;

@@ -69,15 +69,15 @@ function clearCached(wallet: string) {
 
 /**
  * Centralized hook for wallet data across all pages
- * 
+ *
  * Usage:
  * ```ts
  * const { data, loading, error, exists, refetch, walletAddress } = useWalletData();
- * 
+ *
  * if (!walletAddress) return <div>Connect wallet</div>;
  * if (loading) return <div>Loading...</div>;
  * if (error) return <div>{error}</div>;
- * 
+ *
  * return <div>Wallet Risk Score: {data.score.trustScore}</div>;
  * ```
  */
@@ -88,17 +88,11 @@ export function useWalletData(): WalletDataState {
     ? String(connectedWallet.account.address)
     : null;
 
-  console.log('[useWalletData] Wallet connection state:', {
-    hasClient: !!client,
-    hasConnectedWallet: !!connectedWallet,
-    walletAddress,
-  });
-
   const [data, setData] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exists, setExists] = useState(false);
-  
+
   const previousWallet = useRef<string | null>(null);
   const abortController = useRef<AbortController | null>(null);
 
@@ -111,7 +105,6 @@ export function useWalletData(): WalletDataState {
     const controller = new AbortController();
     abortController.current = controller;
 
-    console.log(`[useWalletData] Fetching data for wallet: ${wallet}`);
     setLoading(true);
     setError(null);
 
@@ -120,7 +113,6 @@ export function useWalletData(): WalletDataState {
     if (useCache) {
       const cached = loadCached(wallet);
       if (cached) {
-        console.log(`[useWalletData] Using cached data`);
         setData(cached);
         setExists(true);
         hasCachedData = true;
@@ -146,7 +138,9 @@ export function useWalletData(): WalletDataState {
 
         if (payload.success && payload.exists && payload.attestation) {
           const trustScore = Number(payload.attestation.trustScore ?? 0);
-          const riskLevel = String(payload.attestation.riskLevel ?? "unknown").toUpperCase();
+          const riskLevel = String(
+            payload.attestation.riskLevel ?? "unknown"
+          ).toUpperCase();
 
           if (Number.isFinite(trustScore) && riskLevel) {
             const walletData: WalletData = {
@@ -175,7 +169,6 @@ export function useWalletData(): WalletDataState {
             setExists(true);
             setError(null);
             saveCached(wallet, walletData);
-            console.log(`[useWalletData] Loaded existing attestation`);
             setLoading(false);
             return;
           }
@@ -183,28 +176,25 @@ export function useWalletData(): WalletDataState {
       }
 
       // No attestation found from server
-      console.log(`[useWalletData] No attestation found for wallet`);
-      
+
       // Only clear data if we don't have cached data
       if (!hasCachedData) {
         setData(null);
         setExists(false);
       } else {
-        console.log(`[useWalletData] Keeping cached data since server returned no data`);
       }
       setError(null);
     } catch (err) {
       if (controller.signal.aborted) return;
-      
+
       console.error(`[useWalletData] Error fetching wallet data:`, err);
-      
+
       // Only show error if we don't have cached data
       if (!hasCachedData) {
         setError("Failed to load wallet data");
         setData(null);
         setExists(false);
       } else {
-        console.log(`[useWalletData] Keeping cached data despite fetch error`);
       }
     } finally {
       if (!controller.signal.aborted) {
@@ -225,7 +215,7 @@ export function useWalletData(): WalletDataState {
 
     if (!walletAddress) {
       // Wallet disconnected
-      console.log(`[useWalletData] Wallet disconnected`);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setData(null);
       setExists(false);
       setError(null);

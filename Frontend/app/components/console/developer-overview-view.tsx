@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  Activity,
-  BookText,
-  Code2,
-  KeyRound,
-  RefreshCw,
-} from "lucide-react";
+import { Activity, BookText, Code2, KeyRound, RefreshCw } from "lucide-react";
 import { Button } from "../ui";
 import { Empty } from "../shared/common-components";
 import { SkeletonList } from "../ui";
@@ -18,10 +12,7 @@ import {
   useUsage,
 } from "../../lib/console/client";
 import { useConsoleAuth } from "../../lib/console/auth-context";
-import {
-  formatDateTime,
-  shortAddress,
-} from "../../lib/console/format";
+import { formatDateTime, shortAddress } from "../../lib/console/format";
 import { BackendReadinessSummary } from "./backend-readiness-summary";
 import { RequestLogTable } from "./request-log-table";
 import {
@@ -57,11 +48,11 @@ export function DeveloperOverviewView() {
     return {
       totalRequests: logs.length,
       successful: logs.filter(
-        (log) => log.statusCode >= 200 && log.statusCode < 300,
+        (log) => log.statusCode >= 200 && log.statusCode < 300
       ).length,
       errors: logs.filter((log) => log.statusCode >= 400).length,
       unauthorized: logs.filter(
-        (log) => log.statusCode === 401 || log.statusCode === 403,
+        (log) => log.statusCode === 401 || log.statusCode === 403
       ).length,
       rateLimited: logs.filter((log) => log.statusCode === 429).length,
     };
@@ -77,7 +68,7 @@ export function DeveloperOverviewView() {
   const usageNote = !ownerWallet
     ? "Connect a wallet or operator key to load usage."
     : usageUnavailable
-      ? logsIssue?.message ?? statsIssue?.message ?? "Usage unavailable."
+      ? (logsIssue?.message ?? statsIssue?.message ?? "Usage unavailable.")
       : stats
         ? "Aggregate across all recorded requests."
         : derivedStats
@@ -283,10 +274,15 @@ export function DeveloperOverviewView() {
       <div className="grid gap-4 md:grid-cols-3">
         <Panel title="API keys">
           <p className="text-xs leading-5 text-muted-foreground">
-            Create, connect, or revoke per-owner keys. Secrets are shown once
-            at creation.
+            Create, connect, or revoke per-owner keys. Secrets are shown once at
+            creation.
           </p>
-          <Button href="/developers/api-keys" variant="outline" size="sm" className="mt-4">
+          <Button
+            href="/developers/api-keys"
+            variant="outline"
+            size="sm"
+            className="mt-4"
+          >
             <KeyRound className="size-3.5" aria-hidden="true" />
             Manage keys
           </Button>
@@ -296,7 +292,12 @@ export function DeveloperOverviewView() {
             Screening, campaigns, keys, and usage endpoints with exact request
             and response fields.
           </p>
-          <Button href="/developers/docs" variant="outline" size="sm" className="mt-4">
+          <Button
+            href="/developers/docs"
+            variant="outline"
+            size="sm"
+            className="mt-4"
+          >
             <BookText className="size-3.5" aria-hidden="true" />
             Read reference
           </Button>
@@ -306,7 +307,12 @@ export function DeveloperOverviewView() {
             Server-side integration patterns for calling CredLayer from your
             launchpad backend.
           </p>
-          <Button href="/developers/sdk" variant="outline" size="sm" className="mt-4">
+          <Button
+            href="/developers/sdk"
+            variant="outline"
+            size="sm"
+            className="mt-4"
+          >
             <Code2 className="size-3.5" aria-hidden="true" />
             Integration guide
           </Button>

@@ -92,66 +92,75 @@ export default function ServicesPage() {
               Solana Wallet Risk Capabilities
             </h1>
             <p className="text-lg text-muted-foreground">
-              Wallet screening and Sybil investigation tools for launchpads and airdrop platforms
+              Wallet screening and Sybil investigation tools for launchpads and
+              airdrop platforms
             </p>
           </div>
 
           {/* Services Grid */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
-        {services.map((service) => {
-          const Icon = service.icon;
-          return (
-            <div
-              key={service.title}
-              className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-5 shadow-card hover:border-primary/40 transition-all"
-            >
-              <div className="mb-4">
-                <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/10 rounded-lg border border-primary/30">
-                  <Icon className="w-6 h-6 text-primary" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
+            {services.map((service) => {
+              const Icon = service.icon;
+              return (
+                <div
+                  key={service.title}
+                  className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-5 shadow-card hover:border-primary/40 transition-all"
+                >
+                  <div className="mb-4">
+                    <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/10 rounded-lg border border-primary/30">
+                      <Icon className="w-6 h-6 text-primary" />
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-semibold mb-3 text-foreground">
+                    {service.title}
+                  </h3>
+                  <p className="text-muted-foreground mb-4 text-sm">
+                    {service.description}
+                  </p>
+                  <ul className="space-y-2">
+                    {service.features.map((feature) => (
+                      <li
+                        key={feature}
+                        className="flex items-center text-sm text-muted-foreground"
+                      >
+                        <span className="w-1.5 h-1.5 bg-primary rounded-full mr-2" />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              </div>
-              <h3 className="text-xl font-semibold mb-3 text-foreground">{service.title}</h3>
-              <p className="text-muted-foreground mb-4 text-sm">{service.description}</p>
-              <ul className="space-y-2">
-                {service.features.map((feature) => (
-                  <li key={feature} className="flex items-center text-sm text-muted-foreground">
-                    <span className="w-1.5 h-1.5 bg-primary rounded-full mr-2" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
+              );
+            })}
+          </div>
+
+          {/* CTA Section */}
+          <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-8 shadow-card max-w-2xl mx-auto text-center">
+            <h2 className="text-2xl font-bold mb-3 text-foreground">
+              Ready to get started?
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              Integrate CredLayer into your application and start analyzing
+              wallets today.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button href="/app">Start Analyzing</Button>
+              <Button href="/developers" variant="outline">
+                View Documentation
+              </Button>
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* CTA Section */}
-      <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-8 shadow-card max-w-2xl mx-auto text-center">
-        <h2 className="text-2xl font-bold mb-3 text-foreground">Ready to get started?</h2>
-        <p className="text-muted-foreground mb-6">
-          Integrate CredLayer into your application and start analyzing wallets today.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Button href="/app">
-            Start Analyzing
-          </Button>
-          <Button href="/developers" variant="outline">
-            View Documentation
-          </Button>
+          {/* Back Navigation */}
+          <div className="mt-16 text-center">
+            <Link
+              href="/"
+              className="inline-flex items-center text-primary hover:text-primary/80 transition-colors text-sm font-medium"
+            >
+              ← Back to Home
+            </Link>
+          </div>
         </div>
-      </div>
-
-      {/* Back Navigation */}
-      <div className="mt-16 text-center">
-        <Link
-          href="/"
-          className="inline-flex items-center text-primary hover:text-primary/80 transition-colors text-sm font-medium"
-        >
-          ← Back to Home
-        </Link>
-      </div>
-    </div>
-  </main>
-</>
+      </main>
+    </>
   );
 }

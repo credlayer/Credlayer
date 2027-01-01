@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ id: string }> }
 ) {
   return runRoute(async () => {
     const { id } = await context.params;
@@ -21,7 +21,7 @@ export async function GET(
     const offset = parseIntParam(url.searchParams.get("offset"), 0, 0, 100_000);
     const wallets = await operatorBackendRequest<CampaignWallet[]>(
       request,
-      `/api/v1/campaigns/${campaignId}/wallets?limit=${limit}&offset=${offset}`,
+      `/api/v1/campaigns/${campaignId}/wallets?limit=${limit}&offset=${offset}`
     );
     return okResponse(wallets);
   });

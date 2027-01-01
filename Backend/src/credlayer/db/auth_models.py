@@ -8,9 +8,7 @@ from credlayer.db.base import Base
 
 class AuthNonceDB(Base):
     __tablename__ = "auth_nonces"
-    __table_args__ = (
-        Index("ix_auth_nonces_wallet_issued", "wallet_address", "issued_at"),
-    )
+    __table_args__ = (Index("ix_auth_nonces_wallet_issued", "wallet_address", "issued_at"),)
 
     id = Column(PGUUID, primary_key=True, server_default="gen_random_uuid()")
     wallet_address = Column(String(44), nullable=False)

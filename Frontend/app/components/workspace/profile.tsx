@@ -6,7 +6,8 @@ import { Empty, Stat } from "../shared/common-components";
 import { useWalletData } from "../../hooks/use-wallet-data";
 
 export function ProfilePage() {
-  const { data, loading, error, exists, refetch, walletAddress } = useWalletData();
+  const { data, loading, error, exists, refetch, walletAddress } =
+    useWalletData();
 
   const hasAttestation = exists && data !== null;
 
@@ -23,7 +24,9 @@ export function ProfilePage() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-accent disabled:opacity-50"
             >
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`size-3.5 ${loading ? "animate-spin" : ""}`}
+              />
               Refresh
             </button>
           )}
@@ -31,7 +34,9 @@ export function ProfilePage() {
 
         {loading && !data ? (
           <div className="rounded-lg border border-border bg-background/50 p-6 text-center">
-            <p className="text-sm text-muted-foreground">Loading wallet data...</p>
+            <p className="text-sm text-muted-foreground">
+              Loading wallet data...
+            </p>
           </div>
         ) : error ? (
           <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-6 text-center">
@@ -52,19 +57,19 @@ export function ProfilePage() {
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-3 mb-6">
-              <Stat 
+              <Stat
                 label="Wallet Risk Score"
                 value={data.score.trustScore.toString()}
                 note={`${data.score.trustScore} / 1000`}
               />
-              <Stat 
-                label="Risk Level" 
+              <Stat
+                label="Risk Level"
                 value={data.score.riskLevel}
-                note={`${data.score.trustLevel ? data.score.trustLevel.toUpperCase() + ' risk context' : 'Risk assessment'}`}
+                note={`${data.score.trustLevel ? data.score.trustLevel.toUpperCase() + " risk context" : "Risk assessment"}`}
               />
               {data.score.confidence !== undefined && (
-                <Stat 
-                  label="Confidence" 
+                <Stat
+                  label="Confidence"
                   value={`${(data.score.confidence * 100).toFixed(1)}%`}
                   note="Model confidence"
                 />
@@ -73,7 +78,7 @@ export function ProfilePage() {
 
             <div className="rounded-lg border border-border bg-background/50 p-6 space-y-4">
               <h3 className="font-semibold">Wallet Information</h3>
-              
+
               <div className="grid gap-3 text-sm">
                 <div className="flex items-start justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Wallet Address</span>
@@ -91,14 +96,20 @@ export function ProfilePage() {
 
                 {data.attestation.verified && (
                   <div className="flex items-center justify-between py-2 border-b border-border">
-                    <span className="text-muted-foreground">Attestation Status</span>
-                    <span className="text-green-500 font-medium">Verified On-Chain</span>
+                    <span className="text-muted-foreground">
+                      Attestation Status
+                    </span>
+                    <span className="text-green-500 font-medium">
+                      Verified On-Chain
+                    </span>
                   </div>
                 )}
 
                 {data.attestationPda && (
                   <div className="flex items-start justify-between py-2 border-b border-border">
-                    <span className="text-muted-foreground">Attestation PDA</span>
+                    <span className="text-muted-foreground">
+                      Attestation PDA
+                    </span>
                     <span className="font-mono text-xs break-all text-right max-w-[60%]">
                       {data.attestationPda}
                     </span>
@@ -107,7 +118,9 @@ export function ProfilePage() {
 
                 {data.txHash && (
                   <div className="flex items-start justify-between py-2 border-b border-border">
-                    <span className="text-muted-foreground">Transaction Hash</span>
+                    <span className="text-muted-foreground">
+                      Transaction Hash
+                    </span>
                     <span className="font-mono text-xs break-all text-right max-w-[60%]">
                       {data.txHash}
                     </span>
@@ -116,15 +129,21 @@ export function ProfilePage() {
 
                 {data.score.fraudProbability !== undefined && (
                   <div className="flex items-center justify-between py-2 border-b border-border">
-                    <span className="text-muted-foreground">Fraud Probability</span>
-                    <span>{(data.score.fraudProbability * 100).toFixed(2)}%</span>
+                    <span className="text-muted-foreground">
+                      Fraud Probability
+                    </span>
+                    <span>
+                      {(data.score.fraudProbability * 100).toFixed(2)}%
+                    </span>
                   </div>
                 )}
 
                 {data.timestamp && (
                   <div className="flex items-center justify-between py-2">
                     <span className="text-muted-foreground">Last Updated</span>
-                    <span className="text-xs">{new Date(data.timestamp).toLocaleString()}</span>
+                    <span className="text-xs">
+                      {new Date(data.timestamp).toLocaleString()}
+                    </span>
                   </div>
                 )}
               </div>
@@ -144,4 +163,3 @@ export function ProfilePage() {
     </Shell>
   );
 }
-

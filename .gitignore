@@ -73,6 +73,14 @@ env/
 htmlcov/
 nosetests.xml
 coverage.xml
+*.bak
+*.db
+*.tsbuildinfo
+
+# -----------------------------------------------------------------------------
+# Copilot modernization runtime and generated plans
+# -----------------------------------------------------------------------------
+/.github/modernize/
 
 # -----------------------------------------------------------------------------
 # ML / Data / Model Weights & Checkpoints (Heavy Artifacts)
