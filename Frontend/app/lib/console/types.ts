@@ -42,7 +42,8 @@ export interface WalletAssessment {
   confidence: number;
   dataCoverage: number;
   limitations: string[];
-  fundingStatus?: "known_service" | "resolved" | "unresolved";
+  fundingStatus?:
+    "known_service" | "service_funded" | "resolved" | "unresolved";
   fundingReason?: "history_cap" | "not_found" | "rpc_error" | "unsupported" | null;
   fundingPath?: string[];
   notUserWallet?: boolean;

@@ -27,6 +27,7 @@ export function AssessmentCard({
   const fundingStatus = assessment.fundingStatus ?? "unresolved";
   const fundingStatusLabel = {
     known_service: "Known service",
+    service_funded: "Service-funded",
     resolved: "Resolved",
     unresolved: "Unresolved",
   }[fundingStatus];
@@ -67,7 +68,14 @@ export function AssessmentCard({
             {assessment.assessmentType === "attestation_only" && (
               <TonePill tone="warning">Attestation-only</TonePill>
             )}
-            <TonePill tone={fundingStatus === "resolved" ? "neutral" : "warning"}>
+            <TonePill
+              tone={
+                fundingStatus === "resolved" ||
+                fundingStatus === "service_funded"
+                  ? "neutral"
+                  : "warning"
+              }
+            >
               Funding: {fundingStatusLabel}
               {assessment.fundingReason ? ` (${assessment.fundingReason})` : ""}
             </TonePill>

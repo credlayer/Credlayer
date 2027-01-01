@@ -14,7 +14,7 @@ STREAMFLOW_PROGRAM_ID = "strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m"
 SIGNATURE_PAGE_SIZE = 100
 LABEL_FILE = Path(__file__).with_name("funding_labels.v1.json")
 
-FundingStatus = Literal["known_service", "resolved", "unresolved"]
+FundingStatus = Literal["known_service", "service_funded", "resolved", "unresolved"]
 FundingReason = Literal["history_cap", "not_found", "rpc_error", "unsupported"]
 
 
@@ -167,7 +167,7 @@ class FundingResolver:
 
         source, first_seen_at, amount = first
         if source in self.labels:
-            return FundingResolution(status="known_service")
+            return FundingResolution(status="service_funded")
         path = [address, source]
         current = source
         for _ in range(self.max_hops - 1):
