@@ -44,9 +44,13 @@ class Scorer:
         factors_by_wallet: dict[str, list[EvidenceFactor]] = {w.address: [] for w in wallets}
         cluster_edges: dict[tuple[str, str], list[EvidenceFactor]] = defaultdict(list)
         self._shared_funding(wallets, thresholds, factors_by_wallet, cluster_edges)
-        self._synchronized(wallets, thresholds, factors_by_wallet, cluster_edges)
+        synchronized_programs = self._synchronized(
+            wallets, thresholds, factors_by_wallet, cluster_edges
+        )
         self._freshness(wallets, thresholds, factors_by_wallet)
-        self._repeated(wallets, thresholds, factors_by_wallet, cluster_edges)
+        self._repeated(
+            wallets, thresholds, factors_by_wallet, cluster_edges, synchronized_programs
+        )
         self._fan_patterns(wallets, thresholds, factors_by_wallet, cluster_edges)
         self._history(wallets, thresholds, factors_by_wallet)
 
@@ -59,13 +63,26 @@ class Scorer:
             unresolved_without_strong_evidence = (
                 signals.funding_status == "unresolved" and score < thresholds.medium_risk_threshold
             )
+            has_synchronized_activity = any(
+                factor.name == "synchronized_activity" for factor in factors
+            )
+            has_independent_signal = any(
+                factor.name not in {"synchronized_activity", "very_little_history"}
+                for factor in factors
+            )
+            synchronized_evidence_is_corroborated = (
+                not has_synchronized_activity or has_independent_signal
+            )
             level = (
                 "unknown"
                 if not has_transactions or unresolved_without_strong_evidence
                 else "high"
-                if score >= thresholds.high_risk_threshold
+                if score >= thresholds.high_risk_threshold and synchronized_evidence_is_corroborated
                 else "medium"
-                if score >= thresholds.medium_risk_threshold
+                if (
+                    score >= thresholds.medium_risk_threshold
+                    and synchronized_evidence_is_corroborated
+                )
                 else "low"
             )
             limitations = list(signals.limitations)
@@ -199,7 +216,7 @@ class Scorer:
             for pair in matches:
                 self._connect(set(pair), factor, edges)
 
-    def _synchronized(self, wallets, t, factors, edges) -> None:
+    def _synchronized(self, wallets, t, factors, edges) -> set[tuple[str, ...]]:
         timed_activity: dict[tuple[str, ...], list[tuple[datetime, str, str]]] = defaultdict(list)
         slotted_activity: dict[tuple[tuple[str, ...], int], list[tuple[str, str]]] = defaultdict(
             list
@@ -219,8 +236,9 @@ class Scorer:
                     )
 
         matched_groups: list[tuple[set[str], list[str]]] = []
+        matched_programs: set[tuple[str, ...]] = set()
         window = timedelta(seconds=t.sync_window_seconds)
-        for activity in timed_activity.values():
+        for programs, activity in timed_activity.items():
             activity.sort(key=lambda event: event[0])
             left = 0
             for right, (event_time, _, _) in enumerate(activity):
@@ -229,14 +247,16 @@ class Scorer:
                 window_activity = activity[left : right + 1]
                 members = {address for _, address, _ in window_activity}
                 if len(members) >= t.sync_wallet_count:
+                    matched_programs.add(programs)
                     signatures = list(
                         dict.fromkeys(signature for _, _, signature in window_activity)
                     )
                     matched_groups.append((members, signatures))
 
-        for activity in slotted_activity.values():
+        for (programs, _), activity in slotted_activity.items():
             members = {address for address, _ in activity}
             if len(members) >= t.sync_wallet_count:
+                matched_programs.add(programs)
                 signatures = list(dict.fromkeys(signature for _, signature in activity))
                 matched_groups.append((members, signatures))
 
@@ -285,6 +305,7 @@ class Scorer:
             for member in component:
                 factors[member].append(factor)
             self._connect(component, factor, edges)
+        return matched_programs
 
     def _freshness(self, wallets, t, factors) -> None:
         campaign = t.campaign_started_at
@@ -314,7 +335,7 @@ class Scorer:
                     )
                 )
 
-    def _repeated(self, wallets, t, factors, edges) -> None:
+    def _repeated(self, wallets, t, factors, edges, synchronized_programs) -> None:
         groups: dict[str, dict[tuple[str, ...], set[str]]] = defaultdict(lambda: defaultdict(set))
         txs: dict[tuple[str, ...], list[str]] = defaultdict(list)
         for wallet in wallets:
@@ -322,7 +343,7 @@ class Scorer:
                 patterns = []
                 if tx.program_ids and not all(
                     program_id in _GENERIC_PROGRAM_IDS for program_id in tx.program_ids
-                ):
+                ) and tuple(tx.program_ids) not in synchronized_programs:
                     patterns.append(("program_sequence", *tx.program_ids))
                 amounts = (
                     [transfer.amount for transfer in self._usable_transfers(wallet, tx)]
