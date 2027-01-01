@@ -58,7 +58,7 @@ const docContent: Record<string, { title: string; content: React.ReactNode }> = 
         <h3 className="mt-6 text-lg font-semibold">Example Request</h3>
         <div className="mt-4 rounded-lg border border-border bg-background p-4">
           <pre className="font-mono text-xs text-muted-foreground overflow-x-auto">
-{`curl -X GET https://api.credlayer.com/v1/credentials \\
+{`curl -X GET https://credlayer-production-2a8d1c04.up.railway.app/api/v1/credentials \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json"`}
           </pre>

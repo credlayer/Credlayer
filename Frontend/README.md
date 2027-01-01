@@ -226,7 +226,7 @@ This project is proprietary and confidential.
 
 ## 📧 Support
 
-For support, email support@credlayer.com or join our Discord community.
+Join our Discord community for support.
 
 ---
 

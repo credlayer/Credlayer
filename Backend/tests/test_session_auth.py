@@ -17,6 +17,8 @@ from credlayer.main import create_app
 def test_default_cors_origins_include_production_frontend():
     origins = Settings(_env_file=None).cors_origins
 
+    assert "https://www.credlayer.org" in origins
+    assert "https://credlayer.org" in origins
     assert "https://credlayer.vercel.app" in origins
     assert "*" not in origins
 
