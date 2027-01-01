@@ -1,23 +1,13 @@
 "use client";
 
+import { Eye, EyeOff, KeyRound, Link2, LogOut, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { mutate as mutateSwr } from "swr";
 import { toast } from "sonner";
-import {
-  Eye,
-  EyeOff,
-  KeyRound,
-  Link2,
-  LogOut,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
 import { Button, ConfirmDialog } from "../ui";
 import { Empty } from "../shared/common-components";
 import { SkeletonList } from "../ui";
 import {
   connectOperatorKey,
-  consoleKeys,
   createApiKey,
   disconnectOperatorKey,
   revokeApiKey,
@@ -72,7 +62,7 @@ export function ApiKeysView() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const refreshSession = async () => {
-    await mutateSwr(consoleKeys.status);
+    await statusQuery.mutate();
     await keysQuery.mutate();
   };
 
