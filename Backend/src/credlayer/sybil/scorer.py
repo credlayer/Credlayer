@@ -57,8 +57,7 @@ class Scorer:
             coverage = self._coverage(signals)
             has_transactions = bool(self._usable_transactions(signals))
             unresolved_without_strong_evidence = (
-                signals.funding_status == "unresolved"
-                and score < thresholds.medium_risk_threshold
+                signals.funding_status == "unresolved" and score < thresholds.medium_risk_threshold
             )
             level = (
                 "unknown"
@@ -201,35 +200,91 @@ class Scorer:
                 self._connect(set(pair), factor, edges)
 
     def _synchronized(self, wallets, t, factors, edges) -> None:
-        buckets: dict[tuple[str, int], set[str]] = defaultdict(set)
-        signatures: dict[tuple[str, int], list[str]] = defaultdict(list)
+        timed_activity: dict[tuple[str, ...], list[tuple[datetime, str, str]]] = defaultdict(list)
+        slotted_activity: dict[tuple[tuple[str, ...], int], list[tuple[str, str]]] = defaultdict(
+            list
+        )
         for wallet in wallets:
             for tx in self._usable_transactions(wallet):
-                if tx.block_index is not None:
-                    bucket = ("block", tx.block_index)
-                elif tx.block_time is not None:
-                    bucket = ("time", int(tx.block_time.timestamp() // t.sync_window_seconds))
-                else:
+                programs = tuple(tx.program_ids)
+                if not programs or all(program in _GENERIC_PROGRAM_IDS for program in programs):
                     continue
-                buckets[bucket].add(wallet.address)
-                signatures[bucket].append(tx.signature)
-        for bucket, members in buckets.items():
-            if len(members) < t.sync_wallet_count:
+                if tx.block_time is not None:
+                    timed_activity[programs].append(
+                        (_utc(tx.block_time), wallet.address, tx.signature)
+                    )
+                elif tx.block_index is not None:
+                    slotted_activity[(programs, tx.block_index)].append(
+                        (wallet.address, tx.signature)
+                    )
+
+        matched_groups: list[tuple[set[str], list[str]]] = []
+        window = timedelta(seconds=t.sync_window_seconds)
+        for activity in timed_activity.values():
+            activity.sort(key=lambda event: event[0])
+            left = 0
+            for right, (event_time, _, _) in enumerate(activity):
+                while event_time - activity[left][0] > window:
+                    left += 1
+                window_activity = activity[left : right + 1]
+                members = {address for _, address, _ in window_activity}
+                if len(members) >= t.sync_wallet_count:
+                    signatures = list(
+                        dict.fromkeys(signature for _, _, signature in window_activity)
+                    )
+                    matched_groups.append((members, signatures))
+
+        for activity in slotted_activity.values():
+            members = {address for address, _ in activity}
+            if len(members) >= t.sync_wallet_count:
+                signatures = list(dict.fromkeys(signature for _, signature in activity))
+                matched_groups.append((members, signatures))
+
+        # Merge overlapping qualifying activity groups so a wallet receives only one factor,
+        # while wallets in separate campaigns remain separate screening clusters.
+        neighbors: dict[str, set[str]] = defaultdict(set)
+        for members, _ in matched_groups:
+            for left, right in combinations(sorted(members), 2):
+                neighbors[left].add(right)
+                neighbors[right].add(left)
+
+        visited: set[str] = set()
+        for address in sorted(neighbors):
+            if address in visited:
                 continue
+            component: set[str] = set()
+            pending = [address]
+            while pending:
+                member = pending.pop()
+                if member in visited:
+                    continue
+                visited.add(member)
+                component.add(member)
+                pending.extend(neighbors[member] - visited)
+
+            component_signatures = list(
+                dict.fromkeys(
+                    signature
+                    for members, signatures in matched_groups
+                    if members.intersection(component)
+                    for signature in signatures
+                )
+            )
             factor = EvidenceFactor(
                 name="synchronized_activity",
                 description=(
-                    "Several screened wallets acted within the same configured short time window."
+                    "Several screened wallets used the same non-generic program list within the "
+                    "configured short time window or slot."
                 ),
                 weight=self._weight(t, "synchronized_activity"),
                 evidence=[
-                    *(f"wallet:{a}" for a in sorted(members)),
-                    *(f"tx:{s}" for s in signatures[bucket]),
+                    *(f"wallet:{member}" for member in sorted(component)),
+                    *(f"tx:{signature}" for signature in component_signatures),
                 ],
             )
-            for address in members:
-                factors[address].append(factor)
-            self._connect(members, factor, edges)
+            for member in component:
+                factors[member].append(factor)
+            self._connect(component, factor, edges)
 
     def _freshness(self, wallets, t, factors) -> None:
         campaign = t.campaign_started_at
@@ -399,9 +454,7 @@ class Scorer:
         ]
 
     @staticmethod
-    def _usable_transfers(
-        wallet: WalletSignals, transaction: WalletTransaction
-    ) -> list[Transfer]:
+    def _usable_transfers(wallet: WalletSignals, transaction: WalletTransaction) -> list[Transfer]:
         if wallet.funding_status is None:
             return transaction.transfers
         return [
